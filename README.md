@@ -6,6 +6,7 @@ The tweaks come in six categories. The module page lets you pick a whole categor
 Each one works on any S23 Ultra on One UI 9 unless it says otherwise.
 
 **What's new** (details in the [changelog](CHANGELOG.md)):
+- **v1.8.16**: fixes Charging watts showing as "Not available" right after updating from v1.8.14 (#61).
 - **v1.8.15**: AirDrop works again with Play services 26.45 (it keeps Nearby flags in a newer store) and with KernelSU Next (PR #57, by giteshraheja). **Charging watts** now shows on the S918B's Always On Display with the Galaxy Store's AOD 8.9.67.3, and speaks Turkish or Czech when the phone does (#56, #58).
 - **v1.8.14**: **charging watts** now shows in the charging notification too, as *now / max* for the current charging step with where it drops (*27.1 / 27 W (drops at 80%)*), works with the Galaxy Store's Always On Display 8.9.67.3 (S918W), and supports the S918B (S918BXXUAGZIF, #51, #54).
 - **v1.8.13**: Brave, Vivaldi and other Play Store Chromium browsers no longer quit at launch with `hideksu` on: the mount hider now leaves their GPU process alone (#52).
@@ -184,6 +185,8 @@ adb shell su -c "sh /data/adb/modules/s23_ultra_tweaks/tweaks.sh autostart off"
 2. On the S23: share a photo → **Quick Share** → **Share with Apple devices**. Apple devices show up in the list.
 
 The S23's Wi-Fi briefly disconnects while Quick Share is looking for Apple devices. The S24 does the same.
+
+**Connect the S23 to 2.4 GHz Wi-Fi if Apple devices take a minute to appear, or sometimes never do.** On 5 GHz, Mosey drops Wi-Fi when its AirDrop link starts (`Disconnect Wi-Fi because STA and mosey are running on the same band`), Wi-Fi reconnects, and Mosey restarts the link, again and again; the phone keeps disappearing from the iPhone between restarts. Seen with the router on 5745 MHz (channel 149, the channel AWDL uses): `mosey0` was rebuilt 4 times in a minute. On 2.4 GHz (2442 MHz) there were no Wi-Fi drops, and the phone showed up and received at once.
 
 If no Apple device shows up after the first apply, Play services may not have picked up its two flags yet. On an S918B it started offering Apple devices only after being restarted some minutes later: `adb shell su -c 'am force-stop com.google.android.gms'`, then open Quick Share again.
 

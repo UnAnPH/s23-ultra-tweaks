@@ -20,6 +20,7 @@
 #   boot              (internal) the automatic apply at boot
 #   wifi7page         open Samsung's hidden "Wi-Fi 7 mode" settings page (Wi-Fi Labs)
 #   loop | guard      (internal) keep mosey_server running / reboot cleanly on a Wi-Fi firmware crash
+#   moseyheal         (internal) restart Mosey when its AirDrop network outlives mosey0
 # Tweaks: airdrop battery features callrec india hotspot6g wifi7 display logvideo vulkan
 #         camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein
 #         callscreen tenbit hideksu weather wideflash
@@ -238,10 +239,28 @@ scrub() {
 # exists Play services reads it instead of files/phenotype/shared/...nearby.pb, so the overrides read
 # false and Mosey is never bound (#22). Lists those files; their header names the config package.
 nearby_newstore() {
-  for f in /data/data/com.google.android.gms/app_phenotype_shared/*/*.pb \
-           /data/user_de/0/com.google.android.gms/app_phenotype_shared/*/*.pb; do
-    [ -f "$f" ] && head -c 64 "$f" | grep -qaF 'com.google.android.gms.nearby ' && echo "$f"
-  done
+  # one grep over the files (a loop forked head and grep per file: minutes with ~3600 snapshots)
+  grep -rlaF -m1 'com.google.android.gms.nearby ' --include='*.pb' \
+    /data/data/com.google.android.gms/app_phenotype_shared /data/user_de/0/com.google.android.gms/app_phenotype_shared 2>/dev/null |
+    while read -r f; do head -c 64 "$f" | grep -qaF 'com.google.android.gms.nearby ' && echo "$f"; done
+}
+# The same newer store also holds Play services' core config (com.google.android.gms, direct-boot aware, so in
+# /data/user_de). That copy has no value for the broadcast guard's allowlist (BCAST_FLAG), so the guard used
+# its built-in 2-entry default and crashed on every incoming AirDrop share although files/phenotype/shared/
+# com.google.android.gms.pb had the list (seen with a hook on the guard: size=2, then size=5 once moved aside).
+# A header's first token is its config package; "#" joins two (com.google.android.euicc#com.google.android.gms),
+# so only an exact match counts. ~130-byte copies hold no flags and stay. A copy Play services rebuilds after
+# the move has the allowlist (seen 2026-11-28, 26.45.31) and stays too, so apply doesn't move and restart
+# Play services again for nothing.
+gms_newstore() {
+  grep -rlaF ' com.google.android.gms ' --include='*.pb' \
+    /data/user_de/0/com.google.android.gms/app_phenotype_shared /data/data/com.google.android.gms/app_phenotype_shared 2>/dev/null |
+    while read -r f; do
+      [ "$(head -c 100 "$f" | grep -aoE ' [A-Za-z0-9_.#]+ -?[0-9]+' | head -1 | cut -d' ' -f2)" = com.google.android.gms ] || continue
+      [ "$(wc -c < "$f")" -gt 1024 ] || continue
+      grep -qF "$BCAST_FLAG" "$f" && grep -qF nearby.sharing.TRANSFER_UPDATE "$f" && continue
+      echo "$f"
+    done
 }
 # Nearby flags in Play services' live config (the snapshot Nearby reads), not just in its database:
 # an override can sit in the database and still be missing here, which leaves Mosey unused
@@ -301,6 +320,7 @@ bcast_live() {
     else case $f in /data/user_de/*) bl_miss="${bl_miss:+$bl_miss, }device-protected" ;; *) bl_miss="${bl_miss:+$bl_miss, }data" ;; esac; fi
   done
   [ $bl_n -gt 0 ] || { echo "no Play services config file yet"; return; }
+  [ -n "$(gms_newstore)" ] && { echo "not in effect: Play services reads a newer core snapshot without it; apply again"; return; }
   if [ $bl_ok = $bl_n ]; then echo "AirDrop receive allowlist in the live config ($bl_ok of $bl_n copies)"
   elif [ $bl_ok -gt 0 ]; then echo "AirDrop receive allowlist in $bl_ok of $bl_n live config copies, missing from the $bl_miss copy; apply again"
   else echo "AirDrop receive allowlist missing from the live config; apply again"; fi
@@ -541,6 +561,7 @@ airdrop_post() {
   touch /apex/apex-info-list.xml
   running loop || (exec setsid sh $D/tweaks.sh loop </dev/null >/dev/null 2>&1) &
   running guard || (exec setsid sh $D/tweaks.sh guard </dev/null >/dev/null 2>&1) &
+  running moseyheal || (exec setsid sh $D/tweaks.sh moseyheal </dev/null >/dev/null 2>&1) &
   n=20; until service check com.google.android.moseyservice.IMoseyService/default | grep -q found; do
     n=$((n-1)); [ $n = 0 ] && fail "IMoseyService did not register"; sleep 1; done
   log "airdrop: mosey_server running"
@@ -552,6 +573,7 @@ airdrop_post() {
   mosey_keep_mounts
   gms_flags
   gms_bcast_flag
+  # mosey_hop_flag: not called until its override reaches Mosey (see the function)
 }
 
 # --- bytes for the allowlist flag: protobuf field 1 (string), repeated; built with printf octal escapes ---
@@ -679,6 +701,12 @@ gms_bcast_flag() {
   [ $bc_done -gt 0 ] || log "airdrop: AirDrop receive allowlist is in the database; Play services has no live config file for it yet (looked in $BCAST_SNAPS)"
   # Mosey/Quick Share restart Play services between the DB write and the snapshot write above; a process started in
   # that window keeps the OLD list in memory and still crashes on TRANSFER_UPDATE (v1.8.11: files right, crash anyway).
+  # move the newer store's core snapshot aside so the guard reads the patched list above
+  ns=0; for f in $(gms_newstore); do
+    [ -f $V/backup/core-newstore.pb ] || cp -p "$f" $V/backup/core-newstore.pb
+    mv -f "$f" "$f.s23off" && ns=$((ns + 1))
+  done
+  [ $ns = 0 ] || log "airdrop: moved Play services' newer core snapshot aside ($ns file), so the AirDrop receive allowlist applies"
   # Stop it once more now that the files are final, let it come back, and check the entry survived.
   am force-stop com.google.android.gms
   sleep 4
@@ -687,6 +715,45 @@ gms_bcast_flag() {
   gp=$(pidof com.google.android.gms 2>/dev/null | cut -d' ' -f1)
   if [ $bc_ok = 1 ]; then log "airdrop: AirDrop receive allowlist final; Play services restarted after it (pid ${gp:-not running yet})"
   else log "airdrop: warning: Play services dropped the AirDrop receive allowlist when it restarted"; fi
+  rm -rf $W
+}
+
+# Mosey's own flag 45768305 (config mosey_app_android#com.google.android.mosey, Mosey 1.0.980159239+): when on,
+# Mosey asks mosey_server whether the Wi-Fi chip can hop between the AirDrop channel and the router's, and if
+# so it keeps Wi-Fi connected instead of "Disconnect Wi-Fi because STA and mosey are running on the same band"
+# (issue #42). The S23's daemon reports hw_channel_hopping_supported: Some(true). Mosey reads its flags only from
+# Play services' newer store, which can't be patched (names hashed), so the override goes in the database only.
+# Don't move Mosey's snapshots aside: Play services never rebuilds them, and Mosey then logs "Unable to retrieve
+# flag snapshot ... using defaults" and runs with every flag at its default (seen 2026-11-28, Mosey 1.0.980159239).
+# The override is not in effect yet (5 GHz still disconnects), so airdrop_post doesn't call this; kept for the
+# follow-up. Older Mosey builds ignore the flag.
+MOSEY_CFG='mosey_app_android#com.google.android.mosey'; MOSEY_HOP=45768305
+mosey_newstore() {
+  grep -rlaF " $MOSEY_CFG " --include="*.pb$1" /data/data/com.google.android.gms/app_phenotype_shared \
+    /data/user_de/0/com.google.android.gms/app_phenotype_shared 2>/dev/null |
+    while read -r f; do
+      [ "$(head -c 120 "$f" | grep -aoE ' [A-Za-z0-9_.#]+ -?[0-9]+' | head -1 | cut -d' ' -f2)" = "$MOSEY_CFG" ] && echo "$f"
+    done
+}
+mosey_hop_flag() {
+  G=/data/data/com.google.android.gms; DB=$G/databases/phenotype.db; SQ=$AIR/sqlite3; W=$R/gms3; rm -rf $W; mkdir -p $W
+  [ -f $DB ] || return
+  am force-stop com.google.android.gms
+  cp $DB $W/p.db; [ -f $DB-wal ] && cp $DB-wal $W/p.db-wal
+  id=$($SQ $W/p.db "select config_package_id from config_packages where name='$MOSEY_CFG'")
+  [ -n "$id" ] || { log "airdrop: Play services has no Mosey config yet; Wi-Fi channel hopping not set (open Quick Share once, then apply again)"; rm -rf $W; return; }
+  ok=$($SQ $W/p.db "PRAGMA integrity_check;
+    INSERT OR IGNORE INTO flag_overrides (config_package_id, account_id, name, value, type, source) VALUES ($id, 0, '$MOSEY_HOP', 1, 2, 0);
+    INSERT OR IGNORE INTO experiment_states_to_overrides (experiment_state_id, override_id)
+      SELECT s.experiment_state_id, o.override_id FROM experiment_states s, flag_overrides o
+      WHERE s.config_package_id=$id AND o.config_package_id=$id AND o.name='$MOSEY_HOP';
+    PRAGMA wal_checkpoint(TRUNCATE);" | head -1)
+  [ "$ok" = ok ] || { log "airdrop: Play services database check failed ($ok); Wi-Fi channel hopping not set"; rm -rf $W; return; }
+  am force-stop com.google.android.gms; am force-stop com.google.android.mosey
+  cat $W/p.db > $DB && rm -f $DB-wal $DB-shm
+  # put back snapshots that v1.8.15-airdropfix moved aside
+  ns=0; for f in $(mosey_newstore .s23off); do mv -f "$f" "${f%.s23off}" && ns=$((ns + 1)); done
+  log "airdrop: Mosey Wi-Fi channel hopping override set in Play services' database (not in effect yet; $ns moved-aside snapshot(s) restored)"
   rm -rf $W
 }
 
@@ -2670,7 +2737,9 @@ why_not() {
     videosoftening|afcontrol|aelimit) grep -q '</SecFloatingFeatureSet>' $FF 2>/dev/null || echo "this firmware's $FF can't be edited" ;;
     tenbit) [ -f $TB_LIB ] || echo "this phone has no $TB_LIB" ;;
     wearretry) [ -x $AIR/sqlite3 ] || echo "needs the AirDrop download (its sqlite3 sets the flag): pick AirDrop, apply, then pick this" ;;
-    chargewatts) [ -n "$(cw_row)" ] || echo "this phone's SystemUI (md5 $(md5 $SYSUI)) isn't one a patch was made from, checked by MD5 (so far $(echo "$CW_ROWS" | awk '$1 == "systemui" {print $5}' | tr '\n' ',' | sed 's/,$//; s/,/, /g')'s); tools/chargewatts/build.sh can make one" ;;
+    # an older version's patched SystemUI still mounted (an upgrade before a reboot) hides the stock md5; it was
+    # built for this phone's stock SystemUI and rows are only ever added, so it counts; cw_apply swaps it
+    chargewatts) [ -n "$(cw_row)" ] || cw_ours $SYSUI || echo "this phone's SystemUI (md5 $(md5 $SYSUI)) isn't one a patch was made from, checked by MD5 (so far $(echo "$CW_ROWS" | awk '$1 == "systemui" {print $5}' | tr '\n' ',' | sed 's/,$//; s/,/, /g')'s); tools/chargewatts/build.sh can make one" ;;
     hideksu)
       set -- $(hks_row); m=$(md5 $KSUJAR)
       [ -n "$1" ] && { [ "$m" = $1 ] || bound $KSUJAR; } ||
@@ -3001,6 +3070,34 @@ recorder)
           echo "$(date '+%m-%d %H:%M:%S') $l" >> $REC/kernel; n=$((n + 1))
           if [ $n -ge 500 ]; then n=0; [ "$(wc -c < $REC/kernel)" -gt 1048576 ] && tail -c 524288 $REC/kernel > $REC/kernel.t && mv $REC/kernel.t $REC/kernel; fi
         done; }
+    sleep 10
+  done
+  ;;
+moseyheal)
+  # Mosey's Wi-Fi Aware network outlives its interface: after a share (or just opening the share sheet)
+  # the network stays connected when mosey0 is deleted, and netd keeps the name mosey0 assigned to it.
+  # The next AirDrop session's network then can't add mosey0 ("already assigned to netId N"), has no
+  # route, and every connect fails ENETUNREACH: the iPhone still lists the phone, nothing transfers.
+  # Releasing Mosey's request doesn't help (Android keeps local networks connected); only ending the
+  # Mosey app does. ip monitor waits on netlink link events (no polling). On a mosey0 change, look 3 s
+  # later: stuck means an Aware network while mosey0 is gone, or two of them (the old one still owning
+  # mosey0 next to the new one that can't get it). Then ignore events for 30 s: stopping Mosey deletes
+  # mosey0 again, which must not trigger another stop. After a normal share (2026-11-28) Mosey's network went
+  # away within about 1 s of mosey0, so the 3 s check doesn't stop Mosey after every share.
+  while true; do
+    last=0
+    ip monitor link 2>/dev/null | while IFS= read -r l; do
+      case "$l" in *" mosey0:"*) ;; *) continue ;; esac
+      now=$(cut -d. -f1 /proc/uptime); [ $((now - last)) -lt 30 ] && continue
+      sleep 3
+      # count only Mosey's own Aware networks (other apps can hold one); the agent line has "Uid: <owner>"
+      mu=$(stat -c %u /data/data/com.google.android.mosey 2>/dev/null) || continue
+      n=$(dumpsys connectivity | grep 'NetworkAgentInfo{network{[0-9]*}.*WIFI_AWARE' | grep -c " Uid: $mu ")
+      if ip link show mosey0 >/dev/null 2>&1; then [ "$n" -ge 2 ] || continue; else [ "$n" -ge 1 ] || continue; fi
+      last=$(cut -d. -f1 /proc/uptime)
+      log "airdrop: Mosey's AirDrop network outlived mosey0 ($n Aware networks): stopping Mosey"
+      am force-stop com.google.android.mosey
+    done
     sleep 10
   done
   ;;
