@@ -6,231 +6,278 @@
 <meta name="color-scheme" content="light dark">
 <title>S23 Ultra Tweaks</title>
 <style>
+/* One phone-width column that reads like a page of Samsung Settings: a tall title area, grouped lists
+   with switches, and a tray at the bottom that says in a sentence what Apply will do. */
 :root {
-  --bg: #f4f6f8;
-  --surface: #ffffff;
-  --surface-2: #eef1f4;
-  --text: #1b1f24;
-  --text-2: #5b6570;
-  --border: #dde2e7;
-  --accent: #0b63ce;
+  --ground: #eef0f3;      /* page */
+  --panel: #ffffff;       /* grouped lists */
+  --ink: #15171b;
+  --ink-2: #646a74;
+  --line: #e2e5ea;
+  --accent: #2a66e3;      /* the one action colour */
   --accent-ink: #ffffff;
-  --accent-soft: #e3eefc;
-  --ok: #1b7f3b;
-  --ok-soft: #e4f4e8;
-  --warn: #8a5a00;
-  --warn-soft: #fdf1d8;
-  --err: #b3261e;
-  --err-soft: #fbe7e5;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .06);
-  --radius: 14px;
+  --accent-wash: #e6eefc;
+  --on: #18864a;
+  --on-wash: #e3f3e9;
+  --caution: #94580a;
+  --caution-wash: #fbf0dc;
+  --danger: #c0352b;
+  --danger-wash: #fbe7e5;
+  --muted-fill: #f4f5f7;
+  --tray-shadow: 0 -6px 24px rgba(20, 30, 50, .10);
+  --r-group: 24px;
+  --r-control: 999px;
+  /* the names the script uses for status colours */
+  --ok: var(--on); --warn: var(--caution); --err: var(--danger);
+  --tray-h: 120px;        /* set from the tray's real height */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111418;
-    --surface: #1b1f24;
-    --surface-2: #252a31;
-    --text: #e6e9ed;
-    --text-2: #9aa4ae;
-    --border: #2f353d;
-    --accent: #7fb0ff;
-    --accent-ink: #0b1d36;
-    --accent-soft: #1d2d45;
-    --ok: #7fd49a;
-    --ok-soft: #173123;
-    --warn: #f0c46b;
-    --warn-soft: #342a14;
-    --err: #ff9b92;
-    --err-soft: #3a1d1b;
-    --shadow: none;
-    color-scheme: dark;
+    --ground: #000000; --panel: #17181b; --ink: #f1f2f4; --ink-2: #9ca2ad; --line: #2a2c31;
+    --accent: #6f9cff; --accent-ink: #06142e; --accent-wash: #16233d; --on: #5ccf8c; --on-wash: #12291b;
+    --caution: #f0b95e; --caution-wash: #2e2410; --danger: #ff8a80; --danger-wash: #351816;
+    --muted-fill: #232529; --tray-shadow: 0 -6px 24px rgba(0, 0, 0, .6); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111418;
-  --surface: #1b1f24;
-  --surface-2: #252a31;
-  --text: #e6e9ed;
-  --text-2: #9aa4ae;
-  --border: #2f353d;
-  --accent: #7fb0ff;
-  --accent-ink: #0b1d36;
-  --accent-soft: #1d2d45;
-  --ok: #7fd49a;
-  --ok-soft: #173123;
-  --warn: #f0c46b;
-  --warn-soft: #342a14;
-  --err: #ff9b92;
-  --err-soft: #3a1d1b;
-  --shadow: none;
-  color-scheme: dark;
+  --ground: #000000; --panel: #17181b; --ink: #f1f2f4; --ink-2: #9ca2ad; --line: #2a2c31;
+  --accent: #6f9cff; --accent-ink: #06142e; --accent-wash: #16233d; --on: #5ccf8c; --on-wash: #12291b;
+  --caution: #f0b95e; --caution-wash: #2e2410; --danger: #ff8a80; --danger-wash: #351816;
+  --muted-fill: #232529; --tray-shadow: 0 -6px 24px rgba(0, 0, 0, .6); color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* keeps a focused row (Tab, TalkBack) from scrolling in under the tray */
+html { scroll-padding-bottom: calc(var(--tray-h) + 16px); }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
+  margin: 0; background: var(--ground); color: var(--ink);
+  font: 16px/1.45 system-ui, "SamsungOne", Roboto, "Segoe UI", "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden; -webkit-tap-highlight-color: transparent;
 }
-.wrap { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+button, input { font: inherit; color: inherit; }
+.wrap {
+  max-width: 480px; margin: 0 auto;
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+main.wrap-main { padding-bottom: calc(var(--tray-h) + 24px); }
 [hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13.5px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-header.top { padding: 8px 0 14px; }
-.title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-h1 { font-size: 22px; line-height: 1.2; margin: 0; font-weight: 650; letter-spacing: -.01em; }
-.chip {
-  font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-  background: var(--surface-2); color: var(--text-2);
-}
-.phone { margin: 6px 0 0; color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; }
+/* One UI's expanded title: big and low, so the top of the screen stays calm */
+.title-area { min-height: min(24vh, 220px); display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 8px 22px; }
+.title-area h1 { font-size: clamp(30px, 8.5vw, 38px); line-height: 1.1; font-weight: 600; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.title-area .sub { margin: 10px 0 0; font-size: 17px; color: var(--ink-2); }
+.title-area .sub strong { color: var(--on); font-weight: 600; }
+.title-area .phone { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.title-area.compact { min-height: 0; padding-top: 28px; }
 
-.card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); margin: 0 0 14px; overflow: hidden;
-}
-.card-pad { padding: 14px 16px; }
-.card h2 { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--text-2); margin: 0; padding: 14px 16px 6px; }
-.card p { margin: 0 0 8px; }
-.card p:last-child { margin-bottom: 0; }
-.muted { color: var(--text-2); }
-.small { font-size: 13px; }
+.search { position: relative; display: block; margin-bottom: 18px; }
+.search input { width: 100%; border: 0; background: var(--panel); border-radius: var(--r-control); padding: 13px 18px 13px 46px; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.search input::placeholder { color: var(--ink-2); }
+.search svg { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; stroke: var(--ink-2); fill: none; stroke-width: 2; }
 
-/* tweak rows */
-.tweak {
-  display: flex; gap: 14px; align-items: flex-start; padding: 12px 16px; min-height: 56px;
-  border-top: 1px solid var(--border); cursor: pointer;
-}
-.tweak:first-of-type { border-top: 0; }
-.tweak.off { cursor: default; }
-.tweak input[type=checkbox] {
-  flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); cursor: inherit;
-}
-.tweak .tx { flex: 1; min-width: 0; }
-.tweak .name { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tweak .desc { color: var(--text-2); font-size: 13.5px; margin-top: 2px; overflow-wrap: anywhere; }
-.tweak.off .name, .tweak.off .desc { opacity: .55; }
-.tweak .why { color: var(--warn); font-size: 13px; margin-top: 4px; }
-.cat {
-  display: flex; gap: 14px; align-items: center; padding: 10px 16px; min-height: 48px;
-  background: var(--surface-2); border-top: 1px solid var(--border); cursor: pointer; font-weight: 650;
-}
-.cat:first-child { border-top: 0; }
-.cat input[type=checkbox] {
-  flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: inherit;
-}
-.cat.off { cursor: default; opacity: .55; }
-.cat .count { margin-left: auto; color: var(--text-2); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
-.badge {
-  font-size: 11.5px; font-weight: 650; padding: 1px 8px; border-radius: 999px;
-  background: var(--ok-soft); color: var(--ok); letter-spacing: .01em;
-}
-
-/* switch row */
-.row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 56px; }
-.row .tx { flex: 1; min-width: 0; }
-.row .tx .name { font-weight: 600; }
-.switch {
-  -webkit-appearance: none; appearance: none; flex: none; position: relative; margin: 0;
-  width: 52px; height: 32px; border-radius: 999px; background: var(--surface-2);
-  border: 2px solid var(--border); cursor: pointer; transition: background .15s, border-color .15s;
-}
-.switch::after {
-  content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--text-2); transition: transform .15s, background .15s;
-}
-.switch:checked { background: var(--accent); border-color: var(--accent); }
-.switch:checked::after { transform: translateX(20px); background: var(--accent-ink); }
-.switch:disabled { opacity: .5; cursor: default; }
-.switch:focus-visible, .btn:focus-visible, .tweak input:focus-visible, summary:focus-visible {
-  outline: 3px solid var(--accent); outline-offset: 2px;
-}
-.switch-hit { display: flex; align-items: center; min-height: 44px; min-width: 52px; cursor: pointer; }
+.starter { background: var(--accent-wash); border-radius: var(--r-group); padding: 18px 20px; margin-bottom: 26px; display: grid; gap: 12px; }
+.starter h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.starter p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* buttons */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--text); font: inherit; font-weight: 600;
-  cursor: pointer; text-align: center;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  border: 0; border-radius: var(--r-control); padding: 10px 20px; font-weight: 600; cursor: pointer;
+  background: var(--muted-fill); color: var(--ink); text-align: center;
 }
 .btn:active { filter: brightness(.95); }
-.btn:disabled { opacity: .5; cursor: default; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.danger { color: var(--err); }
-.btn.danger-fill { background: var(--err); border-color: var(--err); color: var(--surface); }
-.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); min-height: 44px; padding: 0 10px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost, .btn.quiet { background: transparent; color: var(--accent); padding-inline: 12px; }
+.btn.danger { color: var(--danger); }
+.btn.danger-fill { background: var(--danger); color: var(--panel); }
 .btn.block { display: flex; width: 100%; }
-.btns { display: grid; gap: 10px; padding: 0 16px 16px; }
-.apply-bar { margin: 0 0 14px; }
-.apply-bar .hint { margin: 8px 2px 0; font-size: 13px; color: var(--text-2); }
+
+/* grouped lists */
+.group-title { font-size: 15px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px 20px; }
+.cat + .cat { margin-top: 26px; }
+.group { background: var(--panel); border-radius: var(--r-group); overflow: hidden; }
+.item + .item { border-top: 1px solid var(--line); }
+.item-main { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 18px 14px 16px; }
+/* a feature's icon: a white line drawing on its category's colour, as in Samsung's Settings */
+.ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--tint, var(--accent)); align-self: start; margin-top: 2px; }
+.ico svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.item.off .ico { opacity: .4; }
+.item-text {
+  display: block; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0; margin: 0;
+  cursor: pointer; border-radius: 8px;
+}
+.item-name { display: block; font-size: 17px; font-weight: 500; line-height: 1.3; }
+.item-desc { display: block; font-size: 14px; color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+.item.off .item-name, .item.off .item-desc { opacity: .55; }
+.item-state { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; }
+.item-state:empty { display: none; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.state:empty { display: none; }
+.state.on { color: var(--on); }
+.state.pending { color: var(--accent); }
+.state.off { color: var(--danger); }
+.state.later { color: var(--caution); }
+.state.unavail { color: var(--ink-2); }
+.state.unavail::before { background: transparent; border: 1.5px solid currentColor; width: 7px; height: 7px; }
+.tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--muted-fill); color: var(--ink-2); }
+.tag.exp { background: var(--caution-wash); color: var(--caution); }
+.why { grid-column: 2 / -1; color: var(--ink-2); font-size: 13.5px; }
+
+.switch {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; margin: 0;
+  width: 50px; height: 30px; border-radius: 15px; background: var(--line); cursor: pointer; transition: background .18s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s;
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(20px); }
+.switch:indeterminate { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.switch:indeterminate::after { transform: translateX(10px); }
+.switch:disabled { opacity: .4; cursor: default; }
+.switch-hit { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+
+.more { padding: 0 20px 18px 70px; display: grid; gap: 10px; font-size: 14px; }
+.more dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
+.more dt { color: var(--ink-2); }
+.more dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.more ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.more .tech { color: var(--ink-2); font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
+.empty { padding: 22px 20px; color: var(--ink-2); font-size: 15px; }
+
+/* cards below the list */
+.help { margin-top: 30px; background: var(--panel); border-radius: var(--r-group); padding: 20px; display: grid; gap: 12px; }
+.help h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.help p { margin: 0; font-size: 15px; color: var(--ink-2); }
+details.adv { margin-top: 12px; background: var(--panel); border-radius: var(--r-group); }
+details.adv > summary { padding: 16px 20px; min-height: 52px; }
+.adv-row { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
+.adv-row .item-desc { font-size: 13.5px; }
+.adv-row details { grid-column: 2 / -1; }
+.adv-row .ico, .help .ico { --tint: #6b7280; }
+.help-head { display: flex; align-items: center; gap: 14px; }
+details.sub > summary { padding: 0; min-height: 44px; color: var(--accent); font-weight: 600; }
+summary { display: flex; align-items: center; cursor: pointer; font-weight: 500; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "Show"; margin-left: auto; color: var(--accent); font-weight: 600; font-size: 15px; }
+details[open] > summary::after { content: "Hide"; }
+
+/* the tray: says what Apply will do, as a sentence */
+.tray {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.tray-inner {
+  pointer-events: auto; max-width: 448px; margin: 0 auto; background: var(--panel); box-shadow: var(--tray-shadow);
+  border-radius: 28px; padding: 16px 16px 14px 20px; display: grid; gap: 10px;
+}
+.tray-sentence { font-size: 16px; max-height: min(24vh, 190px); overflow-y: auto; display: grid; gap: 10px; line-height: 1.35; font-weight: 500; margin: 0; text-wrap: pretty; }
+.verb-on, .verb-off { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.verb-on { color: var(--accent); }
+.verb-off { color: var(--danger); }
+.tray-idle-text { font-size: 15px; color: var(--ink-2); font-weight: 400; }
+/* features as chips: icon and name */
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; padding: 3px 12px 3px 3px; border-radius: 999px; background: var(--muted-fill); font-size: 14px; font-weight: 500; }
+.chip .ico { width: 26px; height: 26px; border-radius: 9px; margin: 0; flex: none; }
+.chip .ico svg { width: 16px; height: 16px; stroke-width: 2; }
+.chip .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips.off .chip { color: var(--ink-2); }
+.chips.off .chip .ico { opacity: .55; }
+#p-chips { margin: 0 8px 16px; }
+/* only while a switch differs from what is applied; "Apply again" is under More options */
+.tray-inner { transition: transform .25s ease, opacity .25s ease; }
+.tray[data-idle="true"] { visibility: hidden; }
+.tray[data-idle="true"] .tray-inner { transform: translateY(130%); opacity: 0; }
+.tray-effects { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13.5px; line-height: 1.35; color: var(--ink-2); max-height: min(16vh, 120px); overflow-y: auto; }
+.tray-effects:empty { display: none; }
+.tray-effects li { display: flex; gap: 8px; }
+.tray-effects li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-2); margin-top: 8px; }
+.tray-actions { display: flex; gap: 8px; align-items: center; }
+.tray-actions #apply { flex: 1; min-height: 50px; font-size: 16px; }
 
 /* notices */
-.notice { border-radius: var(--radius); padding: 14px 16px; margin: 0 0 14px; border: 1px solid transparent; }
-.notice h3 { margin: 0 0 4px; font-size: 16px; }
+.notice { border-radius: var(--r-group); padding: 16px 20px; margin: 0 0 14px; background: var(--panel); }
+.notice h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
 .notice p { margin: 0 0 6px; }
-.notice ul { margin: 6px 0 0; padding-left: 20px; }
-.notice li { margin: 4px 0; }
-.notice.ok { background: var(--ok-soft); color: var(--text); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
-.notice.ok h3 { color: var(--ok); }
-.notice.err { background: var(--err-soft); border-color: color-mix(in srgb, var(--err) 30%, transparent); }
-.notice.err h3 { color: var(--err); }
-.notice.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
-.notice.warn h3 { color: var(--warn); }
-.notice.info { background: var(--accent-soft); }
+.notice > ul { margin: 6px 0 0; padding-left: 20px; }
+.notice.ok h3 { color: var(--on); }
+.notice.err { background: var(--danger-wash); }
+.notice.err h3 { color: var(--danger); }
+.notice.warn { background: var(--caution-wash); }
+.notice.warn h3 { color: var(--caution); }
+.notice.info { background: var(--accent-wash); }
 .notice .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .notice-head { display: flex; align-items: flex-start; gap: 8px; }
 .notice-head h3 { flex: 1; }
 .x {
   flex: none; width: 44px; height: 44px; margin: -12px -12px 0 0; border: 0; background: transparent;
-  color: var(--text-2); font-size: 22px; line-height: 1; border-radius: 50%; cursor: pointer;
+  color: var(--ink-2); font-size: 22px; line-height: 1; border-radius: 50%; cursor: pointer;
 }
+.notice details { margin-top: 6px; }
+.notice summary { min-height: 44px; color: var(--accent); font-weight: 600; }
+.notice summary::after { content: none; }
+.result-list, .notice > .result-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.result-list li { padding: 10px 0; display: grid; gap: 2px; }
+.result-list li + li { border-top: 1px solid var(--line); }
+.result-list .where { font-size: 14px; color: var(--ink-2); }
+.result-list .why { font-size: 14px; color: var(--danger); }
+.result-list .state { font-weight: 600; }
 
 pre {
-  margin: 8px 0 0; padding: 10px 12px; background: var(--surface-2); border-radius: 10px;
-  font: 12px/1.5 ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace; color: var(--text);
+  margin: 8px 0 0; padding: 10px 12px; background: var(--muted-fill); border-radius: 12px;
+  font: 12px/1.5 ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace; color: var(--ink);
   white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto;
 }
-details { border-top: 1px solid var(--border); }
-summary {
-  min-height: 48px; display: flex; align-items: center; padding: 0 16px; cursor: pointer;
-  font-weight: 600; list-style: none;
-}
-summary::-webkit-details-marker { display: none; }
-summary::after { content: "▾"; margin-left: auto; color: var(--text-2); transition: transform .15s; }
-details[open] summary::after { transform: rotate(180deg); }
-details .inner { padding: 0 16px 14px; }
-.notice details { border-top: 0; margin-top: 6px; }
-.notice summary { padding: 0; min-height: 44px; color: var(--accent); }
-.notice details .inner { padding: 0; }
 
-.active-list { margin: 0; padding: 0 16px 12px; list-style: none; }
-.active-list li { padding: 4px 0; display: flex; gap: 8px; align-items: center; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
-
-/* progress */
-.status-line { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-weight: 600; }
+/* applying */
+.p-title { font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0 8px 10px; }
+#p-status { margin: 0 8px; font-size: 16px; }
+#p-stages { margin-top: 18px; }
+.status-line { display: flex; align-items: center; gap: 10px; }
+.status-line .secs { color: var(--ink-2); }
+.now-line { margin: 6px 8px 0 40px; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
 .spinner {
   width: 22px; height: 22px; flex: none; border-radius: 50%;
-  border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .9s linear infinite;
+  border: 3px solid var(--accent-wash); border-top-color: var(--accent); animation: spin .9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
-.log { list-style: none; margin: 0; padding: 0 16px 14px; font-size: 13.5px; }
-.log li { padding: 6px 0 6px 18px; position: relative; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.steps { list-style: none; margin: 0 0 16px; padding: 6px 0; background: var(--panel); border-radius: var(--r-group); }
+.steps:empty { display: none; }
+.stage { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px 20px; align-items: center; }
+.stage + .stage { border-top: 1px solid var(--line); }
+.stage .mark { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+.stage.done .mark { background: var(--on); border-color: var(--on); }
+.stage.done .mark::after { content: ""; width: 10px; height: 6px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) translate(1px, -1px); }
+.stage.now .mark { border-color: var(--accent); border-top-color: transparent; animation: spin .9s linear infinite; }
+.stage.fail .mark { background: var(--danger); border-color: var(--danger); }
+.stage.fail .mark::after { content: "!"; color: #fff; font-weight: 700; font-size: 14px; line-height: 1; }
+.stage.wait .stage-title { color: var(--ink-2); }
+.callout { background: var(--accent-wash); border-radius: var(--r-group); padding: 16px 20px; margin: 0 0 16px; font-size: 15px; }
+.callout p { margin: 0; }
+details.logbox { background: var(--panel); border-radius: var(--r-group); margin: 0 0 16px; }
+details.logbox > summary { padding: 16px 20px; min-height: 52px; }
+.log { list-style: none; margin: 0; padding: 0 20px 14px; font-size: 13.5px; }
+.log.live { max-height: 46vh; overflow-y: auto; }
+.log li { padding: 6px 0 6px 18px; position: relative; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .log li:first-child { border-top: 0; }
-.log li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.log li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .log li.last::before { background: var(--accent); }
-.log li.bad { color: var(--err); }
-.log li.bad::before { background: var(--err); }
-.log li.good { color: var(--ok); font-weight: 600; }
-.log li.good::before { background: var(--ok); }
-.log li.empty { color: var(--text-2); }
+.log li.bad { color: var(--danger); }
+.log li.bad::before { background: var(--danger); }
+.log li.good { color: var(--on); font-weight: 600; }
+.log li.good::before { background: var(--on); }
+.log li.empty { color: var(--ink-2); }
 .log li.empty::before { display: none; }
 
 /* dialog */
@@ -240,31 +287,35 @@ details .inner { padding: 0 16px 14px; }
 }
 @media (min-height: 560px) { .scrim { align-items: center; } }
 .dialog {
-  background: var(--surface); color: var(--text); border-radius: 20px; width: 100%; max-width: 440px;
-  padding: 20px 20px 16px; max-height: calc(100vh - 32px); overflow: auto;
+  background: var(--panel); color: var(--ink); border-radius: 26px; width: 100%; max-width: 440px;
+  padding: 22px 22px 16px; max-height: calc(100vh - 32px); overflow: auto;
 }
-.dialog h3 { margin: 0 0 10px; font-size: 19px; }
+.dialog h3 { margin: 0 0 10px; font-size: 19px; font-weight: 600; }
 .dialog p { margin: 0 0 10px; }
-.dialog .sel { color: var(--text-2); font-size: 14px; }
+.dialog .sel { color: var(--ink-2); font-size: 14.5px; }
+.dialog .sel strong { color: var(--ink); font-weight: 600; }
 .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
 .toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: #2b3036; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px;
-  max-width: calc(100vw - 32px); z-index: 30; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  position: fixed; left: 50%; bottom: calc(var(--tray-h) + 28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: #2b3036; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px;
+  max-width: calc(100vw - 32px); z-index: 30; box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
 }
-.loading { display: flex; align-items: center; gap: 12px; padding: 24px 4px; color: var(--text-2); }
-.mockflag { position: fixed; top: 0; right: 0; background: var(--warn); color: var(--surface); font: 600 11px/1 system-ui; padding: 4px 8px; border-bottom-left-radius: 8px; z-index: 40; }
+.loading { display: flex; align-items: center; gap: 12px; padding: 24px 8px; color: var(--ink-2); }
+.mockflag { position: fixed; top: 0; right: 0; background: var(--caution); color: var(--panel); font: 600 11px/1 system-ui; padding: 4px 8px; border-bottom-left-radius: 8px; z-index: 40; }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 3s; }
+  .stage.now .mark { animation: none; border-top-color: var(--accent); }
+  .switch, .switch::after, .tray-inner { transition: none; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div class="title-row">
-      <h1>S23 Ultra Tweaks</h1>
-      <span class="chip" id="version" hidden></span>
-    </div>
-    <p class="phone" id="phone"></p>
+  <header class="title-area" id="top">
+    <h1>S23 Ultra Tweaks</h1>
+    <p class="sub" id="on-count" hidden></p>
+    <p class="phone"><span id="phone"></span> <span id="version" hidden></span></p>
   </header>
 
   <div id="loading" class="loading" role="status"><div class="spinner" aria-hidden="true"></div><span>Reading the phone…</span></div>
@@ -273,64 +324,117 @@ details .inner { padding: 0 16px 14px; }
   <div id="errors"></div>
 
   <!-- Main view -->
-  <main id="main" hidden>
-    <section class="card" aria-labelledby="h-tweaks">
-      <h2 id="h-tweaks">Tweaks</h2>
-      <div id="tweaks"></div>
+  <main id="main" class="wrap-main" hidden>
+    <div id="alerts"></div>
+    <section class="notice info" id="appupd" hidden aria-labelledby="appupd-h">
+      <h3 id="appupd-h">AirDrop's apps</h3>
+      <p class="small">AirDrop runs on Quick Share and Google Play services. Keep them up to date, then apply again if AirDrop stops showing.</p>
+      <div class="row-btns">
+        <button class="btn primary" id="qsupdate" type="button" hidden>Update Quick Share in Galaxy Store</button>
+        <button class="btn" id="gmsstore" type="button" hidden>Check Play services in Play Store</button>
+      </div>
     </section>
 
-    <section class="card">
-      <div class="row">
-        <div class="tx">
-          <div class="name" id="as-label">Apply at every boot</div>
-          <div class="desc muted small" id="as-desc">Re-applies your last applied picks about a minute after boot.</div>
+    <label class="search">
+      <span class="vh">Find a feature</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <input id="q" type="search" placeholder="Find a feature, like AirDrop or Log video" autocomplete="off">
+    </label>
+
+    <section class="starter" id="starter" hidden aria-labelledby="starter-h">
+      <h2 id="starter-h">Not sure what to pick?</h2>
+      <p id="starter-p">These are tested and safe to try. You can turn any of them off later.</p>
+      <div class="row-btns">
+        <button class="btn primary" type="button" id="pick-rec">Pick the ones we recommend</button>
+        <button class="btn quiet" type="button" id="hide-starter">I'll choose myself</button>
+      </div>
+    </section>
+
+    <div id="tweaks"></div>
+    <div class="group" id="no-match" hidden><div class="empty" id="no-match-text"></div></div>
+
+    <section class="help" aria-labelledby="help-h">
+      <div class="help-head"><span class="ico" data-icon="help"></span><h2 id="help-h">Something not working?</h2></div>
+      <p>Make a bug report right after it happens (within an hour or so). The module keeps a log of the last hour or more, so you don't need to record anything first. Attach the file to a GitHub issue or the XDA thread.</p>
+      <div><button class="btn primary" id="report" type="button">Make a bug report</button></div>
+    </section>
+
+    <details class="adv" id="adv">
+      <summary>More options</summary>
+      <div class="adv-row">
+        <span class="ico" data-icon="restart"></span>
+        <div>
+          <div class="item-name" id="as-label">Turn features back on after a restart</div>
+          <div class="item-desc" id="as-desc">Re-applies your last applied picks about a minute after the phone starts.</div>
+          <div class="item-desc" id="persist-hint"></div>
         </div>
-        <label class="switch-hit">
-          <input type="checkbox" role="switch" class="switch" id="autostart" aria-labelledby="as-label" aria-describedby="as-desc">
-        </label>
+        <label class="switch-hit"><input type="checkbox" role="switch" class="switch" id="autostart" aria-labelledby="as-label" aria-describedby="as-desc persist-hint"></label>
       </div>
-    </section>
+      <div class="adv-row">
+        <span class="ico" data-icon="bolt"></span>
+        <div><div class="item-name" id="reapply-l">Apply again</div><div class="item-desc">Re-applies what you picked, also when nothing changed: it starts a helper that stopped, or fetches a file again.</div></div>
+        <button class="btn" id="reapply" type="button">Apply again</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="restart"></span>
+        <div><div class="item-name">Check again</div><div class="item-desc">Reads what's on from the phone again.</div></div>
+        <button class="btn" id="refresh" type="button">Refresh</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="share"></span>
+        <div><div class="item-name">Record an AirDrop test</div><div class="item-desc">Records one share with an Apple device, then says how far it got.</div></div>
+        <button class="btn" id="airdroptest" type="button">Start</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="wifi"></span>
+        <div><div class="item-name">Samsung's Wi-Fi 7 page</div><div class="item-desc">A hidden Settings page with Wi-Fi 7 options.</div></div>
+        <button class="btn" id="wifi7page" type="button">Open</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="list"></span>
+        <div><div class="item-name">Boot log</div><div class="item-desc">What the module did the last times the phone started.</div></div>
+        <details class="sub" id="bootlog">
+          <summary>Show the boot log</summary>
+          <pre id="bootlog-pre">Loading…</pre>
+        </details>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="trash"></span>
+        <div><div class="item-name">Remove AirDrop's Play services settings</div><div class="item-desc">Only before removing the module for good. AirDrop stops working until you apply again.</div></div>
+        <button class="btn danger" id="unflag" type="button">Remove</button>
+      </div>
+    </details>
 
-    <div class="apply-bar">
-      <button class="btn primary block" id="apply" type="button">Apply</button>
-      <p class="hint">A reboot undoes everything except persistent tweaks (Call screening, Dual SIM 5G, Lock screen weather effect, Director's view, No national roaming, Gboard Rambler, Watch battery fix and AirDrop's Play services flags — all undone when un-picked or removed); with “Apply at every boot” on, the rest comes back about a minute after boot.</p>
+    <div class="tray" id="tray" data-idle="true">
+      <div class="tray-inner">
+        <p class="tray-sentence" id="tray-sentence" aria-live="polite"></p>
+        <ul class="tray-effects" id="tray-effects"></ul>
+        <div class="tray-actions">
+          <button class="btn primary" id="apply" type="button">Apply</button>
+          <button class="btn quiet" id="undo" type="button" hidden>Undo</button>
+        </div>
+      </div>
     </div>
-
-    <section class="card" aria-labelledby="h-status">
-      <h2 id="h-status">Status</h2>
-      <ul class="active-list" id="active-list"></ul>
-      <div class="btns">
-        <button class="btn" id="refresh" type="button">Refresh status</button>
-        <button class="btn" id="report" type="button">Make a bug report</button>
-        <button class="btn" id="airdroptest" type="button">Record an AirDrop test</button>
-        <button class="btn" id="wifi7page" type="button">Open Wi-Fi 7 settings page</button>
-        <button class="btn danger" id="unflag" type="button">Remove Play services flags</button>
-      </div>
-      <p class="hint">Something didn't work, such as an AirDrop share, Wi-Fi or an app? Tap <b>Make a bug report</b> afterwards (within an hour or so) and attach the file. The module keeps a log of the last hour or more, so the report already shows what happened. No need to record anything first.</p>
-      <details id="bootlog">
-        <summary>Boot log</summary>
-        <div class="inner"><pre id="bootlog-pre">Loading…</pre></div>
-      </details>
-    </section>
   </main>
 
   <!-- Progress view -->
   <section id="progress" hidden>
-    <div class="card">
-      <h2 id="p-title">Applying</h2>
-      <div class="status-line" id="p-status" role="status" aria-live="polite">
-        <div class="spinner" aria-hidden="true"></div><span id="p-status-text">Starting…</span>
-      </div>
-      <div class="card-pad" id="p-note-box" style="padding-top:0">
-        <p class="muted small" id="p-note"></p>
-      </div>
+    <h2 class="p-title" id="p-title">Applying</h2>
+    <div class="status-line" id="p-status">
+      <div class="spinner" id="p-spin" aria-hidden="true"></div>
+      <span id="p-status-text" role="status" aria-live="polite">Starting…</span>
+      <span class="secs" id="p-secs" aria-hidden="true"></span>
     </div>
+    <p class="now-line" id="p-step" hidden></p>
+    <div id="p-chips"></div>
+    <ol class="steps" id="p-stages"></ol>
+    <div class="callout" id="p-note-box"><p id="p-note"></p></div>
     <div id="p-result"></div>
-    <div class="card">
-      <h2>Progress</h2>
+    <details class="logbox" id="p-details">
+      <summary>What it's doing, step by step</summary>
       <ol class="log" id="p-log"></ol>
-    </div>
-    <button class="btn block" id="p-back" type="button" hidden>Back to tweaks</button>
+    </details>
+    <button class="btn primary block" id="p-back" type="button" hidden>Back to features</button>
   </section>
 </div>
 
@@ -348,70 +452,139 @@ const TW = "sh " + MODDIR + "/tweaks.sh";
 const STATE_DIR = "/data/adb/s23tweaks";
 const LOG = STATE_DIR + "/tweaks.log";
 const BOOTLOG = STATE_DIR + "/boot.log";
+const DL_DIR = STATE_DIR + "/dl";        // a download in progress is a *.part file here
+const JOB_DIR = STATE_DIR + "/webui";    // output of the commands this page starts in the background
 const POLL_MS = 1500;
 const DISMISS_KEY = "s23t.dismissed";
+const STARTER_KEY = "s23t.starter";   // "hidden": the "Not sure what to pick?" card was closed
 
 const CATS = [
-  { id: "connect", name: "Connectivity" },
+  { id: "connect", name: "Connections" },
   { id: "camera", name: "Camera" },
-  { id: "display", name: "Display and graphics" },
+  { id: "display", name: "Screen and lock screen" },
   { id: "ai", name: "Galaxy AI and Samsung apps" },
-  { id: "system", name: "Battery and settings" },
-  { id: "carrier", name: "Carrier" },
-  { id: "custom", name: "Custom" },
+  { id: "system", name: "Battery and system" },
+  { id: "carrier", name: "Calls and mobile network" },
 ];
+// name, desc: what a row shows. tech: the details under it (with WHERE's "where to find it").
+// exp: experimental or untested. needs: a tweak it doesn't work without.
+// dl: download size in MB (pay: whose download it shares). persist: what a reboot doesn't undo;
+// "unpick" = un-pick it and apply to undo, "remove" = it stays until the module is removed.
+// keeps: the part that stays, when that isn't the whole tweak.
 const TWEAKS = [
-  { id: "airdrop", cat: "connect", name: "AirDrop", desc: "Quick Share → Share with Apple devices (S24 Wi-Fi driver + Google's Mosey; 20 MB download)" },
-  { id: "wifi7", cat: "connect", name: "Wi-Fi 7 multi-link", desc: "Wi-Fi 7 multi-link (MLO) with Wi-Fi 7 routers; needs AirDrop" },
-  { id: "hotspot6g", cat: "connect", name: "6 GHz hotspot", desc: "6 GHz Mobile Hotspot (Wi-Fi 6E, 160 MHz): Mobile Hotspot → Band → 6 GHz, needs WPA3. Doesn't change the phone's country, so Samsung Wallet keeps working; restarts the framework once" },
-  { id: "logvideo", cat: "camera", name: "Log video", desc: "Log recording in Pro video (10-bit HEVC)" },
-  { id: "camextras", cat: "camera", name: "Director's view and horizon lock", desc: "Director's view (front and back camera at once) and Super steady's horizontal lock, which levels small tilts (up to about 20°), not a full 360° turn" },
-  { id: "camerahdr", cat: "camera", name: "Camera HDR processing", desc: "Puts back the multi-frame and low-light HDR steps One UI 9 removed (untested; 21 MB download)" },
-  { id: "hdr2023", cat: "camera", name: "2023 ArcSoft HDR", desc: "The One UI 6 (2023) hybrid and bracketed HDR engines instead of today's. Ticking Camera leaves it out; pick it yourself (28 MB download)" },
-  { id: "autoframe", cat: "camera", name: "4K auto framing", desc: "The S24's UHD setting for auto framing in video. Reported to make the camera fail on an S918B, so ticking Camera leaves it out" },
-  { id: "tenbit", cat: "camera", name: "Front-camera 10-bit for apps", desc: "Any app (Camera2) can record 10-bit HDR (HLG10) video with the selfie cameras, as with the rear ones. Patches a copy of the phone's own camera driver; the first apply takes about 15 s longer" },
-  { id: "wideflash", cat: "camera", name: "Flash on 0.6× ultrawide", desc: "Unlocks flash in Photo and torch in Video on the 0.6× ultrawide lens, plus its Camera Assistant toggle." },
-  { id: "prowbtint", cat: "camera", name: "White-balance tint in Pro", desc: "The Tint slider next to the colour temperature in Pro and Pro video's white balance" },
-  { id: "zoomrocker", cat: "camera", name: "Video zoom rocker", desc: "The smooth zoom rocker/slider in the standard Video mode" },
-  { id: "videosoftening", cat: "camera", name: "Video softening", desc: "Camera Assistant's Video softening (Off / Medium / High), which reduces over-sharpening in video" },
-  { id: "afcontrol", cat: "camera", name: "Autofocus speed and sensitivity", desc: "Camera Assistant's AF speed and AF sensitivity controls" },
-  { id: "aelimit", cat: "camera", name: "Auto exposure limit", desc: "Camera Assistant's Auto exposure limit, which caps how far the camera raises ISO or slows the shutter" },
-  { id: "slowmoaf", cat: "camera", name: "Touch focus in Slow motion", desc: "Tap the viewfinder to focus while recording a Slow motion video" },
-  { id: "extstorage", cat: "camera", name: "Record to USB-C storage", desc: "Records straight to a USB-C SSD or drive in every video mode (4K60, 4K60 21:9, 8K, FHD120)" },
-  { id: "anamorphic", cat: "camera", name: "Anamorphic desqueeze", desc: "Camera Assistant's anamorphic lens desqueeze (1.33× / 1.55× / 2.0×) for anamorphic lenses" },
-  { id: "profps", cat: "camera", name: "Frame-rate unlocks", desc: "24 fps in standard Video (FHD, UHD and 8K, rear and front); Pro video 4K/21:9 25/48/50/100/120, FHD 25/48/50/100 and 8K 25, with the 10× super tele unhidden at 25/48/50 on the patched Camera; and Slow motion 4K120/FHD120 with the FHD240 entry rebuilt. The Pro rates and Slow motion are XML-only; 24 fps and the 10× need a stock Samsung Camera the patch knows, so with a Galaxy Store update or an unknown Camera those two are skipped and the rest still applies." },
-  { id: "uhd60lenses", cat: "camera", name: "4K60 on all lenses", desc: "Keeps the 0.6×, 1×, 3× and 10× lens buttons available in standard Video at UHD 60 fps: flips seamless-zoom-support on that resolution's entry in camera-feature.xml instead of falling back to a remosaic crop. Experimental, not in Camera Tweaks: reported to give no stabilization at 3× and 10×, and the preview can freeze while zooming (4K60 has no seamless-zoom map yet)" },
-  { id: "display", cat: "display", name: "Full-screen AOD", desc: "The lock screen wallpaper on Always On Display, and AOD brightness that follows the room light" },
-  { id: "colortone", cat: "display", name: "Adaptive color tone", desc: "Display colour follows the room light, as on the S24 (1 MB download)" },
-  { id: "vulkan", cat: "display", name: "Vulkan rendering", desc: "Apps draw with Vulkan instead of OpenGL, as on the S24. Can make some lock screen animations (stretchable clocks) stutter more; unpick it if so." },
-  { id: "weather", cat: "display", name: "Lock screen weather effect", desc: "Rain, snow, fog or sun animated over your lock screen wallpaper, following Samsung Weather. Brings back the Weather button in the lock screen editor (installs a 12 KB AI Core stub app; the AI-generated weather wallpapers stay off)" },
-  { id: "chargewatts", cat: "display", name: "Charging watts", desc: "The charging line on the lock screen, the Always On Display and the charging notification also shows the power going into the battery next to the most the current charging step allows, and why: \"63% • 27.1 / 27 W (drops at 80%)\", \"63% • 10.8 / 27 W (phone warm)\", \"92% • 7.2 / 20 W (tapering at 92%)\". On a 45 W charger the phone takes about 37 W only below 23%; each step above takes less. Experimental: it swaps in a patched SystemUI (checked by MD5; so far S918WVLU8GZIF's and S918BXXUAGZIF's) and Always On Display (the built-in 8.9.65.90, or the Galaxy Store's 8.9.67.3; another version gets the lock screen and notification only). 17 MB download." },
-  { id: "galaxyai", cat: "ai", name: "Now Brief, Creative Studio, Call Assist", desc: "The S24's newer builds of these three Galaxy AI apps (219 MB download)" },
-  { id: "highlights", cat: "ai", name: "Notification highlights", desc: "Galaxy AI sorts important notifications to the top of the panel and summarizes long or repeated chats, on the phone. It also reveals the page (Settings > Notifications > Advanced settings > Notification highlights) that this build hides, so you can see both switches; summaries need a Samsung account, Language Core and one of the listed messaging apps, and appear while the screen is off." },
-  { id: "audioeraser", cat: "ai", name: "Audio Eraser", desc: "Remove wind, noise, music or voices from videos in Gallery (34 MB download)" },
-  { id: "settingssearch", cat: "ai", name: "Settings search", desc: "The S24's new Settings search bar; natural-language answers stay off (10 MB download)" },
-  { id: "callscreen", cat: "ai", name: "Call screening", desc: "Installs Samsung Language Core: screening, greeting, voice messages and the AI summary work; AI replies are untested. Stays after a reboot (3.1 GB download; Wi-Fi recommended)" },
-  { id: "bargein", cat: "ai", name: "Bixby barge-in", desc: "Talk over Bixby while it answers, as on the S24 (untested)" },
-  { id: "rambler", cat: "ai", name: "Gboard Rambler", desc: "The Pixel 10 and 11's Rambler voice typing in Gboard: Gemini turns natural speech into clean text, drops filler words and takes spoken edits (\u201cchange blue to green\u201d). Sets Gboard's own local flag overrides, the same set PixelBoard uses; needs Gboard 18 and an internet connection, and Google may limit daily use. Undo: un-pick it and apply." },
-  { id: "battery", cat: "system", name: "Battery health", desc: "Settings → Battery → Battery information shows health and cycle count" },
-  { id: "features", cat: "system", name: "Power schedule and louder calls", desc: "Louder VoIP calls; the Auto power on/off schedule shows only on Chinese (CN) models" },
-  { id: "wearretry", cat: "system", name: "Watch battery fix", desc: "Play services stops retrying a Galaxy Watch every few seconds while the watch is away or not answering, which can drain the phone overnight. Needs AirDrop's download (untested)" },
-  { id: "hideksu", cat: "system", name: "HideKSU", desc: "Hide the KernelSU root manager from apps, so root-aware apps (CRED, banking) stop crashing. The launcher icon and DFRoot's boot root keep working (patched services.jar; needs the KernelSU manager installed; 12 MB download). Also hides the module's own mounts from user-installed apps automatically (keeping them for preinstalled system/Samsung apps; optional overrides in /data/adb/s23tweaks/hide-apps.txt), so mount-scanning detectors don't see the tweaks" },
-  { id: "callrec", cat: "carrier", name: "Call recording", desc: "Call recording in the Samsung Phone app" },
-  { id: "india", cat: "carrier", name: "India carrier config (Airtel, Jio)", desc: "For Indian SIMs: the Indian carrier settings with the Use 5G standalone networks switch, call recording, Smart IVR and message cards, plus Samsung Wallet India (UPI, DigiLocker, transit) and the 6 GHz hotspot — it reports the phone as the Indian model while on (reverts on reboot; the sales code on disk is untouched, adding bank cards may still fail)" },
-  { id: "dual5g", cat: "carrier", name: "Dual SIM 5G", desc: "5G standalone on both SIMs at once, instead of only the one set for mobile data. Adds your SIMs' country to the modem's 5G+5G list (Samsung allows it only in China and Costa Rica). This one stays after a reboot until you un-pick it; the original modem file is backed up first, to Download/s23tweaks-modem-backup. The modem restarts once (~15 s without signal)." },
-  { id: "nronly", cat: "carrier", name: "LTE only and 5G only", desc: "Adds LTE only and 5G only to Network mode for both SIMs (Settings → Connections → Mobile networks). Samsung's Mobile networks screen has both options but shows them only for carriers that ask for them; this adds those two carrier flags to the phone's carrier features. 5G only means 5G standalone: no signal where your carrier has no standalone 5G, and calls need VoNR. Undo: un-pick it and apply." },
-  { id: "natroam", cat: "carrier", name: "No national roaming (India)", desc: "Indian SIMs on another circle's network of the same operator (an Airtel SIM from another state, say) no longer show as roaming: no R icon, and the Data roaming switch no longer applies. National roaming has been free in India since 2017. Roaming abroad still shows. Writes a carrier config override in the Phone app's storage; un-pick it and apply to remove it." },
+  { id: "airdrop", cat: "connect", dl: 20, persist: "remove", keeps: "AirDrop's Play services flags", name: "AirDrop with iPhones and Macs", desc: "Send and receive files with Apple devices from Quick Share.", tech: "Uses the S24's Wi-Fi driver and firmware, and Google's Mosey. Its Play services flags stay until you remove them under More options." },
+  { id: "wifi7", cat: "connect", needs: "airdrop", name: "Wi-Fi 7 multi-link", desc: "Connects to Wi-Fi 7 routers as a Wi-Fi 7 phone, using two bands at once.", tech: "The S24's wpa_supplicant and MLO driver settings, on AirDrop's Wi-Fi driver." },
+  { id: "wifi7icon", cat: "connect", dl: 17, pay: "chargewatts", exp: true, name: "Wi-Fi 7 icon in the status bar", desc: "Shows the 7 badge when you're on Wi-Fi 7, instead of the Wi-Fi 6 icon.", tech: "The icon is already in SystemUI; this lets it pick it. It shares the patched SystemUI with Charging speed in watts, built for this phone's exact version (checked by MD5; so far S918WVLU8GZIF's and S918BXXUAGZIF's)." },
+  { id: "hotspot6g", cat: "connect", name: "6 GHz hotspot", desc: "Share your connection on the faster 6 GHz band. Samsung Wallet keeps working.", tech: "Wi-Fi 6E at 160 MHz; needs WPA3. The phone's country isn't changed." },
+  { id: "logvideo", cat: "camera", dl: 30, name: "Log video", desc: "Flat, colour-gradable 10-bit video in Pro video.", tech: "Log recording in 10-bit HEVC." },
+  { id: "camextras", cat: "camera", persist: "remove", keeps: "Director's view", name: "Director's view and horizon lock", desc: "Record with the front and back cameras at once, and level small tilts in video.", tech: "Horizon lock levels tilts up to about 20°, not a full turn." },
+  { id: "camerahdr", cat: "camera", dl: 21, exp: true, name: "Better photos in tricky light", desc: "Puts back the HDR steps One UI 9 removed, for backlit and dark scenes.", tech: "One UI 6's multi-frame HDR and low-light HDR. Untested." },
+  { id: "hdr2023", cat: "camera", dl: 28, exp: true, name: "2023 HDR engine", desc: "The HDR from One UI 6 (2023) instead of today's.", tech: "ArcSoft hybrid and bracketed HDR. Bracketed is tested; hybrid isn't." },
+  { id: "autoframe", cat: "camera", exp: true, name: "4K auto framing", desc: "Auto framing at 4K. Made the camera fail on one phone.", tech: "The S24's UHD setting for auto framing in video. Reported to make the camera fail on an S918B." },
+  { id: "tenbit", cat: "camera", name: "10-bit selfie video in other apps", desc: "Apps that record HDR video can use it on the front cameras too.", tech: "HLG10 for Camera2 apps. Patches a copy of the phone's own camera driver; the first apply takes about 15 seconds longer." },
+  { id: "wideflash", cat: "camera", persist: "unpick", keeps: "the wide-lens flash setting", name: "Flash on the 0.6× lens", desc: "Flash in Photo and torch in Video on the ultrawide.", tech: "Also its Camera Assistant toggle." },
+  { id: "prowbtint", cat: "camera", name: "Tint slider in Pro", desc: "Adjust green and magenta next to the colour temperature." },
+  { id: "zoomrocker", cat: "camera", name: "Zoom slider in Video", desc: "Smooth zoom in the standard Video mode." },
+  { id: "videosoftening", cat: "camera", name: "Video softening", desc: "Tones down over-sharpened video (Off, Medium, High)." },
+  { id: "afcontrol", cat: "camera", name: "Autofocus speed and sensitivity", desc: "Two Camera Assistant controls for how focus behaves." },
+  { id: "aelimit", cat: "camera", name: "Auto exposure limit", desc: "Caps how far the camera raises ISO or slows the shutter." },
+  { id: "slowmoaf", cat: "camera", name: "Tap to focus in Slow motion", desc: "Focus on what you tap while recording slow motion." },
+  { id: "extstorage", cat: "camera", name: "Record to a USB-C drive", desc: "Record straight to a USB-C SSD in every video mode (4K 60, 8K, FHD 120)." },
+  { id: "anamorphic", cat: "camera", name: "Anamorphic desqueeze", desc: "For anamorphic lenses: 1.33×, 1.55× or 2.0×." },
+  { id: "profps", cat: "camera", name: "More frame rates", desc: "24 fps in Video, more rates in Pro video, and 4K 120 in Slow motion.", tech: "24 fps and the 10× lens in Pro video need a stock Samsung Camera the patch knows; with a Galaxy Store update of Camera those two are skipped and the rest still applies." },
+  { id: "uhd60lenses", cat: "camera", exp: true, name: "4K 60 fps on every lens", desc: "Keeps all four lens buttons in Video at 4K 60 fps.", tech: "No stabilization at 3× and 10×, and the preview can freeze while zooming." },
+  { id: "display", cat: "display", name: "Wallpaper on Always On Display", desc: "Shows your lock screen wallpaper on AOD, with brightness that follows the room." },
+  { id: "colortone", cat: "display", dl: 1, name: "Adaptive color tone", desc: "Screen colour follows the light around you, as on the S24." },
+  { id: "vulkan", cat: "display", name: "Vulkan graphics", desc: "Apps draw the way they do on the S24. Some clock animations may stutter more.", tech: "Apps render with Vulkan instead of OpenGL. Turn it off if the lock screen's stretchable clocks stutter." },
+  { id: "weather", cat: "display", persist: "unpick", keeps: "the weather effect's AI Core stub app", name: "Live weather on the lock screen", desc: "Rain, snow, fog or sun moves over your wallpaper.", tech: "Brings back the Weather button in the lock screen editor; installs a 12 KB AI Core stub. The AI-generated weather wallpapers stay off." },
+  { id: "chargewatts", cat: "display", dl: 17, exp: true, name: "Charging speed in watts", desc: "Shows how fast the phone is charging, and what's holding it back.", tech: "On the lock screen, Always On Display and the charging notification, like “63% • 10.8 / 27 W (phone warm)”. Swaps in a patched SystemUI and Always On Display built for this phone's exact versions (checked by MD5)." },
+  { id: "galaxyai", cat: "ai", dl: 219, name: "Newer Now Brief, Creative Studio and Call Assist", desc: "The S24's newer versions of these three Galaxy AI apps." },
+  { id: "nowbriefnews", cat: "ai", dl: 36, persist: "unpick", name: "News in Now Brief", desc: "Adds the News card. Installs Samsung News from the Galaxy Store.", tech: "Kept only if it's signed by Samsung. Turning it off and applying uninstalls it." },
+  { id: "highlights", cat: "ai", persist: "unpick", keeps: "Notification highlights' settings", name: "Notification highlights", desc: "Important notifications go to the top, and long chats get a summary.", tech: "Summaries need a Samsung account, Language Core and a supported messaging app. Samsung hasn't released the summary model for the S23's chip yet, so summaries can stay empty." },
+  { id: "audioeraser", cat: "ai", dl: 34, name: "Audio Eraser", desc: "Remove wind, noise, music or voices from videos in Gallery." },
+  { id: "settingssearch", cat: "ai", dl: 10, name: "New Settings search", desc: "The S24's search bar in Settings.", tech: "Natural-language answers stay off." },
+  { id: "callscreen", cat: "ai", dl: 3100, persist: "remove", name: "Call screening", desc: "Galaxy AI answers unknown callers and takes a message.", tech: "Installs Samsung Language Core, which stays installed. Screening, greeting, voice messages and the summary work; AI replies are untested." },
+  { id: "bargein", cat: "ai", exp: true, name: "Talk over Bixby", desc: "Interrupt Bixby while it's answering." },
+  { id: "rambler", cat: "ai", persist: "unpick", name: "Rambler voice typing in Gboard", desc: "Speak naturally; Gboard writes clean text without the filler words.", tech: "The Pixel's Gemini-based dictation, through Gboard's own settings. Needs Gboard 18 and internet; Google may limit daily use." },
+  { id: "battery", cat: "system", name: "Battery health and charge cycles", desc: "See how healthy your battery is in Settings." },
+  { id: "features", cat: "system", name: "Louder internet calls", desc: "Calls in apps like WhatsApp get louder.", tech: "Also the Auto power on/off schedule, which Samsung shows only on Chinese models." },
+  { id: "wearretry", cat: "system", persist: "unpick", exp: true, name: "Galaxy Watch battery fix", desc: "Stops the phone draining while your watch is out of range.", tech: "Play services stops retrying the watch every few seconds. Uses AirDrop's Play services download." },
+  { id: "hideksu", cat: "system", dl: 12, name: "Hide root from banking apps", desc: "Apps that refuse to run on rooted phones stop noticing.", tech: "A patched services.jar hides the KernelSU manager; needs the KernelSU manager app installed. Also hides the module's files from apps you installed (overrides in /data/adb/s23tweaks/hide-apps.txt)." },
+  { id: "callrec", cat: "carrier", name: "Call recording", desc: "Record calls in the Phone app." },
+  { id: "india", cat: "carrier", persist: "unpick", keeps: "India carrier config's block on the carrier-switch prompt", name: "Indian carrier features", desc: "For Airtel and Jio: 5G standalone switch, call recording, Smart IVR and Samsung Wallet India.", tech: "The phone reports itself as the Indian model while it's on; the sales code on disk isn't touched. Includes the 6 GHz hotspot. Adding bank cards may still fail." },
+  { id: "dual5g", cat: "carrier", persist: "unpick", name: "5G on both SIMs", desc: "Both SIMs can use 5G standalone at the same time.", tech: "Adds your SIMs' country to the modem's 5G+5G list. The original file is backed up to Download/s23tweaks-modem-backup first; the modem restarts once (about 15 seconds without signal)." },
+  { id: "nronly", cat: "carrier", name: "LTE only and 5G only", desc: "Adds these two choices to Network mode.", tech: "5G only means 5G standalone: no signal where your carrier has none, and calls need VoNR." },
+  { id: "natroam", cat: "carrier", persist: "unpick", name: "No roaming icon within India", desc: "Your SIM on its own operator in another state stops showing as roaming.", tech: "Roaming abroad still shows." },
 ];
-// Camera Tweaks: the camera features added in this fork, shown as one option. The tweaks stay
+// Pro camera extras: the camera features added in this fork, shown as one switch. The tweaks stay
 // independent in tweaks.sh and in the saved picks; the page only groups them.
 const BUNDLES = [
-  { id: "cameratweaks", cat: "camera", name: "Camera Tweaks",
+  { id: "cameratweaks", cat: "camera", name: "Pro camera extras",
     ids: ["wideflash", "prowbtint", "zoomrocker", "videosoftening", "afcontrol", "aelimit", "slowmoaf", "extstorage", "anamorphic", "profps"],
-    desc: "Everything we added to the camera, in one switch: frame-rate unlocks (24 FPS in standard Video on rear and front, the extra Pro video rates with the 10× at 25/48/50 on the patched Camera, and 4K120/FHD120 in Slow motion with the FHD240 entry rebuilt), flash and torch on the 0.6× ultrawide, white-balance tint, Video zoom rocker, Camera Assistant's video softening, AF speed/sensitivity, auto exposure limit and anamorphic desqueeze, touch focus in Slow motion and USB-C recording." },
+    desc: "10 extra camera settings, like 24 fps, flash on the 0.6× lens and a Tint slider." },
 ];
+// what "Pick the ones we recommend" turns on: tested, and small downloads
+const RECOMMENDED = ["battery", "display", "colortone", "logvideo", "camextras", "cameratweaks", "settingssearch", "audioeraser", "highlights"];
+// Icons: line drawings on a 24×24 grid, one per row (ICON_OF), on the colour of its category (TINT).
+const ICONS = {
+  share: "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
+  wifi: "M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
+  hotspot: "M12 12h.01M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+  video: "M3 7h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 10.5l5-3v9l-5-3",
+  dualcam: "M3 6h7v12H3zM14 6h7v12h-7zM6.5 10v4M17.5 10v4",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  frame: "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8.5 17a4 4 0 0 1 7 0",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  sliders: "M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M7 15v4",
+  lens: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
+  drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+  layers: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5",
+  cloud: "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7z",
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
+  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z",
+  news: "M4 5h13v14H5a1 1 0 0 1-1-1V5zM17 9h3v9a1 1 0 0 1-1 1h-2M7 9h7M7 13h7M7 16h4",
+  bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4",
+  wave: "M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  call: "M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 5a2 2 0 0 1 2-2z",
+  record: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  battery: "M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM22 11v2M5 11v2M8 11v2M11 11v2",
+  volume: "M4 9h3l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12",
+  watch: "M9 7h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 7l1-4h4l1 4M9 17l1 4h4l1-4",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4",
+  signal: "M4 20v-3M9 20v-7M14 20V9M19 20V5",
+  sim: "M7 3h7l4 4v14H7zM10 11h5v6h-5z",
+  pin: "M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  flag: "M5 21V4M5 4h12l-2 4 2 4H5",
+  restart: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01",
+};
+const ICON_OF = {
+  airdrop: "share", wifi7: "wifi", wifi7icon: "wifi", hotspot6g: "hotspot",
+  logvideo: "video", camextras: "dualcam", camerahdr: "sun", hdr2023: "sun", autoframe: "frame", tenbit: "person",
+  cameratweaks: "sliders", uhd60lenses: "lens",
+  display: "phone", colortone: "drop", vulkan: "layers", weather: "cloud", chargewatts: "bolt",
+  galaxyai: "sparkle", nowbriefnews: "news", highlights: "bell", audioeraser: "wave", settingssearch: "search",
+  callscreen: "call", bargein: "mic", rambler: "mic",
+  battery: "battery", features: "volume", wearretry: "watch", hideksu: "shield",
+  callrec: "record", india: "flag", dual5g: "sim", nronly: "signal", natroam: "pin",
+};
+const TINT = { connect: "#2a66e3", camera: "#d9622b", display: "#7b4fd6", ai: "#0e8c87", system: "#18864a", carrier: "#c8463a" };
+function icon(id, cat, name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", ICONS[name || ICON_OF[id]] || ICONS.sparkle); svg.append(path);
+  return h("span", { class: "ico", style: "--tint:" + (TINT[cat] || "var(--accent)") }, svg);
+}
 const BUNDLE_OF = {};
 for (const b of BUNDLES) for (const id of b.ids) BUNDLE_OF[id] = b;
+CATS.push({ id: "custom", name: "Custom" });
+TINT.custom = "#5c6bc0";
+Object.assign(ICON_OF, { perfboost: "bolt", deepdoze: "battery", debloat: "shield", extrafeatures: "sliders", extracam: "lens", vulkangpu: "layers" });
 TWEAKS.push(
   { id: "perfboost", cat: "custom", name: "Disable 2s launch CPU boost", desc: "Surgically disables One UI's 2-second all-core max-clock launch boost (0x00001081) while keeping One UI 9 WALT scheduler and 120 Hz tunings intact" },
   { id: "deepdoze", cat: "custom", name: "Faster Deep Doze & freezer", desc: "Applies faster Deep Doze timings, enables cached_apps_freezer, and trims parentalcare/hwresourceshare/dbsc from the system Doze whitelist (reversible)" },
@@ -421,7 +594,20 @@ TWEAKS.push(
   { id: "vulkangpu", cat: "custom", name: "Vulkan GL preload disable", desc: "Sets ro.zygote.disable_gl_preload=1 as a companion to Vulkan rendering so zygote skips preloading unused OpenGL state" },
 );
 const NAME = Object.fromEntries(TWEAKS.map(t => [t.id, t.name]));
+const TWEAK = Object.fromEntries(TWEAKS.map(t => [t.id, t]));
 const IDS = TWEAKS.map(t => t.id);
+// Tweaks an apply can't turn off: un-picked, they stay on until a reboot. This is tweaks.sh's
+// STAYS_TILL_REBOOT, which the page reads from the module together with the phone's state; the copy
+// here is used only when that read gives nothing.
+const STAYS_FALLBACK = "airdrop wifi7 battery india callrec vulkan audioeraser hdr2023 colortone highlights tenbit galaxyai settingssearch hideksu profps".split(" ");
+// Tweaks that never make Android (the framework) restart. An apply re-applies every pick, so the
+// black-screen warning is left out only when every pick, and everything that's on now, is in this list.
+const NO_FRAMEWORK_RESTART = ["tenbit", "callscreen", "nowbriefnews", "dual5g", "wearretry", "rambler", "chargewatts", "wifi7icon"];
+// the helper daemons "probe" can report as not running ("dead")
+const HELPERS = {
+  hidemnt: "HideKSU's mount hiding", loop: "AirDrop's Mosey service", guard: "AirDrop's Wi-Fi crash guard",
+  moseyheal: "AirDrop's Mosey repair", recorder: "the log recorder",
+};
 
 const WHERE = {
   airdrop: ["AirDrop", "On the Apple device set AirDrop to Everyone for 10 minutes; on the S23 share → Quick Share → Share with Apple devices."],
@@ -433,7 +619,7 @@ const WHERE = {
   dual5g: ["Dual SIM 5G", "Both SIMs can now sit on 5G standalone at the same time. Whether each one shows 5G still depends on its coverage. To undo, un-pick it and apply: the original modem file goes back."],
   india: ["5G standalone and call recording", "Settings → Connections → Mobile networks → Use 5G standalone networks; Phone app → Settings → Record calls."],
   hotspot6g: ["6 GHz hotspot", "Settings → Connections → Mobile Hotspot → Band → 6 GHz (security WPA3)."],
-  wifi7: ["Wi-Fi 7", "Multi-link needs a Wi-Fi 7 router with MLO on. The Wi-Fi 7 mode page is under Status."],
+  wifi7: ["Wi-Fi 7", "Multi-link needs a Wi-Fi 7 router with MLO on. The Wi-Fi 7 mode page is under More options."],
   display: ["Always On Display", "Lock screen and AOD → Always On Display → Show Lock screen wallpaper. AOD brightness now follows the room light."],
   logvideo: ["Log video", "Camera → More → Pro video → LOG button at the top."],
   vulkan: ["Vulkan", "Nothing to set; every app drawn after the restart uses Vulkan."],
@@ -458,13 +644,16 @@ const WHERE = {
   autoframe: ["4K auto framing", "Reported to make the camera fail (S918B). Video at UHD with Auto framing on; turn it off if the camera fails to open."],
   settingssearch: ["Settings search", "Open Settings and tap the search bar."],
   callscreen: ["Call screening", "Phone → Settings → Call screening. Screening, greeting, voice messages and the AI summary work (with Language Core 4.0.01.24); AI replies are untested."],
+  nowbriefnews: ["Now Brief news", "Open Now Brief: the News card shows after it refreshes (it needs internet). Audio Brief is a Now Brief setting, not a tweak: Now Brief settings → Show Audio Brief button (shown when Galaxy AI speaks the phone's language)."],
   rambler: ["Gboard Rambler", "Gboard settings → Voice typing → Dictation type → Rambler, then tap the mic on the keyboard."],
   bargein: ["Bixby barge-in", "Untested: start talking while Bixby is answering."],
   wearretry: ["Watch battery fix", "Untested: nothing to do. If the watch stops reconnecting after it's been away, unpick this."],
   weather: ["Lock screen weather effect", "Wallpaper and style → Lock screen → Weather → Done. It animates only when the weather has rain, snow, fog or daytime sun; cloudy or clear nights show nothing."],
   chargewatts: ["Charging watts", "Plug in: the lock screen, Always On Display and charging notification show the watts going into the battery / the most this charging step allows, and why: where the step drops, or what holds it back (phone warm, tapering as the battery fills, a 25 W charger). Experimental: if the lock screen, AOD or status bar misbehaves, unpick it and apply."],
+  wifi7icon: ["Wi-Fi 7 status icon", "Connect to a Wi-Fi 7 (802.11be) router: the status bar Wi-Fi icon gets the \"7\" badge instead of showing Wi-Fi 6. It updates when the connection changes. Experimental: if the status bar misbehaves, unpick it and apply."],
 };
 
+// shown with an apply this page didn't start, whose picks it doesn't know
 const CONFIRM_TEXT = "Wi-Fi and the hotspot drop for ~30 s (AirDrop/Wi-Fi 7), and the screen goes black for ~30 s while Android restarts. This page closes during that; reopen it to see the result.";
 
 Object.assign(WHERE, {
@@ -495,26 +684,46 @@ function toast(msg) {
   try { if (window.ksu && typeof ksu.toast === "function") { ksu.toast(String(msg)); return; } } catch (e) { /* fall through */ }
 }
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+// "a", "a and b", "a, b and c"
+function listText(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+// megabytes the way the descriptions write them: "219 MB", "3.1 GB"
+function fmtMB(mb) { return mb >= 1000 ? Math.round(mb / 100) / 10 + " GB" : Math.round(mb) + " MB"; }
+// Names for a list of tweaks. A bundle's tweaks show as the bundle, with a count when the list
+// holds only some of them.
 function namesOf(ids) {
   const out = [], seen = new Set();
   for (const i of ids) {
     const b = BUNDLE_OF[i];
-    if (b) { if (seen.has(b.id)) continue; seen.add(b.id); out.push(b.name); }
-    else out.push(NAME[i] || i);
+    if (!b) { out.push(NAME[i] || i); continue; }
+    if (seen.has(b.id)) continue;
+    seen.add(b.id);
+    const n = b.ids.filter(x => ids.includes(x)).length;
+    out.push(n < b.ids.length ? b.name + " (" + n + " of " + b.ids.length + ")" : b.name);
   }
   return out.join(", ");
 }
 function validIds(ids) { return ids.filter(i => IDS.includes(i)); }
 
 /* ---------------- ksu.exec wrapper ---------------- */
-let cbn = 0;
-function exec(cmd, timeoutMs) {
-  timeoutMs = timeoutMs || 30000;
+// The manager may run a command inside the bridge call itself, which stops this page's thread until the
+// command ends (not measured yet). So before each call the browser gets to draw what was just changed:
+// a busy dialog, a button's new label. With a bridge that answers at once this costs one frame.
+function painted() {
   return new Promise(resolve => {
-    if (!hasKsu()) {
-      resolve({ errno: -1, stdout: "", stderr: "The KernelSU bridge (window.ksu) is not available.", noksu: true });
-      return;
-    }
+    let gone = false;
+    const go = () => { if (!gone) { gone = true; resolve(); } };
+    try { if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) { /* the timer below does it */ }
+    setTimeout(go, 50);
+  });
+}
+let cbn = 0;
+async function exec(cmd, timeoutMs) {
+  timeoutMs = timeoutMs || 30000;
+  if (!hasKsu()) return { errno: -1, stdout: "", stderr: "The KernelSU bridge (window.ksu) is not available.", noksu: true };
+  await painted();
+  return new Promise(resolve => {
     const cb = "s23tcb" + (cbn++);
     let settled = false;
     const timer = setTimeout(() => {
@@ -550,46 +759,128 @@ function detailOf(r) {
 }
 
 /* ---------------- module calls ---------------- */
+// One call to the phone can answer several questions: each part's output follows a line "@@name".
+const PARTS = {
+  probe: TW + " probe; prc=$?; echo; echo @@proberc; echo $prc",
+  // has a pick list ever been saved? (An apply with nothing picked saves an empty one.)
+  saved: "[ -f " + STATE_DIR + "/choices ] && echo 1 || echo 0",
+  // tweaks.sh's own list of what an apply can't turn off
+  stays: "sed -n 's/^STAYS_TILL_REBOOT=\"\\(.*\\)\"$/\\1/p' " + MODDIR + "/tweaks.sh 2>/dev/null | head -n 1",
+  // The downloads unpacked on the phone that an apply won't fetch again. tweaks.sh keeps one only while
+  // its .sha256 (the checksums it was unpacked from) is what tweaks.sh pins now, so a download from
+  // before a module update that brought a newer one isn't listed here.
+  have: "pins=$(echo $(grep -oE '[0-9a-f]{64}' " + MODDIR + "/tweaks.sh 2>/dev/null)); for f in " + STATE_DIR + "/payload/*/.sha256; do "
+    + "[ -f \"$f\" ] || continue; sums=; read -r sums < \"$f\"; ok=; "
+    + "for s in $sums; do case \" $pins \" in *\" $s \"*) ok=${ok:-1} ;; *) ok=0 ;; esac; done; "
+    + "[ \"$ok\" = 1 ] && echo \"$f\"; done",
+  // 1 while an apply holds the lock. Asked before the log is read, so an apply that ended on its own
+  // has its DONE or FAILED line in the log read after it.
+  applying: TW + " applying 2>/dev/null; echo",
+  clock: "cat /proc/uptime; date +%s; stat -c %Y " + LOG + " 2>/dev/null || echo 0; cat /proc/sys/kernel/random/boot_id 2>/dev/null",
+  dl: "stat -c '%s %n' " + DL_DIR + "/* 2>/dev/null",
+  log: "cat " + LOG + " 2>/dev/null",
+};
+function partsCmd(names) { return names.map(n => "echo @@" + n + "; " + PARTS[n]).join("; ") + "; true"; }
+// last: the part printed last; nothing after its marker is taken for another marker
+function partsOf(stdout, last) {
+  const out = {};
+  let cur = null, open = true;
+  for (const l of String(stdout).split("\n")) {
+    const m = open && l.match(/^@@([a-z]+)$/);
+    if (m) { cur = out[m[1]] = []; open = m[1] !== last; continue; }
+    if (cur) cur.push(l.replace(/\r$/, ""));
+  }
+  return out;
+}
+
+function parseProbe(out) {
+  const line = String(out).trim().split("\n").filter(Boolean).pop() || "";
+  try { const j = JSON.parse(line); return j && Array.isArray(j.tweaks) ? j : null; } catch (e) { return null; }
+}
 async function probe() {
   const r = await exec(TW + " probe", 20000);
   if (r.errno !== 0) throw new ExecError(r.timeout ? "Reading the phone's state timed out" : "Couldn't read the phone's state", r);
-  const line = r.stdout.trim().split("\n").filter(Boolean).pop() || "";
-  let j;
-  try { j = JSON.parse(line); } catch (e) { j = null; }
-  if (!j || !Array.isArray(j.tweaks)) throw new ExecError("The module's answer couldn't be read", { stderr: "probe printed:\n" + (r.stdout || "(nothing)") + (r.stderr ? "\n" + r.stderr : "") });
+  const j = parseProbe(r.stdout);
+  if (!j) throw new ExecError("The module's answer couldn't be read", { stderr: "probe printed:\n" + (r.stdout || "(nothing)") + (r.stderr ? "\n" + r.stderr : "") });
   return j;
 }
 
-// tweaks.log plus enough clock data to tell whether it's from this boot
-async function readLog(timeoutMs) {
-  const cmd = "cat /proc/uptime; date +%s; stat -c %Y " + LOG + " 2>/dev/null || echo 0; echo ---; cat " + LOG + " 2>/dev/null; true";
-  const r = await exec(cmd, timeoutMs || 10000);
-  if (r.errno !== 0) throw new ExecError("Couldn't read the progress log", r);
-  const all = r.stdout.split("\n");
-  const sep = all.indexOf("---");
-  const head = all.slice(0, sep < 0 ? 3 : sep);
-  const uptime = parseFloat(head[0]) || 0, now = parseInt(head[1], 10) || 0, mtime = parseInt(head[2], 10) || 0;
-  const lines = (sep < 0 ? [] : all.slice(sep + 1)).map(l => l.replace(/\r$/, "")).filter(l => l.trim()).map(l => {
+// tweaks.log, enough clock data to tell whether it's from this boot, whether an apply is running, and
+// the files being downloaded
+function logFrom(p) {
+  const c = p.clock || [];
+  const uptime = parseFloat(c[0]) || 0, now = parseInt(c[1], 10) || 0, mtime = parseInt(c[2], 10) || 0;
+  const a = (p.applying || []).map(l => l.trim()).filter(Boolean);
+  const dl = (p.dl || []).map(l => l.match(/^(\d+) (.+)$/)).filter(Boolean).map(m => ({ size: Number(m[1]), name: m[2].split("/").pop() }));
+  const lines = (p.log || []).filter(l => l.trim()).map(l => {
     const m = l.match(/^(\d+(?:\.\d+)?)\s+(.*)$/);
     return m ? { t: parseFloat(m[1]), msg: m[2] } : { t: null, msg: l };
   });
-  return { uptime, now, mtime, lines, thisBoot: mtime > 0 && now > 0 && mtime >= now - uptime - 5 };
+  return { uptime, now, mtime, bootId: (c[3] || "").trim(), dl, lines,
+    // true or false; null when tweaks.sh didn't answer 1 or 0
+    applying: a.length === 1 && a[0] === "1" ? true : a.length === 1 && a[0] === "0" ? false : null,
+    thisBoot: mtime > 0 && now > 0 && mtime >= now - uptime - 5 };
+}
+async function readLog(timeoutMs) {
+  const r = await exec(partsCmd(["applying", "clock", "dl", "log"]), timeoutMs || 10000);
+  if (r.errno !== 0) throw new ExecError("Couldn't read the progress log", r);
+  return logFrom(partsOf(r.stdout, "log"));
 }
 
+// Everything the main view shows, in one call: the probe, the lists the hints are built from, and the
+// last apply's log for the banner.
+async function fetchState() {
+  const r = await exec(partsCmd(["probe", "saved", "stays", "have", "applying", "clock", "dl", "log"]), 25000);
+  if (r.errno !== 0) throw new ExecError(r.timeout ? "Reading the phone's state timed out" : "Couldn't read the phone's state", r);
+  const p = partsOf(r.stdout, "log"), out = (p.probe || []).join("\n");
+  const rc = parseInt((p.proberc || [])[0], 10);
+  if (!isNaN(rc) && rc !== 0) throw new ExecError("Couldn't read the phone's state", { errno: rc, stdout: out, stderr: r.stderr });
+  const j = parseProbe(out);
+  if (!j) throw new ExecError("The module's answer couldn't be read", { stderr: "probe printed:\n" + (out.trim() || "(nothing)") + (r.stderr ? "\n" + r.stderr : "") });
+  const sv = ((p.saved || [])[0] || "").trim();
+  const stays = validIds(((p.stays || [])[0] || "").trim().split(/\s+/));
+  return { probe: j,
+    saved: sv === "1" ? true : sv === "0" ? false : !!String(j.picked || "").trim(),
+    stays: stays.length ? stays : STAYS_FALLBACK,
+    have: new Set((p.have || []).map(l => l.trim().split("/").slice(-2)[0]).filter(Boolean)),
+    log: logFrom(p) };
+}
+
+// What the log says about its apply. Every apply ends with "on: ..." (what is in effect), "not on: ..."
+// when a pick isn't, then DONE or FAILED. Other writers can add lines after that, so the end is the
+// last DONE or FAILED anywhere (each apply starts the log afresh).
+function logIds(s) { return s.trim().split(/\s+/).filter(x => /^[a-z0-9]+$/.test(x)); }
 function parseLog(lines) {
-  let ids = [];
-  for (const l of lines) {
-    const m = l.msg.match(/^applying:\s*(.*)$/);
-    if (m) { ids = validIds(m[1].trim().split(/\s+/)); break; }
+  const st = { asked: false, ids: [], on: null, off: [], end: null, reason: "", endT: null, endI: -1,
+    t0: lines.length ? lines[0].t : null, last: lines.length ? lines[lines.length - 1].msg : "" };
+  let endI = -1;
+  lines.forEach((l, i) => {
+    let m;
+    if (!st.asked && (m = l.msg.match(/^applying:\s*(.*)$/))) { st.asked = true; st.ids = validIds(logIds(m[1])); }
+    else if ((m = l.msg.match(/^on:\s*(.*)$/))) st.on = m[1].trim() === "none" ? [] : logIds(m[1]);
+    else if ((m = l.msg.match(/^not on:\s*([^(]*)/))) st.off = logIds(m[1]);
+    if (l.msg === "DONE" || /^FAILED:/.test(l.msg)) endI = i;
+  });
+  if (endI >= 0) {
+    const e = lines[endI];
+    st.endT = e.t; st.endI = endI;
+    if (e.msg === "DONE") st.end = "done";
+    else { st.end = "failed"; st.reason = e.msg.replace(/^FAILED:\s*/, ""); }
   }
-  const last = lines.length ? lines[lines.length - 1].msg : "";
-  if (last === "DONE") return { ids, end: "done", last };
-  if (/^FAILED:/.test(last)) return { ids, end: "failed", reason: last.replace(/^FAILED:\s*/, ""), last };
-  return { ids, end: null, last };
+  return st;
+}
+// Names one result so a dismissed banner stays dismissed: the boot, when the apply ended and how.
+// (localStorage outlives a reboot, and the log's own time changes when a late writer adds a line.)
+function resultKey(lg, st) {
+  const boot = lg.bootId || "boot" + Math.round((lg.now - lg.uptime) / 60);
+  if (st.end) return boot + "|" + st.endT + "|" + (st.end === "done" ? "DONE" : "FAILED: " + st.reason);
+  return boot + "|" + st.t0 + "|unfinished";
 }
 
 /* ---------------- state ---------------- */
-const S = { probe: null, sel: new Set(), busy: false, pollTimer: null };
+// saved: a pick list has been saved (it may be empty). stays: tweaks an apply can't turn off.
+// have: downloads on the phone that an apply won't fetch again.
+const S = { probe: null, sel: new Set(), busy: false, pollTimer: null, saved: false, stays: STAYS_FALLBACK, have: new Set(), progressIds: [] };
 
 /* ---------------- error cards ---------------- */
 function errorCard(title, detail, actions) {
@@ -605,6 +896,28 @@ function showError(title, r) {
   box.prepend(errorCard(title, detailOf(r)));
   box.scrollIntoView({ block: "nearest" });
 }
+// not an error: something is taking longer than the page waits for
+function showNote(title, text) {
+  const box = $("errors");
+  const card = h("div", { class: "notice warn", role: "status" },
+    h("div", { class: "notice-head" }, h("h3", { text: title }),
+      h("button", { class: "x", type: "button", "aria-label": "Dismiss", onclick: () => card.remove(), text: "×" })),
+    h("p", { text }));
+  box.prepend(card);
+  box.scrollIntoView({ block: "nearest" });
+}
+// the last apply's log, read when it's opened
+function lastLogDetails() {
+  const pre = h("pre", { text: "Loading…" });
+  const d = h("details", {}, h("summary", { text: "Show the last apply's log" }), h("div", { class: "inner" }, pre));
+  d.addEventListener("toggle", async () => {
+    if (!d.open) return;
+    pre.textContent = "Loading…";
+    const r = await exec("cat " + LOG + " 2>/dev/null; true", 10000);
+    pre.textContent = r.errno !== 0 ? "Couldn't read the log:\n" + detailOf(r) : (r.stdout.trim() || "The log is empty.");
+  });
+  return d;
+}
 function showFatal(e) {
   $("loading").hidden = true; $("main").hidden = true; $("progress").hidden = true;
   const box = $("fatal"); box.textContent = "";
@@ -614,16 +927,32 @@ function showFatal(e) {
     return;
   }
   const c = errorCard(e.title || "Something went wrong", detailOf(e.r) || String(e.message || e), "fatal");
-  c.append(h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "Try again", onclick: () => { box.textContent = ""; init(); } })));
+  // the page can't show its tweaks, but a report and the last log still say what went wrong
+  c.append(h("div", { class: "actions" },
+    h("button", { class: "btn", type: "button", text: "Try again", onclick: () => { box.textContent = ""; init(); } }),
+    h("button", { class: "btn", type: "button", text: "Make a bug report", onclick: onReport })),
+    lastLogDetails());
   box.append(c);
 }
 
-/* ---------------- confirm dialog ---------------- */
+/* ---------------- dialogs ---------------- */
+// While a dialog is open, the page behind it is out of reach of the keyboard and of screen readers.
+let modals = 0;
+function modal(open) {
+  modals = Math.max(0, modals + (open ? 1 : -1));
+  const w = document.querySelector(".wrap");
+  if (modals) { w.setAttribute("inert", ""); w.setAttribute("aria-hidden", "true"); }
+  else { w.removeAttribute("inert"); w.removeAttribute("aria-hidden"); }
+}
 function confirmDialog({ title, body, ok, danger }) {
   return new Promise(resolve => {
     const root = $("dialog-root");
     const prevFocus = document.activeElement;
-    const close = v => { root.textContent = ""; document.removeEventListener("keydown", onKey); if (prevFocus && prevFocus.focus) prevFocus.focus(); resolve(v); };
+    const close = v => {
+      root.textContent = ""; document.removeEventListener("keydown", onKey); modal(false);
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+      resolve(v);
+    };
     const onKey = e => { if (e.key === "Escape") close(false); };
     const okBtn = h("button", { class: "btn " + (danger ? "danger-fill" : "primary"), type: "button", text: ok || "OK", onclick: () => close(true) });
     const dlg = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dlg-t" },
@@ -631,42 +960,49 @@ function confirmDialog({ title, body, ok, danger }) {
       h("div", { class: "actions" }, h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: () => close(false) }), okBtn));
     const scrim = h("div", { class: "scrim", onclick: e => { if (e.target === scrim) close(false); } }, dlg);
     root.append(scrim);
+    modal(true);
     document.addEventListener("keydown", onKey);
     okBtn.focus();
   });
 }
-
-/* ---------------- busy dialog ---------------- */
 // A modal with a spinner and a running seconds count, so a long command doesn't look like a frozen page.
+// Returns the function that closes it; its .note(text) changes the line under the title.
 function busyDialog(title, note) {
-  const root = $("dialog-root"), t0 = Date.now();
-  const secs = h("span", { class: "small", text: "0 s" });
-  const dlg = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "busy-t", "aria-busy": "true" },
+  const root = $("dialog-root"), t0 = Date.now(), prevFocus = document.activeElement;
+  const secs = h("span", { class: "small", "aria-hidden": "true", text: "0 s" });
+  const noteEl = h("p", { class: "small", text: note || "", hidden: !note });
+  const dlg = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "busy-t", "aria-busy": "true", tabindex: "-1" },
     h("div", { class: "status-line", style: "padding:0 0 10px" }, h("div", { class: "spinner", "aria-hidden": "true" }), h("span", { id: "busy-t", text: title })),
-    note ? h("p", { class: "small", text: note }) : null, secs);
+    noteEl, secs);
   const scrim = h("div", { class: "scrim" }, dlg);
   root.append(scrim);
+  modal(true);
+  dlg.focus();
   const timer = setInterval(() => { secs.textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
-  return () => { clearInterval(timer); scrim.remove(); };
+  const close = () => { clearInterval(timer); scrim.remove(); modal(false); if (prevFocus && prevFocus.focus) prevFocus.focus(); };
+  close.note = text => { if (noteEl.textContent !== text) noteEl.textContent = text; noteEl.hidden = !text; };
+  return close;
 }
 
 /* ---------------- header ---------------- */
 function renderHeader(p) {
   const v = $("version");
-  if (p.version) { v.textContent = p.version; v.hidden = false; }
+  if (p.version) { v.textContent = "Module " + p.version + "."; v.hidden = false; }
   const ph = p.phone || {};
-  $("phone").textContent = [ph.model, ph.firmware, ph.csc, ph.android ? "Android " + ph.android : ""].filter(Boolean).join(" · ");
+  const line = [ph.model, ph.firmware ? "software " + ph.firmware : "", ph.csc, ph.android ? "Android " + ph.android : ""].filter(Boolean).join(", ");
+  $("phone").textContent = line ? line + "." : "";
 }
 
 /* ---------------- main view ---------------- */
 function tweakInfo(id) { return (S.probe && S.probe.tweaks || []).find(t => t.id === id) || { id, available: false, why: "not reported by the module", active: false }; }
 function available(id) { return !!tweakInfo(id).available; }
+// "Active" everywhere on the page is the module's own answer (is_on in tweaks.sh), nothing derived here
+function isActive(id) { return !!tweakInfo(id).active; }
+function savedPicks(p) { return validIds(String((p && p.picked) || "").trim().split(/\s+/).filter(Boolean)); }
 
+// The saved picks. Nothing saved yet: nothing is picked, and the page offers its recommended picks.
 function initialSelection(p) {
-  let ids = validIds(String(p.picked || "").trim().split(/\s+/).filter(Boolean));
-  if (!ids.length) ids = IDS.filter(i => autoPick(i) && available(i));
-  ids = ids.filter(available);
-  const s = new Set(ids);
+  const s = new Set(savedPicks(p).filter(available));
   // a bundle is all-or-nothing: an old saved pick with any member gets the whole bundle
   // (so a newly added tweak is not left out after a module update)
   for (const b of BUNDLES) if (b.ids.some(i => s.has(i))) for (const i of b.ids) if (available(i)) s.add(i);
@@ -675,102 +1011,166 @@ function initialSelection(p) {
   return s;
 }
 
-// india and callrec replace each other. With an Indian SIM (MCC 404/405/406) picks take the India config,
-// otherwise plain call recording.
-function simIndia() { return /^40[456]/.test(String((S.probe && S.probe.phone && S.probe.phone.sim) || "")); }
-function carrierSkip() { return simIndia() ? "callrec" : "india"; }
-// picked only on their own, never by a category tick or the default selection
-const NO_AUTO_PICK = ["autoframe", "hdr2023", "chargewatts"];
-function autoPick(id) { return id !== carrierSkip() && !NO_AUTO_PICK.includes(id); }
-function catIds(cat, onlyAvailable) {
-  return TWEAKS.filter(t => t.cat === cat && (!onlyAvailable || (available(t.id) && autoPick(t.id)))).map(t => t.id);
+// The rows of the list: a bundle is one row. A row is { id, name, ids }.
+function rowOf(id) { const b = BUNDLE_OF[id] || BUNDLES.find(x => x.id === id); return b ? { id: b.id, name: b.name, ids: b.ids, bundle: b } : { id, name: NAME[id] || id, ids: [id] }; }
+function rowsOf(ids) {
+  const out = [], seen = new Set();
+  for (const id of ids) { const r = rowOf(id); if (!seen.has(r.id)) { seen.add(r.id); out.push(r); } }
+  return out;
 }
-function updateCats() {
-  for (const c of CATS) {
-    const cb = $("cat-" + c.id); if (!cb) continue;
-    const all = catIds(c.id, false), n = all.filter(i => S.sel.has(i)).length, picks = catIds(c.id, true);
-    cb.checked = picks.length > 0 && picks.every(i => S.sel.has(i));
-    cb.indeterminate = n > 0 && !cb.checked;
-    $("cat-n-" + c.id).textContent = n + " of " + all.length;
-  }
-  updateBundles();
-}
+const ROWS = rowsOf(IDS);
+function catRows(cat) { return ROWS.filter(r => TWEAK[r.ids[0]].cat === cat); }
 
 /* A bundle is one row that stands for several tweaks. The tweaks stay independent in tweaks.sh
    and in the saved picks; the row just adds or removes all of them. */
 function bundleAvailable(b) { return b.ids.filter(i => available(i)); }
 function bundleState(b) {
   const ids = bundleAvailable(b), on = ids.filter(i => S.sel.has(i));
-  return { ids, all: ids.length > 0 && on.length === ids.length, some: on.length > 0, anyActive: b.ids.some(i => tweakInfo(i).active) };
-}
-function updateBundles() {
-  for (const b of BUNDLES) {
-    const cb = $("tw-" + b.id); if (!cb) continue;
-    const st = bundleState(b);
-    cb.checked = st.all; cb.indeterminate = st.some && !st.all;
-  }
+  return { ids, all: ids.length > 0 && on.length === ids.length, some: on.length > 0, anyActive: b.ids.some(isActive) };
 }
 function onBundle(b, on) {
   for (const id of b.ids) {
     if (on && !available(id)) continue;
     if (S.sel.has(id) === on) continue;
     on ? S.sel.add(id) : S.sel.delete(id);
-    const cb = $("tw-" + id); if (cb) cb.checked = on;
   }
-  updateCats(); updateApply();
+  updateRows();
 }
-function bundleRow(b) {
-  const st = bundleState(b);
-  const cb = h("input", { type: "checkbox", id: "tw-" + b.id, disabled: !st.ids.length,
-    onchange: e => onBundle(b, e.target.checked) });
-  cb.checked = st.all; cb.indeterminate = st.some && !st.all;
-  return h("label", { class: "tweak" + (st.ids.length ? "" : " off"), for: "tw-" + b.id },
-    cb,
-    h("div", { class: "tx" },
-      h("div", { class: "name" }, h("span", { text: b.name }), st.anyActive ? h("span", { class: "badge", text: "Active" }) : null),
-      h("div", { class: "desc", text: b.desc }),
-      !st.ids.length ? h("div", { class: "why", text: "Not available: this firmware's camera-feature.xml can't be edited" }) : null));
+
+// What a row's state line says: what is on, and what Apply changes.
+function rowState(r) {
+  const av = r.ids.filter(available);
+  if (!av.length) return ["", ""];   // the reason line under it says why
+  const sel = av.filter(i => S.sel.has(i)), act = r.ids.filter(isActive), tried = triedOff();
+  if (sel.length && act.length) {
+    const missing = sel.filter(i => !isActive(i) && !(i in tried)).length;
+    return missing ? ["pending", missing + " more turn on when you apply"] : ["on", "On"];
+  }
+  if (sel.length && sel.every(i => i in tried)) {
+    const why = tried[sel[0]];
+    return ["unavail", "Didn't turn on at the last apply" + (why ? ": " + why : "")];
+  }
+  if (sel.length) return ["pending", "Turns on when you apply"];
+  if (act.length) {
+    const t = TWEAK[r.ids[0]];
+    if (notOurs(r)) return ["on", "On"];
+    if (r.ids.length === 1 && t.persist === "remove" && !t.keeps) return ["later", "Stays installed: an apply doesn't remove it"];
+    if (act.every(i => S.stays.includes(i))) return ["later", "Turns off when the phone restarts"];
+    return ["off", "Turns off when you apply"];
+  }
+  return ["", ""];
 }
-function onCat(cat, on) {
-  for (const id of on ? catIds(cat, true) : catIds(cat, false)) { if (S.sel.has(id) !== on) onPick(id, on, true); }
-  updateCats(); updateApply();
+// What a restart does to it, in the details
+function restartText(t) {
+  if (t.persist === "remove" && !t.keeps) return "Stays installed after a restart, also when you turn it off. Removing the module removes it.";
+  if (t.persist === "unpick" && !t.keeps) return "Stays on after a restart, until you turn it off and apply.";
+  const rest = autostartOn() ? "A restart turns it off, and “Turn features back on after a restart” turns it back on."
+    : "A restart turns it off, unless “Turn features back on after a restart” is on.";
+  return t.keeps ? rest + " " + t.keeps.charAt(0).toUpperCase() + t.keeps.slice(1) + (t.persist === "remove" ? " stays until the module is removed." : " stays until you turn it off and apply.") : rest;
+}
+function autostartOn() { return !!(S.probe && S.probe.autostart); }
+function whyText(r) {
+  const out = r.ids.filter(i => !available(i));
+  if (!out.length) return "";
+  const first = out.map(tweakInfo).find(i => i.why);
+  if (!r.bundle) return "Not available: " + (first ? first.why : "this phone can't take it");
+  // the reason shown is the one its first unavailable tweak gives
+  return out.length === r.ids.length ? "Not available: " + (first ? first.why : "none of its tweaks fit this phone")
+    : "Without " + out.map(i => NAME[i] || i).join(", ") + (first ? ": " + first.why : "");
+}
+function moreBox(r) {
+  const t = TWEAK[r.ids[0]], src = r.bundle || t, dl = h("dl", {});
+  const add = (k, v) => { if (v) dl.append(h("dt", { text: k }), h("dd", { text: v })); };
+  add("Where", (WHERE[r.id] || [])[1]);
+  if (r.bundle) {
+    add("Restart", restartText(TWEAK[r.ids[0]]));
+  } else {
+    add("Restart", restartText(t));
+    if (S.stays.includes(t.id)) add("Turning off", "When you turn it off, it stays on until the phone restarts.");
+    if (t.needs) add("Needs", NAME[t.needs] + ", which turns on with it.");
+    const pay = t.pay ? TWEAK[t.pay] : t;
+    if (t.dl) add("Download", fmtMB(t.dl) + (t.pay ? ", the same one as " + pay.name : "") + (t.dl >= 500 ? ". Use Wi-Fi" : ""));
+  }
+  if (src.exp || (r.bundle && r.ids.some(i => TWEAK[i].exp))) add("Status", "Experimental: not fully tested. Turn it off if something looks wrong.");
+  const box = h("div", { class: "more", id: "more-" + r.id, hidden: true }, dl);
+  if (r.bundle) box.append(h("ul", {}, r.ids.map(i => h("li", { text: NAME[i] + (available(i) ? "" : " (not available)") }))));
+  if (src.tech) box.append(h("div", { class: "tech", text: src.tech }));
+  return box;
+}
+// One row. The switch takes its name from the name alone and its description from the state, the
+// text and the reason (refs), so a screen reader doesn't read the whole row as the name.
+function tweakRow(r) {
+  const id = r.id, t = TWEAK[r.ids[0]], src = r.bundle || t;
+  const av = r.ids.some(available), why = whyText(r);
+  const keep = !r.bundle && t.persist && !t.keeps;
+  const cb = h("input", { type: "checkbox", class: "switch", id: "tw-" + id, role: r.bundle ? null : "switch",
+    "aria-labelledby": "tw-n-" + id, disabled: !av,
+    onchange: e => r.bundle ? onBundle(r.bundle, e.target.checked) : onPick(id, e.target.checked) });
+  const refs = ["tw-b-" + id, "tw-d-" + id];
+  const state = h("div", { class: "item-state" },
+    h("span", { class: "state", id: "tw-b-" + id }),
+    src.exp || (r.bundle && r.ids.some(i => TWEAK[i].exp)) ? h("span", { class: "tag exp", id: "tw-x-" + id, text: "Experimental" }) : null,
+    keep ? h("span", { class: "tag", id: "tw-k-" + id, text: "Stays after a restart" }) : null,
+    t.needs && !r.bundle ? h("span", { class: "tag", id: "tw-r-" + id, text: "Needs " + NAME[t.needs].replace(/ with .*/, "") }) : null);
+  if (src.exp) refs.push("tw-x-" + id);
+  if (keep) refs.push("tw-k-" + id);
+  if (why) refs.push("tw-w-" + id);
+  cb.setAttribute("aria-describedby", refs.join(" "));
+  const more = moreBox(r);
+  const text = h("button", { class: "item-text", type: "button", "aria-expanded": "false", "aria-controls": "more-" + id,
+    onclick: e => { const b = e.currentTarget, open = more.hidden; more.hidden = !open; b.setAttribute("aria-expanded", String(open)); } },
+    h("span", { class: "item-name", id: "tw-n-" + id, text: src.name }),
+    h("span", { class: "item-desc", id: "tw-d-" + id, text: src.desc }));
+  const q = [src.name, src.desc, src.tech || "", (WHERE[id] || [])[1] || "", r.bundle ? r.ids.map(i => NAME[i]).join(" ") : "", id].join(" ").toLowerCase();
+  return h("div", { class: "item" + (av ? "" : " off"), id: "row-" + id, "data-q": q },
+    h("div", { class: "item-main" }, icon(id, t.cat), text, cb, state, why ? h("div", { class: "why", id: "tw-w-" + id, text: why }) : null),
+    more);
 }
 function renderTweaks() {
   const box = $("tweaks"); box.textContent = "";
   for (const c of CATS) {
-    const picks = catIds(c.id, true);
-    const cb = h("input", { type: "checkbox", id: "cat-" + c.id, disabled: !picks.length,
-      "aria-label": "All of " + c.name, onchange: e => onCat(c.id, e.target.checked) });
-    box.append(h("label", { class: "cat" + (picks.length ? "" : " off"), for: "cat-" + c.id },
-      cb, h("span", { text: c.name }), h("span", { class: "count", id: "cat-n-" + c.id })));
-    const bundled = new Set();
-  for (const t of TWEAKS.filter(x => x.cat === c.id)) {
-    const b = BUNDLE_OF[t.id];
-    if (b) {
-      if (!bundled.has(b.id)) { bundled.add(b.id); box.append(bundleRow(b)); }
-      continue;
+    box.append(h("section", { class: "cat", id: "cat-" + c.id, "aria-labelledby": "cat-h-" + c.id },
+      h("h2", { class: "group-title", id: "cat-h-" + c.id, text: c.name }),
+      h("div", { class: "group" }, catRows(c.id).map(tweakRow))));
+  }
+  filterRows();
+  updateRows();
+}
+// The switches, state lines and the tray, from S.sel
+function updateRows() {
+  for (const r of ROWS) {
+    const cb = $("tw-" + r.id); if (!cb) continue;
+    if (r.bundle) { const st = bundleState(r.bundle); cb.checked = st.all; cb.indeterminate = st.some && !st.all; }
+    else cb.checked = S.sel.has(r.id);
+    const need = $("tw-r-" + r.id); if (need) need.hidden = S.sel.has(TWEAK[r.id].needs);
+    const [cls, text] = rowState(r), b = $("tw-b-" + r.id);
+    b.className = "state" + (cls ? " " + cls : "");
+    if (b.textContent !== text) b.textContent = text;
+  }
+  renderTray();
+}
+
+// search: hides the rows (and the groups) that don't match every word
+function filterRows() {
+  const words = (($("q") && $("q").value) || "").toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const c of CATS) {
+    const sec = $("cat-" + c.id); if (!sec) continue;
+    let n = 0;
+    for (const row of sec.querySelectorAll(".item")) {
+      const hit = words.every(w => row.dataset.q.includes(w));
+      row.hidden = !hit; if (hit) n++;
     }
-    const info = tweakInfo(t.id);
-    const cb = h("input", { type: "checkbox", id: "tw-" + t.id, "aria-describedby": "tw-d-" + t.id,
-      disabled: !info.available, onchange: e => onPick(t.id, e.target.checked) });
-    cb.checked = S.sel.has(t.id);
-    const row = h("label", { class: "tweak" + (info.available ? "" : " off"), for: "tw-" + t.id },
-      cb,
-      h("div", { class: "tx" },
-        h("div", { class: "name" }, h("span", { text: t.name }), info.active ? h("span", { class: "badge", text: "Active" }) : null),
-        h("div", { class: "desc", id: "tw-d-" + t.id, text: t.desc }),
-        !info.available && info.why ? h("div", { class: "why", text: "Not available: " + info.why }) : null));
-    box.append(row);
+    sec.hidden = !n; shown += n;
   }
-  }
-  updateCats(); updateApply();
+  $("no-match").hidden = shown > 0;
+  if (!shown) $("no-match-text").textContent = "Nothing matches “" + $("q").value.trim() + "”. Try a simpler word, like “camera” or “battery”.";
 }
 
 function setPick(id, on) {
   if (on && !available(id)) return false;
   if (S.sel.has(id) === on) return false;
   on ? S.sel.add(id) : S.sel.delete(id);
-  const cb = $("tw-" + id); if (cb) cb.checked = on;
   return true;
 }
 function onPick(id, on, quiet) {
@@ -781,77 +1181,159 @@ function onPick(id, on, quiet) {
     on = false;
   }
   on ? S.sel.add(id) : S.sel.delete(id);
-  { const cb = $("tw-" + id); if (cb) cb.checked = on; }
-  if (id === "callscreen" && on && !quiet) toast("Call screening installs Language Core; a reboot doesn't remove it");
+  if (id === "callscreen" && on && !quiet) toast("Call screening installs Language Core; a restart doesn't remove it");
+  if (id === "nowbriefnews" && on && !quiet) toast("Installs Samsung News from the Galaxy Store; a restart doesn't remove it");
   if (id === "wifi7" && on && setPick("airdrop", true)) toast("Wi-Fi 7 needs AirDrop, so AirDrop is on too");
   if (id === "airdrop" && !on && setPick("wifi7", false)) toast("Wi-Fi 7 needs AirDrop, so Wi-Fi 7 is off too");
-  if (id === "india" && on && setPick("callrec", false)) toast("India carrier config already includes call recording");
-  if (id === "callrec" && on && setPick("india", false)) toast("Call recording replaces the India carrier config");
-  updateCats(); updateApply();
+  if (id === "india" && on && setPick("callrec", false)) toast("Indian carrier features already include call recording");
+  if (id === "callrec" && on && setPick("india", false)) toast("Call recording replaces Indian carrier features");
+  updateRows();
 }
 function selectedIds() { return IDS.filter(i => S.sel.has(i)); }
-// A bundle counts as one selection in the button, even though it sends its individual IDs.
-function selectionCount() {
-  let n = 0; const seenB = new Set();
-  for (const id of selectedIds()) {
-    const b = BUNDLE_OF[id];
-    if (b) { if (seenB.has(b.id)) continue; seenB.add(b.id); }
-    n++;
-  }
-  return n;
+
+// On, never picked, and one an apply only undoes after the module turned it on (it stays until un-picked):
+// it is on by other means (Samsung News installed by hand, say), and an apply leaves it alone.
+function notOurs(r, saved) { const t = TWEAK[r.ids[0]]; return !r.bundle && t.persist === "unpick" && !(saved || savedPicks(S.probe)).includes(r.id); }
+// Picked, and the last apply (finished) couldn't turn it on: { id: why }. Nothing changed since, so an Apply
+// would only try it again: it isn't counted as a change, or every visit offered "Apply 1 change" for a tweak
+// the phone can't take (News in Now Brief where Galaxy Store doesn't offer Samsung News, #80). Apply again
+// still tries it.
+function triedOff() {
+  const lg = S.log; if (!lg || !lg.lines) return {};
+  const st = parseLog(lg.lines); if (st.end !== "done" || !st.on) return {};
+  const saved = savedPicks(S.probe), out = {};
+  for (const id of st.off) if (saved.includes(id) && !isActive(id)) out[id] = whyOff(id, lg.lines, st.on);
+  return out;
 }
-function updateApply() {
-  const n = selectionCount(), b = $("apply");
-  b.disabled = n === 0 || S.busy;
-  b.textContent = n ? "Apply " + n + (n === 1 ? " tweak" : " tweaks") : "Pick at least one tweak";
+// What Apply changes, by row: rows that turn on (or get more of their tweaks), rows that turn off.
+function changes() {
+  const on = [], off = [], saved = savedPicks(S.probe), tried = triedOff();
+  for (const r of ROWS) {
+    const av = r.ids.filter(available), sel = av.filter(i => S.sel.has(i)), act = r.ids.filter(isActive);
+    if (sel.some(i => !isActive(i) && !(i in tried))) on.push(r);
+    // on and not picked: a change while an apply turns it off now, or un-saves it for the next boot
+    else if (act.length && !sel.length && av.length && !notOurs(r, saved) && (act.some(i => !S.stays.includes(i)) || r.ids.some(i => saved.includes(i)))) off.push(r);
+  }
+  return { on, off };
+}
+// rows as chips: each feature's icon and name
+function chipList(rows, cls) {
+  return h("ul", { class: "chips" + (cls ? " " + cls : "") }, rows.map(r => h("li", { class: "chip" }, icon(r.id, TWEAK[r.ids[0]].cat), h("span", { class: "n", text: r.name }))));
+}
+// "a, b, c and 3 more"
+function shortList(rows, max) {
+  const names = rows.map(r => r.name);
+  return names.length > (max || 4) ? names.slice(0, (max || 4) - 1).join(", ") + " and " + (names.length - (max || 4) + 1) + " more" : listText(names);
+}
+// The tray: what Apply will do, in a sentence, and what the apply does to the phone while it runs.
+// Nothing changed, it still offers Apply: it re-applies the picks (and starts a helper that stopped).
+function renderTray() {
+  const tray = $("tray"); if (!tray) return;
+  const ids = selectedIds().filter(available), ch = changes(), n = ch.on.length + ch.off.length;
+  const sent = $("tray-sentence"), fx = $("tray-effects"), b = $("apply");
+  sent.textContent = ""; fx.textContent = "";
+  tray.dataset.idle = n ? "false" : "true";
+  if (ch.on.length) sent.append(h("div", {}, h("span", { class: "verb-on", text: "Turns on" }), chipList(ch.on)));
+  if (ch.off.length) sent.append(h("div", {}, h("span", { class: "verb-off", text: "Turns off" }), chipList(ch.off, "off")));
+  const tried = Object.keys(triedOff()).filter(i => S.sel.has(i));
+  if (!n) sent.append(h("span", { class: "tray-idle-text", text: !ids.length ? (S.saved || IDS.some(isActive) ? "Nothing is picked." : "Pick features above, then apply.")
+    : tried.length ? "Everything you picked is on, except " + namesOf(tried) + ", which didn't turn on at the last apply (the reason is on its row). Apply again tries it again."
+    : "Everything you picked is on." }));
+  if (n) for (const x of planWarnings(ids).items) fx.append(h("li", { text: x }));
+  b.disabled = S.busy;
+  b.textContent = n ? "Apply " + plural(n, "change") : ids.length ? "Apply again" : "Apply with nothing picked";
+  const init = initialSelection(S.probe || {});
+  $("undo").hidden = !n || (init.size === S.sel.size && [...init].every(i => S.sel.has(i)));
+  $("reapply").disabled = S.busy;
+  $("reapply").textContent = ids.length ? "Apply again" : "Apply";
+  try { document.documentElement.style.setProperty("--tray-h", n ? Math.ceil(tray.firstElementChild.getBoundingClientRect().height || 120) + "px" : "0px"); } catch (e) { /* the CSS default stays */ }
+}
+function updateApply() { renderTray(); }
+
+// the "Not sure what to pick?" card: on a phone where nothing was ever applied
+function recommendedRows() { return rowsOf(RECOMMENDED).filter(r => r.ids.some(available)); }
+function renderStarter() {
+  const n = recommendedRows().length;
+  $("starter").hidden = !n || S.saved || IDS.some(isActive) || S.sel.size > 0 || store(STARTER_KEY) === "hidden";
+  $("pick-rec").textContent = "Pick the " + n + " we recommend";
+  $("starter-p").textContent = "These " + n + " are tested and safe to try: " + shortList(recommendedRows(), 9) + ". You can turn any of them off later.";
+}
+function onPickRecommended() {
+  for (const r of recommendedRows()) { if (r.bundle) onBundle(r.bundle, true); else setPick(r.id, true); }
+  $("starter").hidden = true;
+  updateRows();
 }
 
 function renderAutostart() {
   const p = S.probe, sw = $("autostart");
   sw.checked = !!p.autostart;
-  const picked = validIds(String(p.picked || "").trim().split(/\s+/).filter(Boolean));
+  const picked = savedPicks(p);
   $("as-desc").textContent = picked.length
-    ? "Re-applies your last applied picks (" + namesOf(picked) + ") about a minute after boot."
-    : "Re-applies your last applied picks about a minute after boot. Nothing has been applied yet.";
+    ? "About a minute after the phone starts, re-applies what you last applied (" + namesOf(picked) + ")."
+    : S.saved ? "About a minute after the phone starts, re-applies what you last applied. Your last apply had nothing picked."
+    : "About a minute after the phone starts, re-applies what you last applied. Nothing has been applied yet.";
+}
+// What a reboot doesn't undo, from the tweak table (static: it doesn't depend on the phone)
+function renderPersistHint() {
+  const kept = kind => listText(TWEAKS.filter(t => t.persist === kind).map(t => t.keeps || t.name));
+  $("persist-hint").textContent = "A restart turns everything off except: " + kept("unpick")
+    + ", which stay until you turn them off and apply; and " + kept("remove") + ", which stay until the module is removed.";
 }
 
-function renderStatus() {
-  const ul = $("active-list"); ul.textContent = "";
-  const act = (S.probe.tweaks || []).filter(t => t.active).map(t => t.id);
-  const seenB = new Set();
-  if (!act.length) ul.append(h("li", { class: "muted", text: "Nothing is active right now." }));
-  else for (const id of act) {
-    const b = BUNDLE_OF[id];
-    if (b) {
-      if (seenB.has(b.id)) continue;
-      seenB.add(b.id);
-      ul.append(h("li", {}, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { text: b.name })));
-      continue;
-    }
-    ul.append(h("li", {}, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { text: NAME[id] || id })));
+// the helper daemons that should be running for the saved picks but aren't
+function deadHelpers() {
+  const d = S.probe && S.probe.dead;
+  return Array.isArray(d) ? d.map(x => HELPERS[x] || String(x)).filter(Boolean) : [];
+}
+function renderAlerts() {
+  const box = $("alerts"); box.textContent = "";
+  const dead = deadHelpers();
+  if (dead.length) {
+    const one = dead.length === 1, names = listText(dead);
+    box.append(h("div", { class: "notice warn", role: "status" },
+      h("h3", { text: one ? "A helper isn't running" : "Some helpers aren't running" }),
+      h("p", { text: names.charAt(0).toUpperCase() + names.slice(1) + " should be running for your applied picks but " + (one ? "isn't" : "aren't") + ". Apply again to start " + (one ? "it." : "them.") }),
+      h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", text: "Apply again", onclick: () => onApply(true) }))));
   }
-  if (S.probe.module === false) ul.append(h("li", { class: "muted small", text: "Running from install.sh's copy, not the module." }));
+  if (S.probe.module === false) box.append(h("div", { class: "notice info", role: "status" }, h("p", { class: "small", text: "Running from install.sh's copy, not the module." })));
 }
 
+// The line under the title: how many features are on now
+function renderOnCount() {
+  const n = rowsOf((S.probe.tweaks || []).filter(t => t.active).map(t => t.id).filter(i => TWEAK[i])).length, el = $("on-count");
+  el.textContent = "";
+  if (n) el.append(h("strong", { text: plural(n, "feature") + " on" }), " right now");
+  else el.textContent = "Nothing is on right now";
+  el.hidden = false;
+  checkAppUpdates();
+}
+
+function showLoading() {
+  stopPolling();
+  $("fatal").textContent = "";
+  $("loading").hidden = false; $("main").hidden = true; $("progress").hidden = true;
+}
 function showMain() {
   stopPolling();
   $("loading").hidden = true; $("progress").hidden = true; $("main").hidden = false;
 }
 
-/* ---------------- result banner (survives the WebView being killed) ---------------- */
-function whereList(ids) {
-  const seen = new Set(), seenB = new Set(), items = [];
-  const add = w => {
-    if (!w) return;
-    const key = w[1]; if (seen.has(key)) return; seen.add(key);
-    items.push(h("li", {}, h("strong", { text: w[0] + ": " }), w[1]));
-  };
-  for (const id of ids) {
-    const b = BUNDLE_OF[id];
-    if (b) { if (seenB.has(b.id)) continue; seenB.add(b.id); add(WHERE[b.id]); continue; }
-    add(WHERE[id]);
+/* ---------------- an apply's result (progress view, and the banner that survives the WebView being killed) ---------------- */
+// What an apply did, as a list: each feature that is on with where to find it, each that isn't with
+// why. prev: what was on before this apply (known when this page started it), for what turned off.
+function resultList(on, off, own, prev) {
+  const items = [];
+  for (const r of rowsOf(on)) items.push(h("li", {}, h("span", { class: "state on", text: namesOf(r.ids.filter(i => on.includes(i))) }),
+    h("span", { class: "where", text: (WHERE[r.id] || [])[1] || "Nothing to set." })));
+  for (const id of off) items.push(h("li", {}, h("span", { class: "state unavail", text: NAME[id] || id }),
+    h("span", { class: "why", text: "Didn't turn on: " + (whyOff(id, own, on) || "the log gives no reason") })));
+  for (const r of rowsOf((prev || []).filter(i => !on.includes(i) && !off.includes(i)))) {
+    const t = TWEAK[r.ids[0]], stays = r.ids.every(i => S.stays.includes(i));
+    items.push(h("li", {}, h("span", { class: "state unavail", text: r.name }),
+      h("span", { class: "where", text: !r.bundle && t.persist === "remove" && !t.keeps ? "Turned off. It stays installed: an apply doesn't remove it."
+        : stays ? "Turned off. It stays on until the phone restarts." : "Turned off." })));
   }
-  return items.length ? h("ul", {}, items) : null;
+  return items.length ? h("ul", { class: "result-list" }, items) : null;
 }
 function logPre(lines) {
   return h("details", {}, h("summary", { text: "Show log" }),
@@ -862,18 +1344,63 @@ function ago(sec) {
   if (sec < 3600) return Math.round(sec / 60) + " min ago";
   return Math.round(sec / 3600) + " h ago";
 }
+// a line that says a tweak, or part of one, didn't go on
+function badLine(msg) { return /^FAILED:/.test(msg) || /: warning:/.test(msg) || /\bskipped\b/.test(msg) || /^not on:/.test(msg); }
+// Why a tweak in "not on:" isn't on: its own "skipped" or "warning" lines, else its last line. The
+// camera-file tweaks share lines that start "camera:". A tweak that uses another's download (pay) has
+// that one's lines too ("chargewatts: download failed ..." is why wifi7icon isn't on), unless that one
+// went on: then its lines aren't the reason.
+function whyOff(id, lines, on) {
+  const own = [], lent = [], cam = [];
+  const pay = TWEAK[id] && TWEAK[id].pay, payOff = pay && !on.includes(pay);
+  for (const l of lines) {
+    const m = l.msg.match(/^([a-z0-9/]+): (.*)$/);
+    if (!m) continue;
+    const keys = m[1].split("/");
+    if (keys.includes(id)) own.push(m[2]);
+    else if (payOff && keys.includes(pay)) { if (!/^not picked\b/.test(m[2])) lent.push(m[2]); }
+    else if (m[1] === "camera") cam.push(m[2]);
+  }
+  const bad = a => a.filter(x => /\bskipped\b|^warning:/.test(x));
+  const said = bad(own).length ? bad(own) : bad(lent).length ? bad(lent) : own.length ? own.slice(-1) : lent.length ? lent.slice(-1)
+    : TWEAK[id] && TWEAK[id].cat === "camera" ? bad(cam) : [];
+  return said.map(x => x.replace(/^(skipped|warning): /, "")).join("; ");
+}
+// What a finished apply did, from its "on:" and "not on:" lines. Only a log without an "on:" line (an
+// older module's) falls back to what was asked for.
+function resultView(st, lines, asked, banner) {
+  const known = !!st.on;
+  const on = known ? st.on : st.ids.length ? st.ids : asked || [], off = known ? st.off : [];
+  const n = rowsOf(on).length, m = rowsOf(on.concat(off)).length;
+  const v = { on, off, cls: "ok", title: known ? (n === 1 ? "Turned on" : n === 2 ? "Both turned on" : "All " + n + " turned on") : "Applied", tail: "", status: "Done", nodes: [] };
+  if (off.length) {
+    v.cls = "warn";
+    v.title = on.length ? n + " of " + m + " turned on" : "None of the picked features turned on";
+    v.tail = on.length ? ", except " + plural(rowsOf(off).length, "feature") : ", but no picked feature is on";
+    v.status = "Done" + v.tail;
+  } else if (known && !on.length) v.title = "Applied with nothing picked";
+  if (known && !on.length && !off.length) v.nodes.push(h("p", { text: "Nothing is picked now. What an apply can't turn off stays on until the phone restarts." }));
+  else if (on.length && banner) v.nodes.push(h("p", { class: "small", text: n > 6 ? plural(n, "feature") + " on." : "On: " + namesOf(on) + "." }));
+  else if (on.length) v.nodes.push(h("p", { class: "small", text: "Here's where to find " + (n === 1 ? "it" : "them") + "." }));
+  const own = st.endI >= 0 ? lines.slice(0, st.endI) : lines;   // the apply's own lines, not what was written after it ended
+  const ul = resultList(on, off, own, banner ? null : S.progressPrev);
+  if (ul && banner) v.nodes.push(h("details", {}, h("summary", { text: off.length ? "What turned on, and why the rest didn't" : "Where to find them" }), ul));
+  else if (ul) v.nodes.push(ul);
+  return v;
+}
 function maybeBanner(lg) {
   const box = $("banner"); box.textContent = "";
   if (!lg || !lg.thisBoot || !lg.lines.length) return;
   const st = parseLog(lg.lines);
-  const key = lg.mtime + "|" + st.last;
+  const key = resultKey(lg, st);
   if (store(DISMISS_KEY) === key) return;
-  const when = lg.now && lg.mtime ? " " + ago(Math.max(0, lg.now - lg.mtime)) : "";
+  // how long ago it ended, by the log's own clock
+  const since = st.endT != null && lg.uptime ? lg.uptime - st.endT : lg.now && lg.mtime ? lg.now - lg.mtime : null;
+  const when = since == null ? "" : " " + ago(Math.max(0, since));
   let cls, title, body = [];
   if (st.end === "done") {
-    cls = "ok"; title = "Last apply finished" + when;
-    if (st.ids.length) body.push(h("p", { text: "Applied: " + namesOf(st.ids) + "." }));
-    const wl = whereList(st.ids); if (wl) body.push(h("p", { class: "small", text: "Where to find them:" }), wl);
+    const v = resultView(st, lg.lines, [], true);
+    cls = v.cls; title = "Last apply finished" + when + v.tail; body = v.nodes;
   } else if (st.end === "failed") {
     cls = "err"; title = "Last apply failed" + when;
     body.push(h("p", { text: st.reason || "(no reason given)" }));
@@ -890,121 +1417,291 @@ function maybeBanner(lg) {
 }
 
 /* ---------------- progress view ---------------- */
-let pollN = 0, pollFails = 0, startedAt = 0;
-function stopPolling() { if (S.pollTimer) clearTimeout(S.pollTimer); S.pollTimer = null; }
+// "start" hands the lock to the apply it launches, and for up to 3 s neither holds it. So the apply
+// counts as gone only after two readings in a row, this far apart, found nobody holding the lock.
+const DEAD_MS = 5000;
+let pollN = 0, pollFails = 0, startedAt = 0, deadN = 0, deadAt = 0, shownLog = [];
+// One poll loop at a time. Clearing the timer doesn't reach a poll that is waiting for an answer, so
+// each poll notes this number when it starts and drops out when an answer finds it changed: the view
+// was left or shown again meanwhile, and a second loop would read everything and report the end twice.
+let pollGen = 0;
+function stopPolling() { pollGen++; if (S.pollTimer) clearTimeout(S.pollTimer); S.pollTimer = null; }
 
 function showProgress(opts) {
   opts = opts || {};
   stopPolling();
   $("banner").textContent = "";
   $("loading").hidden = true; $("main").hidden = true; $("progress").hidden = false;
-  $("p-result").textContent = ""; $("p-back").hidden = true; $("p-log").textContent = "";
+  $("p-result").textContent = ""; $("p-back").hidden = true;
+  $("p-log").textContent = ""; $("p-log").classList.add("live"); shownLog = [];
   setStatus("running", opts.resumed ? "An apply is running…" : "Starting…");
-  $("p-note").textContent = (opts.note ? opts.note + " " : "") + CONFIRM_TEXT;
-  $("p-note-box").hidden = false; $("p-title").textContent = "Applying";
+  setStep(null);
+  // warn: what this apply restarts, when the page started it and so knows its picks
+  const note = [opts.note, opts.warn != null ? opts.warn : CONFIRM_TEXT].filter(Boolean).join(" ");
+  $("p-note").textContent = note; $("p-note-box").hidden = !note;
+  $("p-title").textContent = opts.title || "Applying";
+  $("p-details").open = false;
   S.progressIds = opts.ids || [];
-  pollN = 0; pollFails = 0; startedAt = Date.now();
+  const pc = $("p-chips"); pc.textContent = "";
+  if (opts.on && opts.on.length) pc.append(h("span", { class: "verb-on", text: "Turning on" }), chipList(opts.on));
+  if (opts.off && opts.off.length) pc.append(h("span", { class: "verb-off", text: "Turning off", style: "margin-top:10px" }), chipList(opts.off, "off"));
+  S.progressDl = !!opts.dl; S.progressRestart = !!opts.restart; S.progressPrev = opts.prev || null;
+  shownStages = ""; setStages(null, []);
+  pollN = 0; pollFails = 0; deadN = 0; deadAt = 0; startedAt = Date.now();
   window.scrollTo(0, 0);
   poll();
 }
-function setStatus(kind, text) {
-  const box = $("p-status"); box.textContent = "";
-  if (kind === "running") box.append(h("div", { class: "spinner", "aria-hidden": "true" }));
-  box.append(h("span", { id: "p-status-text", text }));
-  box.style.color = kind === "done" ? "var(--ok)" : kind === "failed" ? "var(--err)" : kind === "stopped" ? "var(--warn)" : "";
+// The text is the live region. The seconds sit outside it and the text is touched only when it changes,
+// so a screen reader isn't told the status again at every poll.
+function setStatus(kind, text, secs) {
+  const tx = $("p-status-text");
+  $("p-spin").hidden = kind !== "running";
+  if (tx.textContent !== text) tx.textContent = text;
+  $("p-secs").textContent = secs == null ? "" : "(" + secs + " s)";
+  $("p-status").style.color = kind === "done" ? "var(--ok)" : kind === "failed" ? "var(--err)" : kind === "stopped" || kind === "partial" ? "var(--warn)" : "";
 }
-function renderLog(lines, st) {
-  const ol = $("p-log"); ol.textContent = "";
-  if (!lines.length) { ol.append(h("li", { class: "empty", text: "Waiting for the first log line…" })); return; }
-  lines.forEach((l, i) => {
-    const isLast = i === lines.length - 1;
-    let cls = isLast ? "last" : "";
-    if (/^FAILED:/.test(l.msg) || /: (warning|skipped):/.test(l.msg) || /^not on:/.test(l.msg)) cls += " bad";
-    if (l.msg === "DONE") cls += " good";
-    ol.append(h("li", { class: cls.trim(), text: l.msg === "DONE" ? "Done" : l.msg }));
+// The step the apply is on (its newest log line) under the status. A download says how much has
+// arrived: the files in the download folder named after the tweak, the one in progress ending .part.
+// The apply's stages, from its log: downloads, setting up, Android's restart, checking. The download and
+// restart stages show when the page knows they come (it started this apply) or the log says so.
+const DL_LINE = /^[a-z0-9]+: downloading /;
+let shownStages = "";
+function setStages(st, lines, end) {
+  const msgs = lines.map(l => l.msg);
+  const sawDl = msgs.some(m => DL_LINE.test(m)), sawRs = msgs.some(m => /^restarting the Android framework/.test(m));
+  const sawBack = msgs.includes("framework back"), sawOn = msgs.some(m => /^on:/.test(m));
+  const list = [];
+  if (sawDl || S.progressDl) list.push(["dl", "Downloading files"]);
+  list.push(["setup", "Setting things up"]);
+  if (sawRs || S.progressRestart) list.push(["restart", "Restarting Android", "The screen goes black for about 30 seconds. That's normal."]);
+  list.push(["check", "Checking that each feature is on"]);
+  const at = k => list.findIndex(x => x[0] === k);
+  const cur = end === "done" ? list.length : sawOn || sawBack ? at("check") : sawRs ? at("restart") : st && DL_LINE.test(st.last || "") ? at("dl") : at("setup");
+  const key = list.map(x => x[0]).join() + "|" + cur + "|" + (end || "");
+  if (key === shownStages) return;
+  shownStages = key;
+  const ol = $("p-stages"); ol.textContent = "";
+  list.forEach(([, title, note], k) => {
+    const cls = k < cur ? "done" : k > cur ? "wait" : end ? "fail" : "now";
+    ol.append(h("li", { class: "stage " + cls },
+      h("span", { class: "mark", "aria-hidden": "true" }),
+      h("div", {}, h("div", { class: "stage-title" }, title, h("span", { class: "vh", text: cls === "done" ? ", done" : cls === "now" ? ", in progress" : cls === "fail" ? ", stopped here" : "" })),
+        note && cls === "now" ? h("div", { class: "small muted", text: note }) : null)));
   });
 }
+function setStep(st, lg) {
+  const el = $("p-step");
+  if (!st || !st.last) { el.hidden = true; el.textContent = ""; return; }
+  let text = st.last;
+  const m = st.last.match(/^([a-z0-9]+): downloading /);
+  if (m) {
+    const mine = lg.dl.filter(f => f.name.startsWith(m[1] + "-"));
+    const got = (mine.length ? mine : lg.dl.filter(f => /\.part$/.test(f.name))).reduce((a, f) => a + f.size, 0) / 1e6;
+    const total = TWEAK[m[1]] && TWEAK[m[1]].dl;
+    if (got >= 1) text += " (" + fmtMB(got) + (total ? " of about " + fmtMB(total) : "") + " so far)";
+  }
+  if (el.textContent !== text) el.textContent = text;
+  el.hidden = false;
+}
+// Adds the lines that are new instead of rebuilding the list, and keeps the newest in view while the
+// list is scrolled to (or near) its end.
+function renderLog(lines) {
+  const ol = $("p-log"), msgs = lines.map(l => l.msg);
+  if (!(shownLog.length <= msgs.length && shownLog.every((m, i) => m === msgs[i]))) shownLog = [];   // a new apply started the log afresh
+  if (!shownLog.length) ol.textContent = "";
+  if (!msgs.length) { ol.append(h("li", { class: "empty", text: "Waiting for the first log line…" })); return; }
+  const atEnd = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 48;
+  const was = ol.querySelector("li.last"); if (was) was.classList.remove("last");
+  for (const msg of msgs.slice(shownLog.length)) {
+    const li = h("li", { text: msg === "DONE" ? "Done" : msg });
+    if (badLine(msg)) li.classList.add("bad");
+    if (msg === "DONE") li.classList.add("good");
+    ol.append(li);
+  }
+  if (ol.lastElementChild) ol.lastElementChild.classList.add("last");
+  shownLog = msgs;
+  if (atEnd) ol.scrollTop = ol.scrollHeight;
+}
 async function poll() {
+  const gen = pollGen;
   S.pollTimer = null;
   let lg;
-  try { lg = await readLog(10000); pollFails = 0; }
+  try { lg = await readLog(10000); }
   catch (e) {
+    if (gen !== pollGen) return;
     pollFails++;
     setStatus("running", "Can't read the log right now (" + (e.r && e.r.timeout ? "no answer" : "error") + "), retrying…");
     if (pollFails >= 20) { setStatus("stopped", "The progress log can't be read"); finishView(); showErrorIn($("p-result"), e); return; }
     S.pollTimer = setTimeout(poll, POLL_MS);
     return;
   }
+  if (gen !== pollGen) return;
+  pollFails = 0;
   const st = parseLog(lg.lines);
-  renderLog(lg.lines, st);
-  const ids = st.ids.length ? st.ids : S.progressIds;
-  if (st.end === "done") { done(ids, lg); return; }
-  if (st.end === "failed") { failed(st.reason, lg); return; }
+  renderLog(lg.lines);
+  if (st.end === "done") { done(st, lg); return; }
+  if (st.end === "failed") { failed(st, lg); return; }
   // elapsed from the log's own clock, so it stays right after the page was killed and reopened
   const t0 = lg.lines.length && lg.lines[0].t != null ? lg.lines[0].t : null;
   const secs = Math.max(0, Math.round(t0 != null && lg.uptime ? lg.uptime - t0 : (Date.now() - startedAt) / 1000));
-  setStatus("running", (st.last ? "Working… " : "Starting… ") + "(" + secs + " s)");
+  setStatus("running", st.last ? "Working…" : "Starting…", secs);
+  setStep(st, lg);
+  setStages(st, lg.lines);
   pollN++;
-  // Every ~12 s make sure the apply is still alive (it may have been killed without logging).
-  if (pollN % 8 === 0) {
-    try {
-      const p = await probe();
-      if (!p.applying) {
-        const again = await readLog(10000);
-        const st2 = parseLog(again.lines);
-        renderLog(again.lines, st2);
-        if (st2.end === "done") { done(st2.ids.length ? st2.ids : ids, again); return; }
-        if (st2.end === "failed") { failed(st2.reason, again); return; }
-        setStatus("stopped", "The apply stopped before it finished");
-        finishView();
-        $("p-result").append(h("div", { class: "notice warn" }, h("h3", { text: "The apply stopped" }),
-          h("p", { text: "It ended without DONE or FAILED. Last step: " + (st2.last || "(nothing logged)") }),
-          h("p", { class: "small", text: "Try again, or reboot to go back to stock." })));
-        return;
-      }
-    } catch (e) { /* the framework may be restarting; keep polling */ }
+  // The apply may have been killed without logging: is anyone still holding the lock? Each log read
+  // asks first. A tweaks.sh that doesn't answer is asked through the probe instead, every ~12 s.
+  let alive = lg.applying;
+  if (alive == null && pollN % 8 === 0) {
+    try { alive = !!(await probe()).applying; } catch (e) { /* the framework may be restarting; keep polling */ }
+    if (gen !== pollGen) return;
   }
+  if (alive === false) {
+    if (!deadN++) deadAt = Date.now();
+    if (deadN >= 2 && Date.now() - deadAt >= DEAD_MS && await stopped(st)) return;
+  } else if (alive === true) deadN = 0;
   S.pollTimer = setTimeout(poll, POLL_MS);
+}
+// Nobody holds the lock. Read the log once more (its last lines may have landed since), then say the
+// apply stopped. False when it turns out to be running after all. True means this poll loop is over,
+// also when another one took its place during the read: then it says nothing.
+async function stopped(st) {
+  const gen = pollGen;
+  let lg = null;
+  try { lg = await readLog(10000); } catch (e) { /* go by the log already shown */ }
+  if (gen !== pollGen) return true;
+  if (lg) {
+    st = parseLog(lg.lines);
+    renderLog(lg.lines);
+    if (st.end === "done") { done(st, lg); return true; }
+    if (st.end === "failed") { failed(st, lg); return true; }
+    if (lg.applying) { deadN = 0; return false; }
+  }
+  setStatus("stopped", "The apply stopped before it finished");
+  finishView("Apply stopped");
+  setStages(st, lg ? lg.lines : [], "stopped");
+  $("p-details").open = true;
+  $("p-result").append(h("div", { class: "notice warn" }, h("h3", { text: "The apply stopped" }),
+    h("p", { text: "It ended without DONE or FAILED. Last step: " + (st.last || "(nothing logged)") }),
+    h("p", { class: "small", text: "Try again, or reboot to go back to stock." })));
+  return true;
 }
 function finishView(title) {
   $("p-back").hidden = false;
   $("p-note-box").hidden = true;
-  $("p-title").textContent = title || "Apply";
+  $("p-title").textContent = title || "Apply finished";
+  $("p-log").classList.remove("live");
+  setStep(null);
   store(DISMISS_KEY, "");  // a fresh result: let the banner show again if the page reloads
 }
-function done(ids, lg) {
-  setStatus("done", "Done");
-  finishView();
-  if (lg) store(DISMISS_KEY, lg.mtime + "|DONE");  // already seen here, no banner on reload
-  const wl = whereList(ids);
-  $("p-result").append(h("div", { class: "notice ok", role: "status" },
-    h("h3", { text: "Tweaks applied" }),
-    ids.length ? h("p", { text: namesOf(ids) + "." }) : null,
-    wl ? h("p", { class: "small", text: "Where to find them:" }) : null, wl));
+function done(st, lg) {
+  const v = resultView(st, lg.lines, S.progressIds, false);
+  setStatus(v.off.length ? "partial" : "done", v.status);
+  finishView("Apply finished");
+  setStages(st, lg.lines, "done");
+  store(DISMISS_KEY, resultKey(lg, st));  // already seen here, no banner on reload
+  $("p-result").append(h("div", { class: "notice " + v.cls, role: "status" }, h("h3", { text: v.title }), v.nodes));
 }
-function failed(reason, lg) {
+function failed(st, lg) {
   setStatus("failed", "Failed");
-  finishView();
-  if (lg) store(DISMISS_KEY, lg.mtime + "|FAILED: " + reason);
+  finishView("Apply failed");
+  setStages(st, lg.lines, "failed");
+  $("p-details").open = true;
+  store(DISMISS_KEY, resultKey(lg, st));
   $("p-result").append(h("div", { class: "notice err", role: "alert" },
-    h("h3", { text: "The apply failed" }), h("p", { text: reason || "(no reason given)" }),
+    h("h3", { text: "The apply failed" }), h("p", { text: st.reason || "(no reason given)" }),
     h("p", { class: "small", text: "Anything already applied stays until a reboot." }),
     h("button", { class: "btn", type: "button", text: "Make a bug report", onclick: e => onReport(e) })));
 }
 function showErrorIn(box, e) { box.append(errorCard(e.title || "Error", detailOf(e.r))); }
 
 /* ---------------- actions ---------------- */
-async function onApply() {
-  const ids = selectedIds();
-  if (!ids.length || S.busy) return;
-  const body = h("div", {}, h("p", { class: "sel", text: "Applying: " + namesOf(ids) + "." }), h("p", { text: CONFIRM_TEXT }));
-  if (!(await confirmDialog({ title: "Apply tweaks?", body, ok: "Apply" }))) return;
+// What an apply of these picks fetches first. A download unpacked on the phone isn't fetched again while
+// it is still the one tweaks.sh pins (S.have).
+function downloadsFor(ids) {
+  const seen = new Set(), list = [];
+  for (const i of ids) {
+    const t = TWEAK[i], k = t.pay || i;
+    if (!t.dl || seen.has(k) || S.have.has(k)) continue;
+    // these two are installed as apps, not kept as files: once on, there is nothing to fetch
+    if ((i === "callscreen" || i === "nowbriefnews") && isActive(i)) continue;
+    seen.add(k); list.push(ids.includes(k) ? TWEAK[k] : t);   // named after the tweak the download belongs to, when it is picked too
+  }
+  return { list, total: list.reduce((a, t) => a + t.dl, 0) };
+}
+// What an apply of these picks restarts. An apply re-applies every pick, so what is already on counts too.
+function planWarnings(ids) {
+  const all = new Set(ids.concat(IDS.filter(isActive))), w = [];
+  const restart = [...all].some(i => !NO_FRAMEWORK_RESTART.includes(i));
+  if (ids.includes("airdrop")) w.push("Wi-Fi and the hotspot drop for about 30 seconds (AirDrop, Wi-Fi 7).");
+  if (restart) w.push((ids.length ? "The screen goes black for about 30 seconds while Android restarts." : "If turning something off makes Android restart, the screen goes black for about 30 seconds.")
+    + " This page closes then; open it again to see the result.");
+  else if (all.has("chargewatts") || all.has("wifi7icon")) w.push("The status bar and lock screen restart for a few seconds (Charging speed in watts, Wi-Fi 7 icon); Android itself doesn't.");
+  if (all.has("dual5g")) w.push("5G on both SIMs restarts the modem (about 15 seconds without signal) when it changes the modem file.");
+  // for the tray: what it downloads, what outlives a restart, what stays on until one
+  const items = w.slice(), dl = downloadsFor(ids), ch = changes();
+  if (dl.list.length) items.push("Downloads " + (dl.list.length > 1 ? "about " : "") + fmtMB(dl.total) + " first" + (dl.total >= 500 ? ". Use Wi-Fi." : "."));
+  const keeps = ch.on.filter(r => !r.bundle && TWEAK[r.id].persist && !TWEAK[r.id].keeps);
+  if (keeps.length) items.push(shortList(keeps) + (keeps.length > 1 ? " stay" : " stays") + " on after a restart, until you turn " + (keeps.length > 1 ? "them" : "it") + " off.");
+  const later = ch.off.filter(r => r.ids.filter(isActive).every(i => S.stays.includes(i)));
+  if (later.length) items.push(shortList(later) + (later.length > 1 ? " stay" : " stays") + " on until the phone restarts.");
+  const gone = rowsOf(IDS.filter(i => !available(i) && savedPicks(S.probe).includes(i)));
+  if (gone.length) items.push(shortList(gone) + " can't turn on now, so the apply goes without " + (gone.length > 1 ? "them." : "it."));
+  return { restart, items, text: w.join(" ") || "Android doesn't need to restart for this." };
+}
+// The confirm dialog's text: what this apply changes, what it can't change, what stays, what it downloads.
+function planBody(ids, warn) {
+  const picked = new Set(ids), body = h("div", {});
+  const row = (label, text, note) => { if (text) body.append(h("p", { class: "sel" }, h("strong", { text: label + ": " }), text + (note ? " (" + note + ")" : "") + ".")); };
+  const kept = kind => listText(TWEAKS.filter(t => t.persist === kind && (picked.has(t.id) || (kind === "remove" && isActive(t.id)))).map(t => t.keeps || t.name));
+  if (!ids.length) body.append(h("p", { text: "This saves an empty selection and turns off what an apply can. It isn't “turn everything off”: what is listed as off only after a restart stays on until then."
+    + (S.probe && S.probe.autostart ? " “Turn features back on after a restart” then has nothing to turn on." : "") }));
+  row("Turns on", namesOf(ids.filter(i => !isActive(i))));
+  row("Already on, applied again", namesOf(ids.filter(isActive)));
+  // on now and not picked; Call screening, which an apply never removes, is listed further down
+  // and, as in the tray, not one this phone can't take now or one on by other means (notOurs): an apply leaves those alone
+  const unpicked = IDS.filter(i => isActive(i) && !picked.has(i) && available(i) && !notOurs(rowOf(i)) && !(TWEAK[i].persist === "remove" && !TWEAK[i].keeps));
+  row("Turns off", namesOf(unpicked.filter(i => !S.stays.includes(i))), "where an apply can; anything left goes at the next restart");
+  row("Off only after a restart", namesOf(unpicked.filter(i => S.stays.includes(i))));
+  row("Stays on after a restart", kept("unpick"), "turn it off and apply to undo");
+  row("Stays until the module is removed", kept("remove"));
+  // saved or ticked picks this phone can't take now: the apply goes without them
+  row("Left out, not available now", namesOf(IDS.filter(i => !available(i) && (S.sel.has(i) || savedPicks(S.probe).includes(i)))));
+  const dl = downloadsFor(ids);
+  if (dl.list.length) row("Downloads first", (dl.list.length > 1 ? "about " + fmtMB(dl.total) + ": " : "") + dl.list.map(t => t.name + " (" + fmtMB(t.dl) + ")").join(", ") + (dl.total >= 500 ? "; Wi-Fi recommended" : ""));
+  body.append(h("p", { text: warn.text }));
+  return body;
+}
+// "start" gave no answer. That isn't proof the apply didn't start: is it running, or did it already
+// run (a log from the last minutes that asks for these same picks)?
+async function applyStarted(ids) {
+  try {
+    const lg = await readLog(10000);
+    if (lg.applying) return true;
+    const st = parseLog(lg.lines);
+    return lg.thisBoot && st.asked && st.ids.join(" ") === ids.join(" ") && st.t0 != null && lg.uptime - st.t0 < 120;
+  } catch (e) { return false; }
+}
+// full: every check again ("start ... full"). An Apply that changes some picks may skip the slow checks of the
+// ones that didn't change (tweaks.sh, quick_plan); Apply again is the way to make them all.
+async function onApply(full) {
+  if (S.busy) return;
+  const ids = selectedIds().filter(available), warn = planWarnings(ids);
+  const n = changes(), nc = n.on.length + n.off.length, prev = IDS.filter(isActive);
+  if (!(await confirmDialog({ title: !ids.length ? "Apply with nothing picked?" : nc ? "Apply " + plural(nc, "change") + "?" : "Apply again?", body: planBody(ids, warn), ok: "Apply" }))) return;
+  const po = { ids, warn: warn.text, restart: warn.restart, dl: downloadsFor(ids).list.length > 0, prev, on: n.on, off: n.off, title: nc ? "Applying " + plural(nc, "change") : "Applying" };
   S.busy = true; updateApply();
-  const r = await exec(TW + ' start "' + ids.join(" ") + '"', 20000);
+  const r = await exec(TW + ' start "' + ids.join(" ") + '"' + (full === true ? " full" : ""), 20000);
+  // No answer: Apply stays off while the page looks whether the apply started (up to 10 s more). A
+  // second tap in that time would open the progress view beside the one this look is about to open.
+  const found = (r.timeout || r.errno === -3) && await applyStarted(ids);
   S.busy = false; updateApply();
   if (r.errno === 3) { toast("An apply is already running"); showProgress({ resumed: true, note: "An apply was already running, so this shows its progress." }); return; }
-  if (r.errno !== 0) { showError(r.timeout ? "Starting the apply timed out" : "Couldn't start the apply", r); return; }
-  showProgress({ ids });
+  if (r.errno !== 0) {
+    if (found) { showProgress(Object.assign(po, { resumed: true })); return; }
+    showError(r.timeout ? "Starting the apply timed out" : "Couldn't start the apply", r);
+    return;
+  }
+  showProgress(po);
 }
 
 async function onAutostart(e) {
@@ -1012,22 +1709,62 @@ async function onAutostart(e) {
   sw.disabled = true;
   const r = await exec(TW + " autostart " + (want ? "on" : "off"), 15000);
   sw.disabled = false;
-  if (r.errno !== 0) { sw.checked = !want; showError("Couldn't change “Apply at every boot”", r); return; }
+  if (r.errno !== 0) { sw.checked = !want; showError("Couldn't change “Turn features back on after a restart”", r); return; }
   const out = r.stdout.trim().split("\n").pop() || "";
   const on = /^autostart on/.test(out) ? true : /^autostart off/.test(out) ? false : want;
   sw.checked = on; S.probe.autostart = on;
   toast(out || (on ? "autostart on" : "autostart off"));
 }
 
-async function refresh(btn, resume = true) {
+function keepState(s) {
+  S.probe = s.probe; S.saved = s.saved; S.stays = s.stays; S.have = s.have; S.log = s.log;
+  renderHeader(s.probe);
+}
+function renderMain() { renderTweaks(); renderAutostart(); renderOnCount(); renderAlerts(); renderStarter(); }
+// an apply is running: the lock says so, or the probe does when tweaks.sh didn't answer about the lock
+function applyingNow(s) { return s.log.applying != null ? s.log.applying : !!s.probe.applying; }
+
+async function refresh(btn) {
   if (btn) { btn.disabled = true; btn.textContent = "Refreshing…"; }
   try {
-    const p = await probe();
-    S.probe = p; renderHeader(p);
-    if (resume && p.applying) { showProgress({ resumed: true }); return; }
-    renderTweaks(); renderAutostart(); renderStatus();
+    const s = await fetchState();
+    keepState(s);
+    if (applyingNow(s)) { showProgress({ resumed: true }); return; }
+    renderMain();
   } catch (e) { showError(e.title, e.r); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = "Refresh status"; } }
+  finally { if (btn) { btn.disabled = false; btn.textContent = "Refresh"; } }
+}
+
+// AirDrop runs on Quick Share and Play services: offer their store pages. The Galaxy Store says whether
+// Quick Share has an update; Google has no such check, so Play services gets a plain "check" button,
+// and none when the Play Store auto-updates apps (Play services then updates by itself).
+let appUpdChecked = false;
+async function checkAppUpdates() {
+  const on = (S.probe.tweaks || []).some(t => t.id === "airdrop" && t.active);
+  const qs = $("qsupdate"), gms = $("gmsstore");
+  const card = () => { $("appupd").hidden = qs.hidden && gms.hidden; };
+  if (!on) { qs.hidden = true; gms.hidden = true; card(); return; }
+  if (appUpdChecked) return;
+  appUpdChecked = true;
+  const r = await exec(TW + " appupdates", 20000);
+  if (r.errno !== 0) return;   // offline or the store didn't answer: no button
+  for (const line of r.stdout.trim().split("\n")) {
+    const [id, have, state, avail] = line.split(" ");
+    if (id === "qs" && state === "update") {
+      qs.textContent = "Update Quick Share in Galaxy Store (" + have + (avail && avail !== have ? " → " + avail : "") + ")";
+      qs.hidden = false;
+    }
+    if (id === "gms" && have && state !== "auto") { gms.textContent = "Check Play services in Play Store (" + have + ")"; gms.hidden = false; }
+  }
+  card();
+}
+async function onStorePage(e, app, name) {
+  const b = e.target; b.disabled = true;
+  const r = await exec(TW + " storepage " + app, 15000);
+  b.disabled = false;
+  if (r.errno !== 0) { showError("Couldn't open " + name, r); return; }
+  toast("Opening " + name + ". After updating, apply again if AirDrop stops showing");
+  if (app === "qs") { appUpdChecked = false; b.hidden = true; $("appupd").hidden = $("gmsstore").hidden; }
 }
 
 async function onWifi7Page(e) {
@@ -1045,12 +1782,62 @@ async function onUnflag(e) {
   if (!(await confirmDialog({ title: "Remove Play services flags?", body, ok: "Remove", danger: true }))) return;
   const b = e.target; b.disabled = true; b.textContent = "Removing…";
   const r = await exec(TW + " unflag", 60000);
-  b.disabled = false; b.textContent = "Remove Play services flags";
+  b.disabled = false; b.textContent = "Remove";
   if (r.errno !== 0) { showError("Couldn't remove the flags", r); return; }
   toast(r.stdout.trim().split("\n").pop() || "Done");
 }
 
+/* A long command runs detached, as "start" does for an apply, and the page asks for its result once a
+   second. The page is then never inside one long ksu.exec call: if the manager runs a command inside
+   the bridge call, nothing here (the busy dialog's count, a timeout) could move until that call ended.
+   The command's output and exit code land in JOB_DIR. It moves to the root cgroup first, so Android
+   doesn't freeze it with the manager app when the user leaves the page (the AirDrop test asks them to).
+   A job outlives the page, so one may still be running when its button is tapped again (after a reload,
+   or after the "still running" note). That run is joined, not started a second time: two runs would
+   share the result files. A job counts as running while it has left no .rc and the pid in .pid is a
+   shell whose command line names that .pid file (after a reboot the number can be any process). One
+   older than twice its time limit is taken for stuck and a new run is started over it; the old one
+   then leaves no .rc, as only the run whose pid is in .pid writes one. */
+async function runJob(name, cmd, o) {
+  const base = JOB_DIR + "/" + name, files = [".pid", ".rc", ".out", ".err"].map(x => base + x).join(" ");
+  const inner = "echo $$ > " + base + ".pid; echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null; "
+    + cmd + " > " + base + ".out 2> " + base + ".err; rc=$?; [ \"$(cat " + base + ".pid 2>/dev/null)\" = $$ ] && echo $rc > " + base + ".rc";
+  const running = "[ ! -f " + base + ".rc ] && p=$(cat " + base + ".pid 2>/dev/null) && [ -n \"$p\" ] && "
+    + "[ $(( $(date +%s) - $(stat -c %Y " + base + ".pid 2>/dev/null || echo 0) )) -lt " + Math.round(o.maxMs / 500) + " ] && "
+    + "cat /proc/$p/cmdline 2>/dev/null | tr '\\0' ' ' | grep -qF '" + base + ".pid'";
+  const r = await exec("mkdir -p " + JOB_DIR + " && if " + running + "; then echo @@joined; else rm -f " + files + " && "
+    + "{ s=$(command -v setsid); $s sh -c '" + inner + "' </dev/null >/dev/null 2>&1 & echo @@started; }; fi", 15000);
+  if (r.errno !== 0 || !/@@(started|joined)/.test(r.stdout)) return { state: "failed", r };
+  if (/@@joined/.test(r.stdout) && o.joined) o.joined();
+  const ask = "echo @@job; if [ -f " + base + ".rc ]; then cat " + base + ".rc; echo @@out; cat " + base + ".out 2>/dev/null; echo; echo @@err; cat " + base + ".err 2>/dev/null; "
+    + "elif kill -0 \"$(cat " + base + ".pid 2>/dev/null)\" 2>/dev/null; then echo running; else echo gone; fi; true";
+  const t0 = Date.now();
+  let gone = 0, fails = 0;
+  for (;;) {
+    await sleep(1000);
+    const a = await exec(ask, 10000);
+    const p = a.errno === 0 ? partsOf(a.stdout, "err") : null;
+    const v = p && p.job ? (p.job[0] || "").trim() : "";
+    if (/^\d+$/.test(v)) return { state: "done", rc: Number(v), out: (p.out || []).join("\n").trim(), err: (p.err || []).join("\n").trim() };
+    if (!p) { if (++fails >= 20) return { state: "failed", r: a }; } else fails = 0;
+    // its shell is gone and left no exit code (three looks in a row: the first can come before it has started)
+    if (v === "gone") { if (++gone >= 3) return { state: "gone" }; } else gone = 0;
+    if (Date.now() - t0 > o.maxMs) return { state: "running" };
+    if (o.tick) o.tick(Date.now() - t0);
+  }
+}
+// Says what went wrong with a job, if anything did. False when it ended with exit code 0.
+function jobTrouble(j, title, slowTitle, slowText) {
+  if (j.state === "done" && j.rc === 0) return false;
+  if (j.state === "running") showNote(slowTitle, slowText);
+  else if (j.state === "gone") showError(title, { stderr: "It stopped before it finished and left no result." });
+  else if (j.state === "failed") showError(title, j.r);
+  else showError(title, { errno: j.rc, stdout: j.out, stderr: j.err });
+  return true;
+}
+
 const ISSUES_URL = "https://github.com/dtechterminal/s23-ultra-tweaks/issues";
+const ISSUE_CHARS = 60000;   // GitHub takes at most 65,536 characters in an issue
 function copyText(text) {
   try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => copyFallback(text)); } catch (e) { /* fall through */ }
   return Promise.resolve(copyFallback(text));
@@ -1063,18 +1850,31 @@ function copyFallback(text) {
 }
 async function onReport(e) {
   const b = e.target, label = b.textContent; b.disabled = true; b.textContent = "Collecting…";
-  const done = busyDialog("Making the bug report…", "It checks every tweak against this phone and reads the recent system logs. This usually takes under a minute.");
-  const r = await exec(TW + " report", 90000);
-  const path = (r.stdout || "").trim().split("\n").pop();
-  const r2 = r.errno === 0 && path ? await exec("cat '" + path + "'", 15000) : r;
-  done(); b.disabled = false; b.textContent = label;
-  if (r.errno !== 0 || r2.errno !== 0) { showError("Couldn't make the bug report", r.errno !== 0 ? r : r2); return; }
+  const busy = busyDialog("Making the bug report…", "It checks every tweak against this phone and reads the recent system logs. This usually takes under a minute.");
+  const j = await runJob("report", TW + " report", { maxMs: 300000,
+    joined: () => busy.note("A report started earlier is still being made; it shows here when it's done."),
+    tick: ms => { if (ms > 90000) busy.note("Still working. A slow phone or a long log can take a few minutes; the file is saved in Download either way."); } });
+  // On success the last line it prints is the report's path. The page shows and copies only the part
+  // before the recorded log, which is most of the file and too long for an issue.
+  let path = "", r2 = null;
+  if (j.state === "done" && j.rc === 0) {
+    path = j.out.split("\n").pop().trim();
+    if (!/^\/[\w.\/-]+$/.test(path)) { path = ""; j.rc = 1; j.err = [j.err, "report gave no file path"].filter(Boolean).join("\n"); }
+  }
+  if (path) r2 = await exec("sed -n -e '/^===== recorded log/q' -e p '" + path + "' | head -c " + ISSUE_CHARS, 15000);
+  busy(); b.disabled = false; b.textContent = label;
+  if (jobTrouble(j, "Couldn't make the bug report", "The bug report is still being made",
+    "It's taking longer than usual. When it's done the file is in Download, named s23-ultra-tweaks-report- and the time; attach that file.")) return;
+  const file = path.replace("/sdcard/", "");
+  if (r2.errno !== 0) { showError("The bug report is saved as " + file + ", but couldn't be shown here", r2); return; }
+  const text = r2.stdout.replace(/\s+$/, "").slice(0, ISSUE_CHARS);
   const body = h("div", {},
-    h("p", { text: "Saved as " + path.replace("/sdcard/", "") + ". It lists your phone model and firmware, which tweaks are on and why others aren't offered, the camera and feature settings the tweaks change, the last apply log, recent crash summaries, and the AirDrop, Wi-Fi and crash lines from the last hour or more of the phone's log. Serial number, email and MAC addresses, long numbers and quoted names are left out." }),
-    h("p", { class: "small", text: "Attach the file, or paste the copied text, in a new issue at " + ISSUES_URL + " or wherever you're reporting, with what you expected and what happened." }),
-    h("pre", { text: r2.stdout }));
+    h("p", { text: "Saved as " + file + ". It lists your phone model and firmware, which tweaks are on and why others aren't offered, the camera and feature settings the tweaks change, the last apply log, recent crash summaries, and the AirDrop, Wi-Fi and crash lines from the last hour or more of the phone's log. Serial number, email and MAC addresses, long numbers and quoted names are left out." }),
+    h("p", { class: "small", text: "Attach the file in a new issue at " + ISSUES_URL + " or wherever you're reporting, with what you expected and what happened. Copy text takes what is shown below: the report without its recorded log, short enough to paste into a GitHub issue. The recorded log is only in the file." }),
+    h("pre", { text }));
   if (!(await confirmDialog({ title: "Bug report ready", body, ok: "Copy text" }))) return;
-  toast((await copyText(r2.stdout)) ? "Report copied" : "Couldn't copy; share the file from Download instead");
+  const copy = text + "\n\n(The recorded log isn't in this text. It is in the file " + file.split("/").pop() + ": attach it.)";
+  toast((await copyText(copy)) ? "Report text copied; attach the file too" : "Couldn't copy; share the file from Download instead");
 }
 
 // AirDrop test: records the logs while the user tries one share, then says which stage it reached.
@@ -1089,11 +1889,13 @@ async function onAirdropTest(e) {
     h("p", { class: "small", text: "The log is saved in Download with email addresses, MAC addresses, long numbers and quoted names (device and contact names) masked." }));
   if (!(await confirmDialog({ title: "Record an AirDrop test", body, ok: "Start" }))) return;
   const b = e.target, label = b.textContent; b.disabled = true; b.textContent = "Recording…";
-  const done = busyDialog("Recording: share with the Apple device now", "Gallery > Share > Quick Share > Share with Apple devices. Recording stops after " + AIRDROP_TEST_SECS + " s.");
-  const r = await exec(TW + " airdrop-test " + AIRDROP_TEST_SECS, (AIRDROP_TEST_SECS + 60) * 1000);
-  done(); b.disabled = false; b.textContent = label;
-  if (r.errno !== 0) { showError("Couldn't record the AirDrop test", r); return; }
-  const lines = (r.stdout || "").trim().split("\n").filter(l => !/^recording for /.test(l));
+  const busy = busyDialog("Recording: share with the Apple device now", "Gallery > Share > Quick Share > Share with Apple devices. Recording stops after " + AIRDROP_TEST_SECS + " s.");
+  const j = await runJob("airdrop-test", TW + " airdrop-test " + AIRDROP_TEST_SECS, { maxMs: (AIRDROP_TEST_SECS + 120) * 1000,
+    joined: () => busy.note("A test started earlier is still recording; its result shows here when it ends.") });
+  busy(); b.disabled = false; b.textContent = label;
+  if (jobTrouble(j, "Couldn't record the AirDrop test", "The AirDrop test is still running",
+    "It's taking longer than usual. When it's done its log is in Download, named s23-ultra-tweaks-airdrop- and the time, and the next bug report has the result.")) return;
+  const lines = j.out.split("\n").filter(l => !/^recording for /.test(l));
   const path = lines.pop() || "";
   const res = h("div", {}, h("pre", { text: lines.join("\n") }),
     h("p", { class: "small", text: "Saved as " + path.replace("/sdcard/", "") + ". Attach it with a bug report (the report includes this result too)." }));
@@ -1110,43 +1912,69 @@ async function onBootLog(e) {
 }
 
 /* ---------------- start ---------------- */
-async function init() {
-  stopPolling();
-  $("loading").hidden = false; $("main").hidden = true; $("progress").hidden = true;
-  if (!hasKsu()) { showFatal(new Error("no ksu")); return; }
-  let p;
-  try { p = await probe(); } catch (e) { showFatal(e); return; }
-  S.probe = p; renderHeader(p);
-  S.sel = initialSelection(p);
-  renderTweaks(); renderAutostart(); renderStatus();
-  if (p.applying) { showProgress({ resumed: true, note: "An apply is running." }); return; }
+// Reads everything and draws the main view once, the banner included, before showing it.
+// resume: go to the progress view instead when an apply is running. banner: show the last result.
+async function loadMain(o) {
+  let s;
+  try { s = await fetchState(); } catch (e) { showFatal(e); return; }
+  keepState(s);
+  if (o.resume && applyingNow(s)) { showProgress({ resumed: true, note: "An apply is running." }); return; }
+  S.sel = initialSelection(s.probe);
+  renderMain();
+  if (o.banner) maybeBanner(s.log); else $("banner").textContent = "";
   showMain();
-  try { maybeBanner(await readLog(10000)); } catch (e) { /* the banner is optional */ }
+}
+async function init() {
+  showLoading();
+  if (!hasKsu()) { showFatal(new Error("no ksu")); return; }
+  // The quick read first: a page reopened in the middle of an apply shows the progress at once,
+  // without waiting for the probe of every tweak.
+  let quick = null;
+  try { quick = await readLog(10000); } catch (e) { /* the full read below says what's wrong */ }
+  if (quick && quick.applying) { showProgress({ resumed: true, note: "An apply is running." }); return; }
+  await loadMain({ resume: true, banner: true });
 }
 
 function wire() {
-  $("apply").addEventListener("click", onApply);
+  // the icons written into the page's own markup
+  for (const el of document.querySelectorAll(".ico[data-icon]")) el.replaceWith(Object.assign(icon("", "", el.dataset.icon), { style: el.getAttribute("style") || "" }));
+  $("apply").addEventListener("click", () => onApply(false));
+  $("reapply").addEventListener("click", () => onApply(true));
   $("autostart").addEventListener("change", onAutostart);
   $("refresh").addEventListener("click", e => refresh(e.target));
   $("wifi7page").addEventListener("click", onWifi7Page);
+  $("qsupdate").addEventListener("click", e => onStorePage(e, "qs", "Quick Share in Galaxy Store"));
+  $("gmsstore").addEventListener("click", e => onStorePage(e, "gms", "Play services in Play Store"));
   $("unflag").addEventListener("click", onUnflag);
   $("report").addEventListener("click", onReport);
   $("airdroptest").addEventListener("click", onAirdropTest);
   $("bootlog").addEventListener("toggle", onBootLog);
-  $("p-back").addEventListener("click", async () => {
-    showMain(); $("banner").textContent = "";
-    await refresh(null, false);   // don't bounce back into the progress view while the apply lock clears
-    S.sel = initialSelection(S.probe); renderTweaks();
-  });
+  $("q").addEventListener("input", filterRows);
+  $("pick-rec").addEventListener("click", onPickRecommended);
+  $("hide-starter").addEventListener("click", () => { store(STARTER_KEY, "hidden"); $("starter").hidden = true; });
+  $("undo").addEventListener("click", () => { S.sel = initialSelection(S.probe); updateRows(); });
+  window.addEventListener("resize", renderTray);
+  // Back from a finished apply: the loading row, then the fresh state drawn once. It doesn't go back
+  // into the progress view while the apply's lock clears, and the result was just shown, so no banner.
+  $("p-back").addEventListener("click", () => { showLoading(); loadMain({ resume: false, banner: false }); });
+  renderPersistHint();
 }
 
 /* ======================================================================
    DEV MOCK — only when window.ksu is missing AND the URL has ?mock.
    ?mock            normal apply, ends in DONE (~10 s)
    ?mock=fail       apply ends in FAILED
+   ?mock=partial    apply ends in DONE with a pick "not on" (a failed download, else a skip)
    ?mock=applying   page opens mid-apply
    ?mock=done       a DONE result from this boot is in the log (banner)
+   ?mock=fresh      nothing saved or downloaded yet (the "Not sure what to pick?" card)
+   ?mock=noprobe    the probe fails (the error card, with its report button and log)
+   ?mock=nostart    "start" launches the apply but never answers (the page finds it running)
    add &w7          to make Wi-Fi 7 available
+   add &dead=hidemnt,loop   helper daemons reported as not running
+   add &late        a line lands in the log after DONE
+   add &job=fail    the bug report and the AirDrop test fail (&job=gone: they vanish)
+   add &oldsh       a tweaks.sh without the "applying" command
    State persists in sessionStorage, so reloading mid-apply resumes.
    ====================================================================== */
 function installMock() {
@@ -1154,21 +1982,32 @@ function installMock() {
   const mode = q.get("mock") || "ok";
   const KEY = "s23t.mock." + location.search;
   const now = () => Date.now();
+  const payKey = id => (TWEAK[id] && TWEAK[id].pay) || id;
   let st = null;
   try { st = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
   if (!st) {
-    st = { bootAt: now() - 812000, picked: "airdrop battery", autostart: false, active: {}, run: null, oldLog: null, unflagged: false };
-    if (mode === "applying") st.run = { at: now() - 4000, ids: ["airdrop", "battery"], fail: false };
-    if (mode === "done") st.oldLog = { at: now() - 180000, ids: ["airdrop", "battery", "hotspot6g"] };
+    st = { bootAt: now() - 812000, picked: "airdrop battery", saved: true, autostart: false, active: {}, have: ["airdrop"], run: null, oldLog: null, jobs: {} };
+    if (mode === "fresh") { st.picked = ""; st.saved = false; st.have = []; }
+    if (mode === "applying") st.run = { at: now() - 4000, ids: ["airdrop", "battery"], end: "ok", dl: [] };
+    if (mode === "done") st.oldLog = { at: now() - 180000, ids: ["airdrop", "battery", "hotspot6g"], end: "ok", dl: [] };
     if (mode === "done") ["airdrop", "battery", "hotspot6g"].forEach(i => st.active[i] = true);
   }
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
   save();
 
-  function script(ids, fail) {
-    const has = i => ids.includes(i), out = [];
+  // One apply's log lines with the second each appears at, what ends up on, and when it ends.
+  // run.dl: the downloads it has to fetch first. run.end: ok, fail or partial.
+  function script(run) {
+    const ids = run.ids, out = [], off = [];
     let t = 0; const add = (dt, m) => { t += dt; out.push([t, m]); };
     add(0, "applying: " + ids.join(" ") + " ");
+    for (const k of run.dl) {
+      add(0.4, k + ": downloading " + k + "-S918WVLU8GZIF.tar.gz");
+      if (run.end === "partial" && !off.length) { add(1.5, k + ": download failed (no internet?); skipped"); off.push(...ids.filter(i => payKey(i) === k)); }
+      else add(0.6 + Math.min(4, TWEAK[k].dl / 60), k + ": files ready");
+    }
+    if (run.end === "partial" && !off.length && ids.length) { const x = ids[ids.length - 1]; add(0.3, x + ": skipped: the mock says this phone can't take it"); off.push(x); }
+    const has = i => ids.includes(i) && !off.includes(i);
     if (has("airdrop")) {
       add(0.6, "airdrop: swapping in the S24 Wi-Fi driver and firmware (Wi-Fi drops for ~30 s)");
       add(1.6, "Wi-Fi back on");
@@ -1181,9 +2020,8 @@ function installMock() {
     if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s23tweaks/dual5g/stock and /sdcard/Download/s23tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns is now 460-* 712-* 404-* 405-* 406-*"); add(0.3, "dual5g: restarting the modem so it reads the new setting (no signal for ~15 s)"); add(14, "dual5g: modem back up"); }
     if (has("india")) { add(0.5, "india: INS carrier config on (sales code stays XAC on disk)"); add(0.4, "india: device reported as SM-S918B / INS, country IN (Samsung Wallet India + 6 GHz hotspot)"); }
     else if (has("callrec")) add(0.5, "callrec: call recording on in XAC's carrier config (Phone app > Settings > Record calls)");
-    if (fail) { add(0.4, "restarting the Android framework (screen goes black for ~30 s)"); add(2.0, "FAILED: something went wrong in the mock (framework did not come back)"); return out; }
+    if (run.end === "fail") { add(0.4, "restarting the Android framework (screen goes black for ~30 s)"); add(2.0, "FAILED: something went wrong in the mock (framework did not come back)"); return { lines: out, on: [], endAt: t }; }
     if (has("display") || has("logvideo")) add(0.4, "feature flags on: " + (has("display") ? "LCD_CONFIG_AOD_FULLSCREEN LCD_CONFIG_AOD_BRIGHTNESS_ANIMATION " : "") + (has("logvideo") ? "CAMERA_CONFIG_LOG_VIDEO GALLERY_SUPPORT_LOG_CORRECT_COLOR" : ""));
-    for (const t of ["airdrop", "camerahdr", "hdr2023", "audioeraser", "colortone", "galaxyai", "settingssearch"]) if (has(t)) { add(0.8, t + ": downloading its files (" + t + "-S918WVLU8GZIF.tar.gz)"); add(0.2, t + ": files ready"); }
     if (has("camerahdr")) add(0.3, "camerahdr: One UI 6 multi-frame HDR and low-light HDR on");
     if (has("hdr2023")) add(0.2, "hdr2023: 2023 ArcSoft hybrid HDR and bracketed HDR on");
     if (has("audioeraser")) add(0.5, "audioeraser: S24 video editor engine, sound-separation libraries and models on");
@@ -1208,46 +2046,105 @@ function installMock() {
     if (has("weather")) add(0.6, "weather: on; pick it in the lock screen editor (Wallpaper and style > Lock screen > Weather)");
     if (has("chargewatts")) add(0.8, "chargewatts: lock screen, Always On Display and charging notification show the charging watts (experimental; if the lock screen, AOD or status bar misbehaves, unpick this)");
     if (has("airdrop")) { add(0.4, "airdrop: mosey_server running"); add(0.4, "airdrop: Play services Nearby flags on (2 of 2 overrides present)"); }
-    add(0.2, "on: " + ids.join(" "));
+    // every apply ends like this: what is in effect, what isn't, DONE
+    const on = ids.filter(i => !off.includes(i));
+    add(0.2, "on:" + (on.length ? " " + on.join(" ") : " none"));
+    if (off.length) add(0.1, "not on: " + off.join(" ") + " (the reason is in the lines above)");
     add(0.4, "DONE");
-    return out;
+    const endAt = t;
+    if (q.has("late")) add(2.5, "airdrop: a line another writer adds after the apply has ended");
+    return { lines: out, on, endAt };
   }
-  // Lines visible now, plus finalize the run when its script has ended.
+  // Finalize the run when its script has reached DONE or FAILED.
   function tick() {
     const r = st.run;
     if (!r) return;
-    const sc = script(r.ids, r.fail), el = (now() - r.at) / 1000;
-    if (el >= sc[sc.length - 1][0]) {
-      if (!r.fail) { st.active = {}; r.ids.forEach(i => st.active[i] = true); if (r.ids.includes("india")) delete st.active.callrec; }
-      st.oldLog = { at: r.at, ids: r.ids, fail: r.fail }; st.run = null; save();
+    const sc = script(r);
+    if ((now() - r.at) / 1000 < sc.endAt) return;
+    if (r.end !== "fail") {
+      // what an apply can't turn off stays on, as on the phone
+      const stayed = Object.keys(st.active).filter(i => STAYS_FALLBACK.includes(i));
+      st.active = {}; sc.on.concat(stayed).forEach(i => st.active[i] = true); if (sc.on.includes("india")) delete st.active.callrec;
+      for (const k of r.dl) if (sc.on.some(i => payKey(i) === k) && !st.have.includes(k)) st.have.push(k);
     }
+    st.oldLog = r; st.run = null; save();
   }
+  // The lines visible now.
   function logText() {
     const src = st.run || st.oldLog; if (!src) return { text: "", mtime: 0 };
-    const sc = script(src.ids, src.fail), el = st.run ? (now() - src.at) / 1000 : Infinity;
+    const sc = script(src).lines, el = (now() - src.at) / 1000;
     const vis = sc.filter(([t]) => t <= el);
     const base = (src.at - st.bootAt) / 1000;
     const lastT = vis.length ? vis[vis.length - 1][0] : 0;
     return { text: vis.map(([t, m]) => (base + t).toFixed(2) + " " + m).join("\n") + (vis.length ? "\n" : ""),
              mtime: Math.floor((src.at + lastT * 1000) / 1000) };
   }
+  // The download in progress, as "stat -c '%s %n'" prints the folder: a .part file that grows.
+  function dlText() {
+    const r = st.run; if (!r) return "";
+    const sc = script(r).lines, el = (now() - r.at) / 1000;
+    const n = sc.filter(([t]) => t <= el).length, last = sc[n - 1], next = sc[n];
+    const m = last && last[1].match(/^([a-z0-9]+): downloading (\S+)/);
+    if (!m || !next) return "";
+    const part = Math.min(1, (el - last[0]) / (next[0] - last[0]));
+    return Math.round(part * TWEAK[m[1]].dl * 1e6) + " " + DL_DIR + "/" + m[2] + ".part\n";
+  }
   function probeJson() {
     const w7 = q.has("w7");
     const tw = (id, why) => ({ id, available: !why, why: why || "", active: !!st.active[id] });
     return JSON.stringify({ version: "v1.8.5", module: true,
       phone: { model: "SM-S918W", firmware: "S918WVLU8GZIF", csc: "XAC", android: "17", kernel: "5.15.197-android13-8-34343818-abS918WVLU8GZIF", gms: 264531035, sim: new URLSearchParams(location.search).get("sim") || "40445" },
-      picked: st.picked, autostart: st.autostart, applying: !!st.run,
-      tweaks: [tw("airdrop"), tw("battery"), tw("features"), tw("wearretry"), tw("callrec"), tw("india"), tw("hotspot6g"), tw("wifi7", w7 ? "" : "needs firmware S918WVLU8GZIF (this phone runs S918WVLU7GZE1)"), tw("display"), tw("logvideo"), tw("vulkan"), tw("camerahdr"), tw("hdr2023"), tw("audioeraser"), tw("colortone"), tw("galaxyai"), tw("highlights"), tw("camextras"), tw("autoframe"), tw("settingssearch"), tw("bargein"), tw("tenbit"), tw("hideksu"), tw("weather"), tw("chargewatts"), tw("wideflash"), tw("prowbtint"), tw("zoomrocker"), tw("videosoftening"), tw("afcontrol"), tw("aelimit"), tw("slowmoaf"), tw("extstorage"), tw("anamorphic"), tw("profps"), tw("uhd60lenses"), tw("callscreen", "needs the Language Core 4.0.01.24 APK (3.1 GB) in /data/adb/s23tweaks/dl/languagecore-4.0.01.24.apk; see the README"), tw("dual5g"), tw("nronly"), tw("natroam"), tw("rambler")] });
+      picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
+      tweaks: [tw("airdrop"), tw("battery"), tw("features"), tw("wearretry"), tw("callrec"), tw("india"), tw("hotspot6g"), tw("wifi7", w7 ? "" : "needs firmware S918WVLU8GZIF (this phone runs S918WVLU7GZE1)"), tw("wifi7icon"), tw("display"), tw("logvideo"), tw("vulkan"), tw("camerahdr"), tw("hdr2023"), tw("audioeraser"), tw("colortone"), tw("galaxyai"), tw("highlights"), tw("camextras"), tw("autoframe"), tw("settingssearch"), tw("bargein"), tw("tenbit"), tw("hideksu"), tw("weather"), tw("chargewatts"), tw("wideflash"), tw("prowbtint"), tw("zoomrocker"), tw("videosoftening"), tw("afcontrol"), tw("aelimit"), tw("slowmoaf"), tw("extstorage"), tw("anamorphic"), tw("profps"), tw("uhd60lenses"), tw("callscreen", "needs the Language Core 4.0.01.24 APK (3.1 GB) in /data/adb/s23tweaks/dl/languagecore-4.0.01.24.apk; see the README"), tw("nowbriefnews"), tw("dual5g"), tw("nronly"), tw("natroam"), tw("rambler")] });
   }
+  // A command made of "echo @@name; ..." parts (see PARTS): answer each part by its name.
+  function parts(cmd) {
+    let out = "", err = "", delay = 150;
+    for (const m of cmd.matchAll(/echo @@([a-z]+);/g)) {
+      const name = m[1];
+      out += "@@" + name + "\n";
+      if (name === "probe") { delay = 900; if (mode === "noprobe") err += "mock: the probe failed\n"; else out += probeJson() + "\n"; }
+      else if (name === "proberc") out += (mode === "noprobe" ? 1 : 0) + "\n";
+      else if (name === "saved") out += (st.saved ? 1 : 0) + "\n";
+      else if (name === "stays") out += STAYS_FALLBACK.join(" ") + "\n";
+      else if (name === "have") out += st.have.map(k => STATE_DIR + "/payload/" + k + "/.sha256\n").join("");
+      else if (name === "applying") out += (q.has("oldsh") ? "usage: tweaks.sh start|apply \"<tweaks>\" | probe | status" : st.run ? "1" : "0") + "\n\n";
+      else if (name === "clock") out += ((now() - st.bootAt) / 1000).toFixed(2) + " 3000.00\n" + Math.floor(now() / 1000) + "\n" + (logText().mtime || 0) + "\nmock-boot-" + st.bootAt + "\n";
+      else if (name === "dl") out += dlText();
+      else if (name === "log") out += logText().text;
+    }
+    return [0, out, err, delay];
+  }
+  const REPORT = "/sdcard/Download/s23-ultra-tweaks-report-20261123-120000.txt";
+  const AIRDROP_RESULT = "recording for 90 s: share a photo with Quick Share > Share with Apple devices now\n2026-11-23 12:00, 90 s: Mosey ran; the kernel log has no AirDrop link lines: the log shows how far Mosey got\n  Quick Share screens opened 2, Quick Share lines 40, Mosey app lines 85, mosey_server lines 12 (its idle restarts not counted), Mosey app starts 1, AirDrop link kernel lines 0\n  log: /sdcard/Download/s23-ultra-tweaks-airdrop-20261123-120000.txt\n/sdcard/Download/s23-ultra-tweaks-airdrop-20261123-120000.txt";
   function handle(cmd) {
     tick();
     let m;
+    // a command started in the background (runJob), then asked about once a second
+    const jobMs = n => n === "report" ? 2500 : 4000;
+    if (/\.pid; echo \$\$ > \/sys\/fs\/cgroup/.test(cmd) && (m = cmd.match(/\/webui\/([a-z0-9-]+)\.pid/))) {
+      const j = st.jobs[m[1]];
+      if (j && now() - j.at < jobMs(m[1]) && q.get("job") !== "gone") return [0, "@@joined\n", "", 200];   // still running: joined
+      st.jobs[m[1]] = { at: now() }; save();
+      return [0, "@@started\n", "", 200];
+    }
+    if (/^echo @@job;/.test(cmd) && (m = cmd.match(/\/webui\/([a-z0-9-]+)\.rc/))) {
+      const j = st.jobs[m[1]], rep = m[1] === "report", bad = q.get("job");
+      if (!j || bad === "gone") return [0, "@@job\ngone\n", "", 100];
+      if (now() - j.at < jobMs(m[1])) return [0, "@@job\nrunning\n", "", 100];
+      if (bad === "fail") return [0, "@@job\n1\n@@out\n\n@@err\nmock: " + m[1] + " failed\n", "", 150];
+      return [0, "@@job\n0\n@@out\n" + (rep ? REPORT : AIRDROP_RESULT) + "\n\n@@err\n", "", 150];
+    }
+    if (/^echo @@/.test(cmd)) return parts(cmd);
     if (/tweaks\.sh probe$/.test(cmd)) return [0, probeJson() + "\n", "", 900];
-    if ((m = cmd.match(/tweaks\.sh start "([^"]*)"$/))) {
+    if (/tweaks\.sh applying$/.test(cmd)) return [0, (st.run ? "1" : "0") + "\n", "", 100];
+    if ((m = cmd.match(/tweaks\.sh start "([^"]*)"( full)?$/))) {
       if (st.run) return [3, "", "another apply is already running (see " + LOG + ")\n", 300];
-      const ids = m[1].trim().split(/\s+/).filter(Boolean);
-      st.run = { at: now(), ids, fail: mode === "fail" }; st.picked = ids.join(" "); st.oldLog = null; save();
-      return [0, "started; progress in " + LOG + "\n", "", 400];
+      const ids = m[1].trim().split(/\s+/).filter(Boolean), dl = [];   // an empty list is an apply with nothing picked
+      for (const i of ids) { const k = payKey(i); if (TWEAK[i] && TWEAK[i].dl && i !== "nowbriefnews" && !st.have.includes(k) && !dl.includes(k)) dl.push(k); }
+      st.run = { at: now(), ids, end: mode === "fail" ? "fail" : mode === "partial" ? "partial" : "ok", dl };
+      st.picked = ids.join(" "); st.saved = true; st.oldLog = null; save();
+      return [0, "started; progress in " + LOG + "\n", "", mode === "nostart" ? 25000 : 400];
     }
     if ((m = cmd.match(/tweaks\.sh autostart (on|off)$/))) {
       st.autostart = m[1] === "on"; save();
@@ -1255,14 +2152,12 @@ function installMock() {
     }
     if (/tweaks\.sh autostart$/.test(cmd)) return [0, "autostart " + (st.autostart ? "on" : "off") + "\n", "", 200];
     if (/tweaks\.sh unflag$/.test(cmd)) return [0, "Play services flag overrides removed\n", "", 1500];
+    if (/tweaks\.sh appupdates$/.test(cmd)) return [0, "qs 13.9.10.5 update 13.9.12.3\ngms 26.45.31 auto\n", "", 800];
+    if (/tweaks\.sh storepage (qs|gms)$/.test(cmd)) return [0, "Starting: Intent { act=android.intent.action.VIEW }\n", "", 300];
     if (/tweaks\.sh wifi7page$/.test(cmd)) return [0, "Starting: Intent { cmp=com.android.settings/.Settings$WifiLabsSettingsActivity }\n", "", 300];
-    if (cmd.includes("/proc/uptime") && cmd.includes("tweaks.log")) {
-      const lt = logText(), up = ((now() - st.bootAt) / 1000).toFixed(2);
-      return [0, up + " 3000.00\n" + Math.floor(now() / 1000) + "\n" + (lt.mtime || 0) + "\n---\n" + lt.text, "", 150];
-    }
-    if (/ airdrop-test \d+$/.test(cmd)) return [0, "recording for 90 s: share a photo with Quick Share > Share with Apple devices now\n2026-11-23 12:00, 90 s: Mosey ran; the kernel log has no AirDrop link lines: the log shows how far Mosey got\n  Quick Share screens opened 2, Quick Share lines 40, Mosey app lines 85, mosey_server lines 12 (its idle restarts not counted), Mosey app starts 1, AirDrop link kernel lines 0\n  log: /sdcard/Download/s23-ultra-tweaks-airdrop-20261123-120000.txt\n/sdcard/Download/s23-ultra-tweaks-airdrop-20261123-120000.txt\n", "", 3000];
-    if (/ report$/.test(cmd)) return [0, "/sdcard/Download/s23-ultra-tweaks-report-20261123-120000.txt\n", "", 1500];
-    if (cmd.includes("s23-ultra-tweaks-report-")) return [0, "s23-ultra-tweaks report, 2026-11-23 12:00:00 +0530\nmodule " + (st.version || "mock") + "\n\n===== phone =====\nmodel SM-S918W, firmware S918WVLU8GZIF (mock)\n", "", 200];
+    // the report as the page reads it: up to the recorded log
+    if (cmd.includes("===== recorded log") && cmd.includes(REPORT)) return [0, "s23-ultra-tweaks report, 2026-11-23 12:00:00 +0530\nmodule mock\n\n===== phone =====\nmodel SM-S918W, firmware S918WVLU8GZIF (mock)\n\n===== tweaks.log (last apply) =====\n" + logText().text + "\n", "", 200];
+    if (cmd.startsWith("cat " + LOG)) return [0, logText().text, "", 150];
     if (cmd.includes("boot.log")) return [0, st.autostart ? "2026-11-22 08:01:12 applying: " + st.picked + "\n2026-11-22 08:02:05 done\n" : "", "", 200];
     return [127, "", "mock: unknown command: " + cmd + "\n", 100];
   }

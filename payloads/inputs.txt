@@ -1,0 +1,68 @@
+# The unmodified vendor files the payloads are built from. CI downloads each firmware from Samsung's servers
+# (.github/workflows/inputs.yml, tools/fwfetch.sh) and keeps every file here in the `inputs` release, named by
+# its SHA-256, so payload builds don't depend on Samsung still serving that firmware. Anyone with the same
+# firmware can check a file: extract it and compare its SHA-256.
+#
+# firmware <id> <model> <region> <version: PDA/CSC/MODEM/... as `samloader check-update -a` prints it>
+firmware S918W SM-S918W XAC S918WVLU8GZIF/S918WOYV8GZIF/S918WVLU8GZIF/S918WVLU8GZIF
+firmware S918B SM-S918B EUX S918BXXUAGZIF/S918BOXMAGZIF/S918BXXUAGZIF/S918BXXUAGZIF
+firmware S918U1 SM-S918U1 XAA S918U1UEU8GZIF/S918U1OYM8GZIF/S918U1UEU8GZIF/S918U1UEU8GZIF
+firmware S928B SM-S928B EUX S928BXXS6EZK1/S928BOXM6EZK1/S928BXXS6EZK1/S928BXXS6EZK1
+firmware S918W-BWKA SM-S918W XAC S918WVLS2BWKA/S918WOYV2BWKA/S918WVLS2BWKA/S918WVLS2BWKA
+#
+# survey <firmware id>: CI lists the SHA-256 of every file in that firmware's partitions (artifact
+# survey-<id>), to find where a payload's files come from. Remove the line once they're mapped.
+#
+# <name> <firmware id> <image>:<path> <sha256, or - until CI has fetched it>
+S918W/services.jar        S918W  system:system/framework/services.jar                            1fbf490bb3cc539a2e12a1742f49d126b98b94e9978f1bfd54316c48fd35db6e
+S918W/SystemUI.apk        S918W  system_ext:priv-app/SystemUI/SystemUI.apk                       d8dc3179849acdb55fb76978249a4955470c27fde934cde2c56ec3a8bb1c781f
+S918W/AODService_v80.apk  S918W  system:system/priv-app/AODService_v80/AODService_v80.apk        feca0aa73ba61fc3bbf2bd4cfb9864d4a44645eb7d8294be09558605f3c63180
+S918B/services.jar        S918B  system:system/framework/services.jar                            51ee81270c083eeb2b3f54eabe52cc8092e9f36c8f74eb7f2c45be602dc89dc7
+S918B/SystemUI.apk        S918B  system_ext:priv-app/SystemUI/SystemUI.apk                       661ab562f2ad9897205a095ffcd1010afa4114fd76e7a2891e2a8b9847d346bb
+S918B/AODService_v80.apk  S918B  system:system/priv-app/AODService_v80/AODService_v80.apk        be98a4a32880f32d1e2447da0bc176baa1d4a14765927364f87806ac2ad1626c
+S918U1/services.jar       S918U1 system:system/framework/services.jar                            3b370304b10c04194acf17b1f950745e9e09579c7ffc90a7945adabdcb0a77a0
+# camerahdr
+S918W-BWKA/libhigh_dynamic_range.arcsoft.so                S918W-BWKA system:system/lib64/libhigh_dynamic_range.arcsoft.so                          2996bbdc81e056a00e1112146ee297b827a2ab6e7660137e143afd514ce8f693
+S918W-BWKA/liblow_light_hdr.arcsoft.so                     S918W-BWKA system:system/lib64/liblow_light_hdr.arcsoft.so                               ee0590d50715809313ed0bd8dee2502b2400b29e32b9d65a82ff6d518fd79827
+# hdr2023
+S918W-BWKA/libAEBHDR_wrapper.camera.samsung.so             S918W-BWKA system:system/lib64/libAEBHDR_wrapper.camera.samsung.so                       e2fdceab449e10adaa721a5d5266f336b66ff1ff1c3210dfd79e1e4adad93c87
+S918W-BWKA/libae_bracket_hdr.arcsoft.so                    S918W-BWKA system:system/lib64/libae_bracket_hdr.arcsoft.so                              ce47334de40e5b69b99c152ecff4cc3de3761e088ec57bc0360287ce6f6b0351
+S918W-BWKA/libhybridHDR_wrapper.camera.samsung.so          S918W-BWKA system:system/lib64/libhybridHDR_wrapper.camera.samsung.so                    35d4921e9612011571c6bc9de8c784568add8c105c92095d66df4868d436b675
+S918W-BWKA/libhybrid_high_dynamic_range.arcsoft.so         S918W-BWKA system:system/lib64/libhybrid_high_dynamic_range.arcsoft.so                   33e9ef3298ae376e9af124f7de28927270bffc2d3b1afd049e1ffde6fe068eb4
+# audioeraser
+S928B/fastScanner.tflite                                   S928B      system:system/etc/fastScanner.tflite                                          7008bfbd4d88e21fc55d4a3f6c4363589d76c6ef84d7b290acd2f236fadc0e9e
+S928B/mss_v0.23.0_VMWO_2_fp32.sorione                      S928B      system:system/etc/mss_v0.23.0_VMWO_2_fp32.sorione                             5df3dbd60b6b455991184b62eaee2ad7f5c951a4b579671c0ed2890034ddad06
+S928B/public.libraries-audio.samsung.txt                   S928B      system:system/etc/public.libraries-audio.samsung.txt                          b5c943d1d8b401fbb5399b520dfaed21f7211ccef797ea4e67097527deb65f91
+S928B/libmultisourceseparator.audio.samsung.so             S928B      system:system/lib64/libmultisourceseparator.audio.samsung.so                  2c4bee1520824c71219bf10fc34da4073a2e13f2e51007633e220b23f1461df3
+S928B/libmultisourceseparator.so                           S928B      system:system/lib64/libmultisourceseparator.so                                9fd76d8b087a3c24a11893ee13043f9b6a9979d046b785d1bf9b4a6cd9770bbe
+S928B/libsbs.so                                            S928B      system:system/lib64/libsbs.so                                                 0d20934e88d684ef9f393e6e111164f779c1b3daece56728e19f524283625d88
+S928B/libtensorflowlite_gpu_delegate.so                    S928B      system:system/lib64/libtensorflowlite_gpu_delegate.so                         afa8ec0a43eb90b27dde38fc1b048fbe4dab0c0787d892edb3d9dc02410b1f63
+S928B/libveframework.videoeditor.samsung.so                S928B      system:system/lib64/libveframework.videoeditor.samsung.so                     8bc3acbfffee385229f728d4ad8ffa222565ac22aa4466b1e5b63ce74aae593f
+# logvideo
+S928B/logCubefiles/Thumbnails/video_lut_camera_img_Blockbuster.png S928B      system:system/cameradata/logCubefiles/Thumbnails/video_lut_camera_img_Blockbuster.png 1c88c59db9c5741d2df62cca62972d0488466495501f833bff2a2b36b6bdd7bd
+S928B/logCubefiles/Thumbnails/video_lut_camera_img_Coming_of_age.png S928B      system:system/cameradata/logCubefiles/Thumbnails/video_lut_camera_img_Coming_of_age.png c4fe4cb6ccdeaf11e3ad0ae6b83dbf5792b834f71c0436f616a5d213b3a5be49
+S928B/logCubefiles/Thumbnails/video_lut_camera_img_Romance.png S928B      system:system/cameradata/logCubefiles/Thumbnails/video_lut_camera_img_Romance.png dfa976b809b3f727702d82c699a289ac44c1faa8897082cdbd8a68e8bd4c22d5
+S928B/logCubefiles/Thumbnails/video_lut_camera_img_Standard.png S928B      system:system/cameradata/logCubefiles/Thumbnails/video_lut_camera_img_Standard.png 3b4afaa4ead0673e4d858e7c0087f4197b8f95421dc55ab0c2a88da0bc126d71
+S928B/logCubefiles/Thumbnails/video_lut_camera_img_Thriller.png S928B      system:system/cameradata/logCubefiles/Thumbnails/video_lut_camera_img_Thriller.png ce8a5eb6f377ea5d7bf6432330195fe9ce4a92eb0888248cfd4c834ee6982e62
+S928B/logCubefiles/Thumbnails/video_lut_camera_img_off.png S928B      system:system/cameradata/logCubefiles/Thumbnails/video_lut_camera_img_off.png 78ee97c4a72e5d0cb8a0571400259b6bcbc9d05f1a8234a5d839099d2d409808
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Blockbuster_Strong1_HLG.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Blockbuster_Strong1_HLG.bcube 1c046359be294fc72e152a89db941d2a5138654bbc7320e930bca796787e7270
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Blockbuster_Strong1_Rec709.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Blockbuster_Strong1_Rec709.bcube 3acabc15a31dfd0734e8dc8a9a49787837e8dbdcf36a931b3cfa96881e8edb01
+S928B/logCubefiles/preloadfilters/SamsungLog_to_ComingofAge_Soft1_HLG.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_ComingofAge_Soft1_HLG.bcube 7543df9b5917c9dd596829f0fb88da1bc0f6d7107e069b4a93c9bd8c0aa17990
+S928B/logCubefiles/preloadfilters/SamsungLog_to_ComingofAge_Soft1_Rec709.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_ComingofAge_Soft1_Rec709.bcube c3fed6a9de4df18ce808a31c6cc8725c7877a43b73609d29666091825faf58fa
+S928B/logCubefiles/preloadfilters/SamsungLog_to_HLG_3DLUT_v1.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_HLG_3DLUT_v1.bcube 5c41bc8d495c13c05c81f5c79a9bad52b93d60d3fa4a6d57f26177a1379f1722
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Rec709_3DLUT_v1.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Rec709_3DLUT_v1.bcube 057915d3b689454ca83f79e0fa40763e450616da502a9287e9440d6ad060c4f1
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Romance_Strong1_HLG.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Romance_Strong1_HLG.bcube 23736c054258acc13a04caf40370493b197bae6a96679805f0444c96b2d5bd50
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Romance_Strong1_Rec709.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Romance_Strong1_Rec709.bcube ee02013bfae570bd002816ddbaa74d0cb93aab08c353301bcf2eabf5a9e82953
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Thriller_Strong1_HLG.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Thriller_Strong1_HLG.bcube e885298c83fa2dc0708161dea09c93e0b79ab8b9cb1570ea526ec61c07a7ea69
+S928B/logCubefiles/preloadfilters/SamsungLog_to_Thriller_Strong1_Rec709.bcube S928B      system:system/cameradata/logCubefiles/preloadfilters/SamsungLog_to_Thriller_Strong1_Rec709.bcube 582ab4af12d2ae83b47123addc051d3e6ecb6a7fc0a2c1107d3cad6969ec53e4
+# colortone, galaxyai, settingssearch (S24 builds; the published payloads' APKs are in none of the surveyed firmware)
+S928B/EnvironmentAdaptiveDisplay.apk                      S928B      system:system/priv-app/EnvironmentAdaptiveDisplay/EnvironmentAdaptiveDisplay.apk ecd1830352eb01f9405f70df7a6381bff0cc85ef4376e058ed3c6e1728da611e
+S928B/privapp-permissions-com.samsung.android.sead.xml    S928B      system:system/etc/permissions/privapp-permissions-com.samsung.android.sead.xml 79c6d1c71a7b1efafd9f876e83d157e8520fe19c1248505cf4fd74fe4b6e7e20
+S928B/CallAssistant.apk                                   S928B      system:system/priv-app/CallAssistant/CallAssistant.apk 51442775d9d85eca3fbe73a4edcb505824ee3abfbf9f28c2c1948f4348e3881c
+S928B/SamsungSmartSuggestions.apk                         S928B      system:system/priv-app/SamsungSmartSuggestions/SamsungSmartSuggestions.apk f8e5b3a0822a241664a27f4e8122f5a534cf2161d39eb8f39761151abd388a42
+S928B/SketchBook.apk                                      S928B      system:system/app/SketchBook/SketchBook.apk f5bc197202eb64153cd6441c590eba8d2b9dfa5b2b54112ec42adcbbc41e3a76
+S928B/SecSettingsIntelligence.apk                         S928B      system:system/priv-app/SecSettingsIntelligence/SecSettingsIntelligence.apk dcad127a8f74a07159aa8bd5d51b3a6e52d13b1827738f8ab41757b83b613f2f
+#
+# <name> upload <where it's from>[,signer=<APK certificate SHA-256>] <sha256>: a file in no firmware listed here
+# (a Galaxy Store update), uploaded once by a maintainer. tools/payload.sh checks an APK's signer (apksigner).
+store/AODService-8.9.67.3.apk upload galaxy-store:com.samsung.android.app.aodservice@8.9.67.3,signer=34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42 430e33b3e0a7a7f7502e07dcb3bc267807135440b8f6a11ca8ae36e5420f10d2

@@ -1,0 +1,6 @@
+# The phone's shell and the patch loops read these byte for byte, so they stay LF on every checkout.
+# One pattern per line: git reads anything after the first word as attribute names.
+*.sh text eol=lf
+*.patch text eol=lf
+*.prop text eol=lf
+*.py text eol=lf

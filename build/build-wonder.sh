@@ -6,5 +6,6 @@ cp /repo/src/wonder-patch/wonder_main.c $W/main.c; cp /repo/src/wonder-patch/won
 make -C $K O=$O ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCC=gcc HOSTCXX=g++ M=$W -j$(nproc) modules \
   KCFLAGS="-D__ANDROID_COMMON_KERNEL__ -I$W/include" \
   KBUILD_EXTRA_SYMBOLS="/repo/build/Module.symvers.base /repo/build/extra.symvers /work/b24/qcacld-3.0/Module.symvers" > /out/b7.log 2>&1
-echo "make exit=$?"; grep -E "error|warning:|LD \[M\]|undefined" /out/b7.log | head -30
-cp $W/wonder.ko /out/wonder.ko 2>/dev/null; strings $W/wonder.ko 2>/dev/null | grep -E "^vermagic="
+rc=$?; echo "make exit=$rc"; grep -E "error|warning:|LD \[M\]|undefined" /out/b7.log | head -30
+[ $rc = 0 ] && [ -f $W/wonder.ko ] || { echo "build failed (see /out/b7.log); /out/wonder.ko was not updated" >&2; exit 1; }
+cp $W/wonder.ko /out/wonder.ko; strings $W/wonder.ko | grep -E "^vermagic="

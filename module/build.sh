@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # Builds the KernelSU module zip: out/s23-ultra-tweaks-<version>.zip (macOS or Linux).
-#   module/build.sh
+#   module/build.sh [--no-check]
 # The zip holds only scripts and the module page. Each tweak's files (the AirDrop driver, the S24 apps,
 # Language Core) are downloaded by the phone from the GitHub release when that tweak is picked; their
 # names and SHA-256s are pinned in device/tweaks.sh (PAYLOADS). The version comes from module/module.prop.
+# tools/check.py runs first and a tree that fails it isn't built; --no-check skips that (for a test zip).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd); M=$ROOT/module
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 if command -v sha256sum >/dev/null; then sha() { sha256sum "$1" | cut -d' ' -f1; }; else sha() { shasum -a 256 "$1" | cut -d' ' -f1; }; fi
+CHECK=1
 case "${1:-}" in
   "") ;;
-  -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --no-check) CHECK=0 ;;
+  -h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) die "unknown argument: $1 (see --help)" ;;
 esac
 command -v zip >/dev/null || die "zip not found"
@@ -19,6 +22,10 @@ command -v zip >/dev/null || die "zip not found"
 VER=$(sed -n 's/^version=//p' "$M/module.prop" | head -n 1)
 [ -n "$VER" ] || die "no version= in module/module.prop"
 [ -f "$M/webroot/index.html" ] || die "module/webroot/index.html is missing (the module's settings page)"
+if [ $CHECK = 1 ]; then
+  command -v python3 >/dev/null || die "python3 not found (it runs tools/check.py before the build; --no-check skips that)"
+  python3 -I "$ROOT/tools/check.py" || die "tools/check.py failed (see above), so no zip was built"
+fi
 
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 
@@ -27,7 +34,7 @@ S=$W/stage; mkdir -p "$S"
 for f in module.prop customize.sh service.sh action.sh uninstall.sh skip_mount; do
   [ -f "$M/$f" ] || die "module/$f missing"; cp "$M/$f" "$S/"
 done
-cp -R "$M/webroot" "$S/webroot"
+cp -R "$M/webroot" "$S/webroot"   # the two folders copied whole: tools/release.sh refuses ignored files in them
 cp "$ROOT/device/tweaks.sh" "$S/"
 cp -R "$ROOT/device/files" "$S/files"
 

@@ -2,7 +2,7 @@
 """Make device/files/SecSettings-ead-<build>.patch for a firmware's SecSettings.apk (colortone).
 Finds SecEADPreferenceController.getAvailabilityStatus() in the APK's (stored) dex files, checks it ends
 in 'const/4 v0, 3; return v0', changes the 3 to 0 and fixes the dex SHA-1 and adler32 and the zip CRCs.
-Usage: eadpatch.py SecSettings.apk <build> [out.patch]     (prints the stock and patched MD5)"""
+Usage: eadpatch.py SecSettings.apk <build> [out.patch]     (prints the stock and patched MD5 and the SETTINGS_EAD row)"""
 import hashlib, struct, sys, zlib
 
 def uleb(d, p):
@@ -34,6 +34,7 @@ def find_insns(d):
         raise SystemExit('SecEADPreferenceController has no getAvailabilityStatus()')
     return None
 
+if len(sys.argv) not in (3, 4): sys.exit(__doc__)
 apk = bytearray(open(sys.argv[1], 'rb').read()); build = sys.argv[2]
 stock = hashlib.md5(apk).hexdigest(); orig = bytes(apk)
 eocd = apk.rindex(b'PK\x05\x06'); ncd, _, cd = struct.unpack_from('<HII', apk, eocd + 10)
@@ -65,5 +66,8 @@ out = ['# Adaptive Color Tone: SecSettings.apk (%s, md5 %s) -> md5 %s' % (build,
        '# (const/4 v0, 3 -> 0) makes it available. The other bytes are that dex\'s SHA-1 and adler32 and the zip CRCs.',
        '# Made by tools/eadpatch.py. Format: <zero-based file offset> <new byte in octal>']
 out += ['%d %o' % (i, b) for i, (a, b) in enumerate(zip(orig, apk)) if a != b]
-open(sys.argv[3] if len(sys.argv) > 3 else 'SecSettings-ead-%s.patch' % build, 'w').write('\n'.join(out) + '\n')
+# LF on any system: the phone reads the patch byte for byte
+with open(sys.argv[3] if len(sys.argv) > 3 else 'SecSettings-ead-%s.patch' % build, 'w', newline='\n') as f: f.write('\n'.join(out) + '\n')
 print('stock md5  ', stock); print('patched md5', new); print(len(out) - 4, 'bytes changed')
+print('SETTINGS_EAD row: %s %s %s' % (build, stock, new))
+print('(for highlights on this build: tools/nhpatch.py <apk> %s --ead <this patch> makes its two patches and the SETTINGS_NH row)' % build)

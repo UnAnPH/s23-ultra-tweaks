@@ -2,10 +2,12 @@
 
 Turns on Galaxy S24-and-newer features on a rooted Galaxy S23 Ultra running One UI 9 / Android 17, with no flashing.
 
-The tweaks come in six categories. The module page lets you pick a whole category or single tweaks.
+The tweaks come in six categories. The module page lists them by category with a switch each, in plain words, with a search box and a set of recommended picks for a first visit.
 Each one works on any S23 Ultra on One UI 9 unless it says otherwise.
 
 **What's new** (details in the [changelog](CHANGELOG.md)):
+- **v1.8.18**: fixes a module file staying mounted under `/data/adb` until a reboot with both Adaptive color tone and Notification highlights (#77, #79), and a framework and mobile network restart at every apply with `india` and `nronly` (both untested on a phone). Switching one tweak no longer redoes every slow check: AirDrop's Play services check, Wi-Fi switched on for the Wi-Fi 7 check, the modem read (untested on a phone); **Apply again** still does them all. The module page no longer offers "Apply 1 change" on every visit for a pick the last apply couldn't turn on (#80). `hideksu`: Android's framework runs its compiled code again (it ran the patched `services.jar` interpreted, which caused stutters), the S918B INS and S918U1 also hide the KernelSU manager from apps that open it by name (#83), and the manager can be uninstalled while it's on.
+- **v1.8.17**: a **new module page** in plain words, with icons, search, recommended picks for a first visit and a tray that shows what Apply will change. `hideksu` also hides the KernelSU manager from apps that try to open it by name (S918W; S918B INS and S918U1 from v1.8.18). New **Now Brief news** (`nowbriefnews`): Now Brief's News card, by installing Samsung's own Samsung News from the Galaxy Store, which Now Brief needs and the S23 lacks. New **Wi-Fi 7 status icon** (`wifi7icon`, pick it by number): a Wi-Fi 7 connection shows Samsung's own Wi-Fi 7 icon in the status bar instead of the Wi-Fi 6 one. AirDrop receives from Apple devices again on Play services 26.45, and keeps Wi-Fi up on 2.4 GHz (PR #62, by giteshraheja; #41, #42). An apply restarts Android only when something it reads has changed, downloads carry on where they stopped, the module page shows which picks really went on, and a notification says when the apply has ended.
 - **v1.8.16**: fixes Charging watts showing as "Not available" right after updating from v1.8.14 (#61).
 - **v1.8.15**: AirDrop works again with Play services 26.45 (it keeps Nearby flags in a newer store) and with KernelSU Next (PR #57, by giteshraheja). **Charging watts** now shows on the S918B's Always On Display with the Galaxy Store's AOD 8.9.67.3, and speaks Turkish or Czech when the phone does (#56, #58).
 - **v1.8.14**: **charging watts** now shows in the charging notification too, as *now / max* for the current charging step with where it drops (*27.1 / 27 W (drops at 80%)*), works with the Galaxy Store's Always On Display 8.9.67.3 (S918W), and supports the S918B (S918BXXUAGZIF, #51, #54).
@@ -39,14 +41,17 @@ Each one works on any S23 Ultra on One UI 9 unless it says otherwise.
 ### 🌐 Connectivity
 
 - 📲 **1 · AirDrop** with iPhones, iPads and Macs: Quick Share → *Share with Apple devices*. **Tested end to end** · `airdrop`
-  - Works on: One UI 9 build **GZIF** on SM-S918W, S918B, S918U1, S918U or S918N (tested on the S918W and S918B)
+  - Works on: One UI 9 build **GZIF** on SM-S918W, S918B, S918U1, S918U, S918N or S9180 (tested on the S918W and S918B; 20 MB download)
 - 📶 **2 · Wi-Fi 7 multi-link (MLO)** with Wi-Fi 7 routers. Includes AirDrop · `wifi7`
   - Works on: same as AirDrop
 - 📡 **3 · 6 GHz Mobile Hotspot** (Wi-Fi 6E, 160 MHz): Mobile Hotspot → Band → 6 GHz · `hotspot6g`
+- 📶 **42 · Wi-Fi 7 status icon**: on a Wi-Fi 7 (802.11be) connection the status bar shows Samsung's own Wi-Fi 7 icon instead of the Wi-Fi 6 one. The icon and drawables are already in SystemUI; this just lets `WifiRepositoryImpl` reach them. **Experimental**: it shares the patched SystemUI with Charging watts, not part of the Connectivity category pick · `wifi7icon`
+  - Works on: a phone whose stock `SystemUI.apk` is one Charging watts has a patch for (checked by MD5; so far S918WVLU8GZIF's and S918BXXUAGZIF's). Picked without Charging watts it still uses Charging watts' 17 MB download, and the watts stay off
 
 ### 📷 Camera
 
 - 🎞️ **4 · Log video**: Camera → Pro video gets the LOG button (10-bit HEVC). No LUT preview: on the S24 the camera HAL draws it, and the S23's can't · `logvideo`
+  - 30 MB download
 - 🎬 **5 · Director's view** (front and back camera at once, hidden by One UI 9) and Super steady's **horizontal lock**, which keeps the horizon level for small tilts (up to about 20°) in the viewfinder and the recording. Not the S26's 360° lock; see [its limits](#horizontal-lock) · `camextras`
 - 🌗 **6 · Camera HDR processing**: puts back the multi-frame and low-light HDR steps One UI 9 removed from the S23 ([details](docs/findings.md)). **Untested** · `camerahdr`
   - 21 MB download
@@ -75,49 +80,51 @@ Each one works on any S23 Ultra on One UI 9 unless it says otherwise.
   - Works on: any S23 Ultra whose `camera-feature.xml` can be edited
 - ⏱️ **19 · Frame-rate unlocks**: 24 fps in standard Video (FHD, UHD and 8K, rear and front); Pro video 4K 25/48/50/100/120 (120 on the Wide and Ultrawide), FHD 25/48/50/100, 8K 25 and 21:9 Cinema 25/48/50/100/120, with the **10× super tele at 25/48/50 fps** unhidden on a phone whose `SamsungCamera.apk` the patch knows; and Slow motion **4K120 / FHD120**, with the FHD240 menu entry rebuilt (`supported-mode="slow_motion"`). The 0.6×, 1× and 3× work everywhere, and 8K stays 10×-free (HAL limitation). It edits `camera-feature.xml` and binds a patched copy of `SamsungCamera.apk` (`device/files/SamsungCamera-24fps-<firmware>.patch`, made by `tools/cam24patch.py`) · `profps`
   - Works on: any S23 Ultra whose `camera-feature.xml` can be edited; the Pro rates and Slow motion are XML-only. 24 fps and the 10× need a stock Samsung Camera 17.0.00.43 the patch knows, checked by MD5 whatever the firmware name (so far S918BXXUAGZIF and S918WVLU8GZIF; no download needed); with a Galaxy Store Camera update or an unknown APK those two are skipped and the rest still applies. The 10× needs the S918BXXUAGZIF patch (it stays hidden on the S918WVLU8GZIF one); `tools/cam24patch.py` adds another APK
-- 🎥 **39 · 4K60 on all lenses in Video**: keeps the 0.6×, 1×, 3× and 10× lens buttons available at UHD 60 fps in standard Video. Stock `camera-feature.xml` marks that resolution `seamless-zoom-support="false"`, so the camera drops to a remosaic crop and the lens buttons disappear; the tweak flips that one attribute in the phone's own file, the same change the camcorder-feature hook makes in the S23 Ultimate LSPosed module. No download; it is a bound copy of the stock file and is gone after a reboot. **Experimental**: reported to lose stabilization at 3× and 10× and to freeze the preview while zooming, since 4K60 has no seamless-zoom map; not part of Camera Tweaks · `uhd60lenses`
+- 🎥 **20 · 4K60 on all lenses in Video**: keeps the 0.6×, 1×, 3× and 10× lens buttons available at UHD 60 fps in standard Video. Stock `camera-feature.xml` marks that resolution `seamless-zoom-support="false"`, so the camera drops to a remosaic crop and the lens buttons disappear; the tweak flips that one attribute in the phone's own file, the same change the camcorder-feature hook makes in the S23 Ultimate LSPosed module. No download; it is a bound copy of the stock file and is gone after a reboot. **Experimental**: reported to lose stabilization at 3× and 10× and to freeze the preview while zooming, since 4K60 has no seamless-zoom map; not part of Camera Tweaks · `uhd60lenses`
   - Works on: any S23 Ultra whose `camera-feature.xml` can be edited (the related feature tags are already true on the supported firmware).
 
-All ten camera tweaks added in this fork — frame-rate unlocks (24 fps, the extra Pro video rates and Slow motion 4K120), flash on the 0.6× ultrawide, white-balance tint, the Video zoom rocker, video softening, AF speed/sensitivity, auto exposure limit, touch focus in Slow motion, USB-C storage and anamorphic desqueeze — are grouped as one **Camera Tweaks** switch in the module page. They stay independent in `tweaks.sh`; all ten were tested individually and validated on an S23 Ultra. The experimental `uhd60lenses` (4K60 on all lenses) is left out of the switch.
+All ten camera tweaks added in this fork — frame-rate unlocks (24 fps, the extra Pro video rates and Slow motion 4K120), flash on the 0.6× ultrawide, white-balance tint, the Video zoom rocker, video softening, AF speed/sensitivity, auto exposure limit, touch focus in Slow motion, USB-C storage and anamorphic desqueeze — are grouped as one **Pro camera extras** switch in the module page (called Camera Tweaks before v1.8.17). They stay independent in `tweaks.sh`; all ten were tested individually and validated on an S23 Ultra. The experimental `uhd60lenses` (4K60 on all lenses) is left out of the switch.
 
 ### 🎨 Display and graphics
 
-- 🖌️ **20 · Always On Display: lock screen wallpaper, and AOD brightness that follows the room light** · `display`
-- 🌤️ **21 · Adaptive color tone**: Settings → Display, the screen's colour follows the room light · `colortone`
+- 🖌️ **21 · Always On Display: lock screen wallpaper, and AOD brightness that follows the room light** · `display`
+- 🌤️ **22 · Adaptive color tone**: Settings → Display, the screen's colour follows the room light · `colortone`
   - Works on: firmware S918WVLU8GZIF or S918BXXUAGZIF (1 MB download)
-- ⚡ **22 · Vulkan rendering**: apps draw with Vulkan instead of OpenGL, as on the S24. It can make some lock screen animations stutter more, such as Samsung's stretchable clocks between AOD and the lock screen (issue #27); unpick it if you see that · `vulkan`
-- 🌧️ **23 · Lock screen weather effect**: rain, snow, fog or sun animated over your own lock screen wallpaper, following Samsung Weather. Brings back the **Weather** button in the lock screen editor (Wallpaper and style → Lock screen → Weather → Done). It animates only when the weather calls for it: cloudy weather and clear nights show nothing. The editor asks Samsung AI Core before it offers Weather, and the S23 has none, so the module installs a 12 KB stub app (`com.samsung.android.aicore`, source in `src/aicorestub`) that answers just those checks; a real AI Core is left alone. It also turns Samsung's live wallpaper app back on if a debloat disabled it · `weather`
+- ⚡ **23 · Vulkan rendering**: apps draw with Vulkan instead of OpenGL, as on the S24. It can make some lock screen animations stutter more, such as Samsung's stretchable clocks between AOD and the lock screen (issue #27); unpick it if you see that · `vulkan`
+- 🌧️ **24 · Lock screen weather effect**: rain, snow, fog or sun animated over your own lock screen wallpaper, following Samsung Weather. Brings back the **Weather** button in the lock screen editor (Wallpaper and style → Lock screen → Weather → Done). It animates only when the weather calls for it: cloudy weather and clear nights show nothing. The editor asks Samsung AI Core before it offers Weather, and the S23 has none, so the module installs a 12 KB stub app (`com.samsung.android.aicore`, source in `src/aicorestub`) that answers just those checks; a real AI Core is left alone. It also turns Samsung's live wallpaper app back on if a debloat disabled it · `weather`
 - 🔌 **41 · Charging watts**: the charging line on the lock screen, the Always On Display and the charging notification also shows the power going into the battery next to the most the current charging step allows, e.g. *63% • 27.1 / 27 W (drops at 80%)*, *63% • 10.8 / 27 W (phone warm)* or *92% • 7.2 / 20 W (tapering at 92%)*. **Why it's rarely 45 W:** with a 45 W charger the phone direct-charges in steps set by its battery table: about 37 W into the battery only below 23%, then about 31 W to 45%, 27 W to 59%, and 19–20 W after that (S918W; the battery's voltage moves these a little). The max is that step's current × the battery voltage. At the max it says where the step drops; below it, what holds it back, from the charger driver's own current limits: *phone warm* (skin temperature), *phone in use*, *battery temperature*, *battery protection*, *tapering* (the battery is near the voltage the charger holds it at), and *25 W charger* / *15 W charger* when the charger isn't the 45 W class (a multi-port charger can drop a port while another device charges). **Experimental**, and not picked by *all* or by category · `chargewatts`
   - Works on: a phone whose stock `SystemUI.apk` is one a patch was made from, checked by MD5 whatever the firmware name: so far S918WVLU8GZIF's (MD5 `adcea3e330bb75ab20c8a3602d5a3a65`) and S918BXXUAGZIF's (MD5 `fbd2cd7e81ccce52bf1f4720f973ddb7`). The AOD part needs one of these Always On Display builds, whichever is active: the built-in 8.9.65.90 (`/system/priv-app/AODService_v80/AODService_v80.apk`) as it ships with one of those firmwares (MD5 `8765be536661cd4f6f8c2e29a6006766` on the S918W, `cb572b0e9e3fcdfd7416af8a116ff4cb` on the S918B), or the Galaxy Store update 8.9.67.3 (MD5 `ea75116a19018c6cb95a0701f506522c`). With another version, the lock screen and notification still get the watts; when the Store updates AOD again, it needs a new build. 17 MB download (it carries the built-in and the Store AOD builds). `tools/chargewatts/build.sh` builds it for another SystemUI or AOD.
 
 ### ✨ Galaxy AI and Samsung apps
 
-- 🧠 **24 · Now Brief, Creative Studio and Call Assist** from the S24 · `galaxyai`
-  - Works on: firmware S918WVLU8GZIF (219 MB download)
-- 🔔 **38 · Notification highlights**: Galaxy AI moves the notifications Android thinks important to the top of the panel and summarizes long or repeated chat notifications. The S23 firmware already has the whole feature (the panel code, the Settings pages and the on-phone summarizer in `com.samsung.android.intellivoiceservice`); what it lacks is the AI version flag that switches it on, so the tweak sets that and turns both features on. Summaries run on the phone (no network) when the screen is off and the phone is idle, and need a Samsung account. The model weights are not on this phone (Samsung ships them as `com.samsung.android.offline.language.model` for `sm8650` and newer, not for the S23's `sm8550`), so the switches are on and the pipeline runs but summaries stay empty until Samsung supports this chipset. The tweak also reveals the page the build hides (Notifications → Advanced settings → Notification highlights) by patching the Settings APK in RAM, so the switches are visible; undo un-picks the tweak · `highlights`
-- 🔇 **25 · Audio Eraser**: Gallery → video → Edit → remove wind, noise, music or voices · `audioeraser`
-  - Works on: firmware S918WVLU8GZIF (34 MB download)
-- 🔎 **26 · Settings search** bar from the S24. Natural-language answers stay off (they need Samsung's Semantic Search Core 4.x) · `settingssearch`
-  - Works on: firmware S918WVLU8GZIF (10 MB download)
-- 📞 **27 · Call screening** in the Phone app: screening, greeting, voice messages and the AI summary work. **Stays after a reboot** · `callscreen`
-  - Works on: firmware S918WVLU8GZIF (3.1 GB download, about 7 GB free while it installs)
-- 🗣️ **28 · Bixby barge-in**: talk over Bixby while it answers. **Untested** · `bargein`
-- 🎙️ **37 · Gboard Rambler**: the Pixel 10 and 11's Gemini voice typing in Gboard, which turns natural speech into clean text, drops filler words and takes spoken edits. Gboard 18 has all of it; Google's server just keeps it off on other phones. The module sets Gboard's own local flag overrides (`shared_prefs/flag_override.xml`, which Gboard reads before the server's values), using the same flags as [PixelBoard](https://github.com/Akshayykadam/PixelBoard). Then pick it in Gboard settings → Voice typing → Dictation type → Rambler. It needs an internet connection, and Google may limit daily use. Undo: un-pick it; the file goes back as it was · `rambler`
+- 🧠 **25 · Now Brief, Creative Studio and Call Assist** from the S24 · `galaxyai`
+  - Tested on firmware S918WVLU8GZIF (219 MB download)
+- 🔔 **26 · Notification highlights**: Galaxy AI moves the notifications Android thinks important to the top of the panel and summarizes long or repeated chat notifications. The S23 firmware already has the whole feature (the panel code, the Settings pages and the on-phone summarizer in `com.samsung.android.intellivoiceservice`); what it lacks is the AI version flag that switches it on, so the tweak sets that and turns both features on. Summaries run on the phone (no network) when the screen is off and the phone is idle, and need a Samsung account. The model weights are not on this phone (Samsung ships them as `com.samsung.android.offline.language.model` for `sm8650` and newer, not for the S23's `sm8550`), so the switches are on and the pipeline runs but summaries stay empty until Samsung supports this chipset. The tweak also reveals the page the build hides (Notifications → Advanced settings → Notification highlights) by binding a patched copy of the Settings APK, kept on storage, so the switches are visible (so far only for S918BXXUAGZIF's Settings; on other builds the switches are set and the page stays hidden); undo un-picks the tweak · `highlights`
+  - If you want actual notification summaries, see the [NotiHighlights AI alternative in AGENTS.md](AGENTS.md) (MIT LSPosed module that sends notification text to an LLM of your choice, including a local one, in any language).
+- 🔇 **27 · Audio Eraser**: Gallery → video → Edit → remove wind, noise, music or voices · `audioeraser`
+  - Tested on firmware S918WVLU8GZIF (34 MB download)
+- 🔎 **28 · Settings search** bar from the S24. Natural-language answers stay off: even after installing Samsung Semantic Core, its embeddings come from an NPU model built for another chip, so the S23 cannot index them · `settingssearch`
+  - Tested on firmware S918WVLU8GZIF (10 MB download)
+- 📞 **29 · Call screening** in the Phone app: screening, greeting, voice messages and the AI summary work. **Stays after a reboot** · `callscreen`
+  - Tested on firmware S918WVLU8GZIF (3.1 GB download, about 7 GB free while it installs)
+- 🗣️ **30 · Bixby barge-in**: talk over Bixby while it answers. **Untested** · `bargein`
+- 🎙️ **40 · Gboard Rambler**: the Pixel 10 and 11's Gemini voice typing in Gboard, which turns natural speech into clean text, drops filler words and takes spoken edits. Gboard 18 has all of it; Google's server just keeps it off on other phones. The module sets Gboard's own local flag overrides (`shared_prefs/flag_override.xml`, which Gboard reads before the server's values), using the same flags as [PixelBoard](https://github.com/Akshayykadam/PixelBoard). Then pick it in Gboard settings → Voice typing → Dictation type → Rambler. It needs an internet connection, and Google may limit daily use. Undo: un-pick it; the file goes back as it was · `rambler`
+- 📰 **43 · Now Brief news**: the News card (top stories for your SIM's country) in Now Brief. Installs Samsung News from the Galaxy Store; [why](#now-brief-news). **Stays after a reboot** (unpicking uninstalls it) · `nowbriefnews`
 
 ### 🔋 Battery and settings
 
-- 🩺 **29 · Battery health**: Settings → Battery → Battery information shows health and cycle count · `battery`
-- ⏰ **30 · Louder VoIP calls**, and the **Auto power on/off** schedule on Chinese models only: Samsung's Settings shows the schedule (General management → Reset) only when the phone's CSC country is CN *and* the flag is set (`Rune.isChinaModel()`), so on other S23s the flag alone can't bring it (issue #33) · `features`
-- 🫥 **31 · HideKSU**: hides the KernelSU root manager (`me.weishu.kernelsu`) from apps, so root-aware apps like CRED stop detecting root and crashing. Nothing is injected into the apps, so their in-process tamper scans stay clean. The manager stays installed — its launcher icon, DFRoot's boot-time root and the system still see it; only third-party apps don't. Needs the KernelSU manager installed. It replaces `services.jar` with a patched copy of the phone's own, so it only runs on a phone whose stock `services.jar` is one a patch was made from (checked by MD5, whatever the firmware name): so far the SM-S918W's (S918WVLU8GZIF), an SM-S918B INS one and an SM-S918U1 one. Applies on a framework restart. It also **hides the module's own mounts** from every user-installed app automatically (keeping them for the preinstalled Samsung apps that consume them; see [Hiding the module's mounts](#hiding-the-modules-mounts)), so mount-scanning detectors and banking apps don't see the tweaks' bind/overlay mounts · `hideksu`
-- ⌚ **40 · Watch battery fix**: when a Galaxy Watch is out of reach or not answering (after a restart, before it's unlocked), Play services retries it every few seconds, all night, and drains the phone. Samsung's watch plugin asks it to stop retrying; Play services ignores that unless its flag `enable_off_retry_strategy` is on. This sets it. Needs AirDrop's download (its sqlite3). **Untested** on a real disconnect · `wearretry`
+- 🩺 **31 · Battery health**: Settings → Battery → Battery information shows health and cycle count · `battery`
+- ⏰ **32 · Louder VoIP calls**, and the **Auto power on/off** schedule on Chinese models only: Samsung's Settings shows the schedule (General management → Reset) only when the phone's CSC country is CN *and* the flag is set (`Rune.isChinaModel()`), so on other S23s the flag alone can't bring it (issue #33) · `features`
+- 🫥 **33 · HideKSU**: hides the KernelSU root manager (`me.weishu.kernelsu`) from apps, so root-aware apps like CRED stop detecting root and crashing. Nothing is injected into the apps, so their in-process tamper scans stay clean. The manager stays installed — its launcher icon, DFRoot's boot-time root and the system still see it; only third-party apps don't. Needs the KernelSU manager installed. It replaces `services.jar` with a patched copy of the phone's own, so it only runs on a phone whose stock `services.jar` is one a patch was made from (checked by MD5, whatever the firmware name): so far the SM-S918W's (S918WVLU8GZIF), an SM-S918B INS one and an SM-S918U1 one. Applies on a framework restart. It also **hides the module's own mounts** from every user-installed app automatically (keeping them for the preinstalled Samsung apps that consume them; see [Hiding the module's mounts](#hiding-the-modules-mounts)), so mount-scanning detectors and banking apps don't see the tweaks' bind/overlay mounts · `hideksu`
+- ⌚ **34 · Watch battery fix**: when a Galaxy Watch is out of reach or not answering (after a restart, before it's unlocked), Play services retries it every few seconds, all night, and drains the phone. Samsung's watch plugin asks it to stop retrying; Play services ignores that unless its flag `enable_off_retry_strategy` is on. This sets it. Needs AirDrop's download (its sqlite3). **Untested** on a real disconnect · `wearretry`
 
 ### 📱 Carrier
 
-- ⏺️ **32 · Call recording** in the Samsung Phone app, on any sales code: the module decodes the phone's own carrier config and allows recording in it · `callrec`
-- 🇮🇳 **33 · India carrier config** for Airtel / Jio SIMs: the **Use 5G standalone networks** switch (Settings → Connections → Mobile networks), call recording, Smart IVR, message cards and more. It also makes the phone report itself as the Indian S23 Ultra (SM-S918B / INS / country IN) so **Samsung Wallet India** (UPI, DigiLocker, transit) and the **6 GHz hotspot** work; this is a runtime change that reverts on reboot and never writes the sales code to disk (no factory-reset risk). If Samsung Wallet still shows "not supported" after applying (it can cache the earlier state), clear its storage — Settings → Apps → Samsung Wallet → Storage → **Clear data** — and reopen it. It also **stops Samsung's "Switch to \<carrier\>?" prompt** (the CID Manager dialog that keeps asking to restart and re-flash the carrier customization when the SIM's carrier doesn't match the reported sales code), which is reverted when you unpick `india` or remove the module. Works on any sales code on One UI 9. With an Indian SIM, picking the Carrier category takes this instead of call recording · `india`
-- 📶 **34 · Dual SIM 5G**: 5G standalone on **both SIMs at the same time**, instead of only the SIM set for mobile data. The S23's modem can do it; Samsung's modem config allows it only on Chinese and Costa Rican networks. The module adds your SIMs' country to that list. Unlike the other tweaks this one **stays after a reboot** (it's a file in the modem's own storage); the original is backed up first and goes back when you un-pick it or remove the module · `dual5g` ([details](#dual-sim-5g))
-- 📡 **35 · LTE only and 5G only** in Network mode (Settings → Connections → Mobile networks) for both SIMs. Samsung's Mobile networks screen has both options but shows them only when the carrier's features ask for them; the module adds those two flags (`CustNetworkSelMenu4=LTEONLY`, `ConfigNetworkList=_Add5gOnly`) to the phone's carrier feature file and re-encodes it. **5G only** is 5G standalone: no LTE fallback, so no signal where your carrier has no SA 5G, and calls need VoNR. Undone by un-picking it or a reboot · `nronly`
-- 🧭 **36 · No national roaming (India)**: an Indian SIM on another circle's network of its own operator (an Airtel UP SIM in Karnataka, which the modem sees as 405 on 404) shows **R** and is treated as roaming, though national roaming has been free since 2017. The module marks India's network codes (404/405/406) as home for Indian SIMs, through the Phone app's carrier config override file (the one `cmd phone cc` writes on debug builds). Roaming abroad still shows. The file stays across reboots until you un-pick it or remove the module · `natroam`
+- ⏺️ **35 · Call recording** in the Samsung Phone app, on any sales code: the module decodes the phone's own carrier config and allows recording in it · `callrec`
+- 🇮🇳 **36 · India carrier config** for Airtel / Jio SIMs: the **Use 5G standalone networks** switch (Settings → Connections → Mobile networks), call recording, Smart IVR, message cards and more. It also makes the phone report itself as the Indian S23 Ultra (SM-S918B / INS / country IN) so **Samsung Wallet India** (UPI, DigiLocker, transit) and the **6 GHz hotspot** work; this is a runtime change that reverts on reboot and never writes the sales code to disk (no factory-reset risk). If Samsung Wallet still shows "not supported" after applying (it can cache the earlier state), clear its storage — Settings → Apps → Samsung Wallet → Storage → **Clear data** — and reopen it. It also **stops Samsung's "Switch to \<carrier\>?" prompt** (the CID Manager dialog that keeps asking to restart and re-flash the carrier customization when the SIM's carrier doesn't match the reported sales code), which is reverted when you unpick `india` or remove the module. Works on any sales code on One UI 9. With an Indian SIM, picking the Carrier category takes this instead of call recording · `india`
+- 📶 **37 · Dual SIM 5G**: 5G standalone on **both SIMs at the same time**, instead of only the SIM set for mobile data. The S23's modem can do it; Samsung's modem config allows it only on Chinese and Costa Rican networks. The module adds your SIMs' country to that list. Unlike the other tweaks this one **stays after a reboot** (it's a file in the modem's own storage); the original is backed up first and goes back when you un-pick it or remove the module · `dual5g` ([details](#dual-sim-5g))
+- 📡 **38 · LTE only and 5G only** in Network mode (Settings → Connections → Mobile networks) for both SIMs. Samsung's Mobile networks screen has both options but shows them only when the carrier's features ask for them; the module adds those two flags (`CustNetworkSelMenu4=LTEONLY`, `ConfigNetworkList=_Add5gOnly`) to the phone's carrier feature file and re-encodes it. **5G only** is 5G standalone: no LTE fallback, so no signal where your carrier has no SA 5G, and calls need VoNR. Undone by un-picking it or a reboot · `nronly`
+- 🧭 **39 · No national roaming (India)**: an Indian SIM on another circle's network of its own operator (an Airtel UP SIM in Karnataka, which the modem sees as 405 on 404) shows **R** and is treated as roaming, though national roaming has been free since 2017. The module marks India's network codes (404/405/406) as home for Indian SIMs, through the Phone app's carrier config override file (the one `cmd phone cc` writes on debug builds). Roaming abroad still shows. The file stays across reboots until you un-pick it or remove the module · `natroam`
 
 Not included, because they don't work on the S23: the AI-generated weather wallpaper, which redraws the
 photo for each kind of weather (its model is built only for newer NPUs; the weather effect above is a
@@ -151,29 +158,29 @@ You need:
 1. On the phone, download the `s23-ultra-tweaks-v….zip` file from the [latest release](https://github.com/dtechterminal/s23-ultra-tweaks/releases/latest).
 2. Open **KernelSU** → **Modules** → **Install** and pick the zip. It checks that this is an S23 Ultra and whether the AirDrop files match your firmware.
 3. **Reboot.** DFRoot roots the phone by itself during boot and KernelSU activates the module.
-4. Open **KernelSU** → **Modules** → **S23 Ultra Tweaks** → the page icon. Tick the tweaks you want, switch on **Apply at every boot** if you like, and tap **Apply**.
+4. Open **KernelSU** → **Modules** → **S23 Ultra Tweaks** → the page icon. Switch on the features you want and tap **Apply**. To have them come back after every reboot, open **More options** and switch on **Turn features back on after a restart**.
 
-The page greys out tweaks your phone can't take and says why. During the apply, Wi-Fi drops for ~30 s (AirDrop and Wi-Fi 7), and the screen goes black for ~30 s while Android restarts. The page closes during that; reopen it to see the result. The module's action button (▶) re-applies your saved picks.
+The page greys out tweaks your phone can't take and says why. During the apply, Wi-Fi drops for ~30 s (AirDrop and Wi-Fi 7; if you had Wi-Fi off, it's off again afterwards), and the screen goes black for ~30 s while Android restarts. Android restarts only when something it reads at start has changed, so applying the same picks again in the same boot usually skips it. The page closes during that; a notification says how the apply ended, and the page shows the result when you reopen it: what's on, and why anything isn't. The module's action button (▶) re-applies your saved picks.
 
 To remove it: KernelSU → Modules → S23 Ultra Tweaks → Remove, then reboot.
 
 ### After a reboot
 
-With **Apply at every boot** on, there's nothing to do:
+With **Turn features back on after a restart** on, there's nothing to do:
 
 1. DFRoot roots the phone by itself during boot (its boot receiver runs the same exploit as **LAUNCH ROOT**).
 2. KernelSU then starts the module, which re-applies your saved picks.
 3. About a minute after boot, the tweaks re-apply: Wi-Fi drops for ~30 s and the screen goes black for ~30 s once. A notification says when they're on.
 
-A fail-safe prevents boot loops. If a boot's apply never finished (the phone rebooted in the middle), or the Wi-Fi firmware crashed, the next boot skips the tweaks once and a notification says why. Reboot again or tap **Apply** on the module page to bring them back.
+A fail-safe prevents boot loops. If a boot's apply never finished (the phone rebooted in the middle), or the Wi-Fi firmware crashed, the next boot skips the tweaks once and a notification says why. Reboot again or tap **Apply** on the module page to bring them back. Charging watts and the Wi-Fi 7 icon have a check of their own: if SystemUI doesn't stay up with the patched copy, the apply takes it off again and says so, and the apply at boot leaves it off until you apply from the module page.
 
 If DFRoot didn't root the phone at boot (no notification after a few minutes), open DFRoot and tap **LAUNCH ROOT**. The tweaks then apply by themselves.
 
-**Don't want root at every boot?** In DFRoot's settings, turn off **Start at Boot**. The phone then boots stock, with no KernelSU loaded, until you tap **LAUNCH ROOT**. With **Apply at every boot** on, the tweaks apply by themselves a minute after you tap it. So you get root, and the tweaks, only when you ask for them.
+**Don't want root at every boot?** In DFRoot's settings, turn off **Start at Boot**. The phone then boots stock, with no KernelSU loaded, until you tap **LAUNCH ROOT**. With **Turn features back on after a restart** on, the tweaks apply by themselves a minute after you tap it. So you get root, and the tweaks, only when you ask for them.
 
-Without **Apply at every boot**, tap the module's action button (▶) after each reboot to re-apply your saved picks.
+Without **Turn features back on after a restart**, tap the module's action button (▶) after each reboot to re-apply your saved picks.
 
-To turn it off later, switch off **Apply at every boot** on the module page, or:
+To turn it off later, switch off **Turn features back on after a restart** (module page → More options), or:
 
 ```sh
 adb shell su -c "sh /data/adb/modules/s23_ultra_tweaks/tweaks.sh autostart off"
@@ -188,7 +195,7 @@ The S23's Wi-Fi briefly disconnects while Quick Share is looking for Apple devic
 
 **Connect the S23 to 2.4 GHz Wi-Fi if Apple devices take a minute to appear, or sometimes never do.** On 5 GHz, Mosey drops Wi-Fi when its AirDrop link starts (`Disconnect Wi-Fi because STA and mosey are running on the same band`), Wi-Fi reconnects, and Mosey restarts the link, again and again; the phone keeps disappearing from the iPhone between restarts. Seen with the router on 5745 MHz (channel 149, the channel AWDL uses): `mosey0` was rebuilt 4 times in a minute. On 2.4 GHz (2442 MHz) there were no Wi-Fi drops, and the phone showed up and received at once.
 
-If no Apple device shows up after the first apply, Play services may not have picked up its two flags yet. On an S918B it started offering Apple devices only after being restarted some minutes later: `adb shell su -c 'am force-stop com.google.android.gms'`, then open Quick Share again.
+If no Apple device shows up after the first apply, Play services may not have picked up its flags yet. On an S918B it started offering Apple devices only after being restarted some minutes later: `adb shell su -c 'am force-stop com.google.android.gms'`, then open Quick Share again.
 
 <a id="how-airdrop-works-on-an-s23"></a>
 
@@ -210,16 +217,17 @@ A watchdog script also runs. If the Wi-Fi firmware ever crashes, it saves the ke
 
 ## 🐞 Reporting a problem
 
-Module page → Status → **Make a bug report**. It saves one text file in Download and offers to copy it.
-Attach the file (or paste the text) in a [new issue](https://github.com/dtechterminal/s23-ultra-tweaks/issues),
-with what you expected and what happened. Without the module page:
+Module page → **Make a bug report** (under "Something not working?"). It saves one text file in Download and offers to copy its first part
+(everything before the recorded log, small enough for an issue). Attach the file in a
+[new issue](https://github.com/dtechterminal/s23-ultra-tweaks/issues) (or paste the copied part and attach the file
+for the rest), with what you expected and what happened. Without the module page:
 
 ```sh
 # prints the report file's path
 adb shell su -c "sh /data/adb/modules/s23_ultra_tweaks/tweaks.sh report"
 ```
 
-**Something doesn't work?** Right after it fails (within an hour or so), open the module page → Status → **Make a bug report** and attach the file to your issue. The module keeps a log of the last hour or more: AirDrop, Quick Share and Nearby lines, Wi-Fi and Samsung Wallet warnings, crashes, and the kernel's Wi-Fi lines. So the report already shows what happened, including how far the last AirDrop share got. Personal data is masked.
+**Something doesn't work?** Right after it fails (within an hour or so), open the module page → **Make a bug report** and attach the file to your issue. The module keeps a log of the last hour or more: AirDrop, Quick Share and Nearby lines, Wi-Fi and Samsung Wallet warnings, crashes, and the kernel's Wi-Fi lines. So the report already shows what happened, including how far the last AirDrop share got. Personal data is masked. The recorder runs from boot when you have saved picks; to turn it off, `adb shell su -c touch /data/adb/s23tweaks/no-recorder` (delete the file to turn it back on). The report then has no recorded log.
 
 **AirDrop doesn't find the Apple device or doesn't send?** The bug report is enough. Status → **Record an AirDrop test** adds a before/after snapshot of one attempt if asked for: it records 90 seconds of logs while you try one share, says which stage the share reached, and saves the log in Download. Without the module page: `adb shell su -c "sh /data/adb/modules/s23_ultra_tweaks/tweaks.sh airdrop-test 90"`, then share within the 90 seconds.
 
@@ -239,7 +247,11 @@ adb shell su -c "sh /data/adb/modules/s23_ultra_tweaks/tweaks.sh status"
 adb shell su -c "cat /data/adb/s23tweaks/tweaks.log"
 # automatic applies at boot
 adb shell su -c "cat /data/adb/s23tweaks/boot.log"
+# AirDrop's helpers (the Mosey daemon's restarts, the stuck-network watcher)
+adb shell su -c "cat /data/adb/s23tweaks/airdrop.log"
 ```
+
+When a helper daemon your picks need isn't running (`hideksu`'s mount hider, AirDrop's Mosey daemon, watcher or crash guard, the log recorder), the module page and the status say so; apply again to start it.
 
 <a id="wi-fi-7-multi-link-mlo"></a>
 
@@ -309,7 +321,8 @@ What it does and doesn't do, measured on the phone (gyroscope against the record
 These need files from Samsung firmware (from the S24's for the last three, and from the S23's own One UI 6
 firmware for `camerahdr` and `hdr2023`). Each one is a separate file in the GitHub release `payloads-S918WVLU8GZIF`,
 downloaded by the phone only when you pick that tweak. Its SHA-256 is pinned in `device/tweaks.sh`, and
-it's kept in `/data/adb/s23tweaks/payload/` so it isn't downloaded again.
+it's kept in `/data/adb/s23tweaks/payload/` so it isn't downloaded again. A download that breaks off is carried on
+from where it stopped, in the same apply or the next.
 
 - **camerahdr** (untested): One UI 9 dropped the S23's ArcSoft multi-frame HDR and low-light HDR steps.
   The camera app still has them and, without them, runs a pass-through step that leaves the photo
@@ -327,8 +340,11 @@ it's kept in `/data/adb/s23tweaks/payload/` so it isn't downloaded again.
   Galaxy Store update of Personal Data Intelligence; after a reboot without it, Galaxy Store offers the
   update again.
 - **settingssearch**: binds the S24's Settings search app (same Samsung signature) over the S23's. The
-  new search bar shows; the natural-language answers stay off, because they need Samsung's Semantic
-  Search Core 4.x and both phones ship only a 1.0 placeholder.
+  new search bar shows; natural-language answers stay off. They need the separate Samsung Semantic Core
+  app (`com.samsung.android.ssco`), which the S23 doesn't ship. Installing it does unlock the feature
+  gate, but its embeddings come from an NPU model compiled for a different chip (SM8650 or Exynos), so
+  indexing never finishes on the S23 and there is no CPU fallback. Only an SM8550 build of Semantic Core
+  would help; none is published. See AGENTS.md → Known dead ends.
 
 <a id="call-screening"></a>
 
@@ -348,9 +364,34 @@ signed by Samsung) as an ordinary app.
   4.0.01.24 from APKMirror and install it like any APK.
 - **A 3.1 GB download.** GitHub caps a release file at 2 GB, so the phone downloads Language Core in
   two parts, checks each against its SHA-256, joins them, checks the APK's MD5, installs it and
-  deletes the download. It needs about 7 GB free while it does this; use Wi-Fi.
+  deletes the download. It needs about 7 GB free while it does this; use Wi-Fi. A download that breaks off
+  carries on from where it stopped at the next apply.
 - **It stays after a reboot**, unlike the other tweaks. Remove it with
   `adb shell pm uninstall com.samsung.android.offline.languagemodel`.
+
+<a id="now-brief-news"></a>
+
+## 📰 Now Brief news and Audio Brief
+
+Now Brief fetches its News card only when all of these hold:
+
+- **Samsung News** (`com.samsung.android.app.spage`) is installed and not turned off. The S23 firmware
+  doesn't ship it, so News never appears.
+- The phone is online.
+- The SIM's country is on Samsung's list. The list comes from `news.ureca-lab.com/ai-brief/supported-country`
+  and has 110 countries, India, Canada, the US, the UK and most of Europe among them.
+
+`nowbriefnews` installs Samsung News from the Galaxy Store, the same file the Store would install, with
+the Store as its installer so the Store keeps it updated. It keeps the app only if it has the same
+Samsung signature as Now Brief. Nothing in Now Brief is changed or patched. Tested on an S918W (Indian
+SIM): Now Brief logged `[News] isNewsSupported: true` and showed five top stories.
+
+- **Audio Brief needs no tweak.** It's a Now Brief setting: *Now Brief settings > Show Audio Brief
+  button*, off by default. Now Brief shows that setting only when Galaxy AI supports the phone's
+  language with a voice; on other languages it can't read the brief aloud anyway.
+- **If Now Brief itself is off** (Settings > Apps > Now Brief), the module says so and leaves it off.
+- **It stays after a reboot.** Unpicking `nowbriefnews` uninstalls Samsung News if the module installed it.
+- **Installing it yourself** works too: Galaxy Store > Samsung News.
 
 <a id="hiding-the-modules-mounts"></a>
 
@@ -442,15 +483,23 @@ and both were on SA (and VoNR) at once.
 
 ## ↩️ Undo
 
+**Without removing the module:** un-pick the tweak and apply; with nothing left picked, the button says **Apply
+with nothing picked**. That undoes the tweaks that stay after a reboot (such as `dual5g`, `nowbriefnews`, `natroam`
+and `rambler`), except Call screening's Language Core, the Director's view setting and AirDrop's Play services flags,
+which go only when the module is removed (the flags also with `tweaks.sh unflag`). What's mounted stays until the
+next reboot.
+
 **Remove the module** (KernelSU → Modules → S23 Ultra Tweaks → Uninstall) and reboot. During that
 boot the module cleans up after itself once the phone is unlocked:
 
-- removes AirDrop's Play services flag overrides;
+- removes AirDrop's Play services flag overrides, and puts back the Play services config copies the apply moved aside;
 - uninstalls Samsung Language Core and its Call screening settings, if `callscreen` installed it;
 - uninstalls the AI Core stub, if `weather` installed it (unpicking `weather` also removes it);
 - puts the Camera app's Director's view setting back the way it was (`camextras`);
 - puts the modem's original 5G+5G list back, if `dual5g` changed it (unpicking `dual5g` also does);
 - drops Android's cached manifests of the apps the tweaks swap, so the stock apps are re-read;
+- removes the files Charging watts and the Wi-Fi 7 icon keep in SystemUI's storage;
+- stops the module's helper daemons (AirDrop's Mosey daemon and watcher, the log recorder);
 - deletes `/data/adb/s23tweaks` (downloads, logs, backups) and the boot script.
 
 The mounts themselves were already undone by the reboot. To clean up by hand:

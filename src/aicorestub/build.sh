@@ -9,7 +9,8 @@ O=$(mktemp -d); trap 'rm -rf $O' EXIT
 javac -source 11 -target 11 -classpath $JAR -d $O/c java/com/samsung/android/aicore/*.java 2>&1 | grep -v "^warning" || true
 $BT/d8 --min-api 34 --lib $JAR --output $O $(find $O/c -name '*.class')
 $BT/aapt2 link -o $O/u.apk -I $JAR --manifest AndroidManifest.xml
-(cd $O && zip -q u.apk classes.dex)
+# fixed time, no extra fields: the same source gives the same APK (CI checks the committed copy against its build)
+(cd $O && touch -t 202601010000 classes.dex && zip -q -X u.apk classes.dex)
 $BT/zipalign -f 4 $O/u.apk $O/a.apk
 $BT/apksigner sign --ks $KS --ks-pass pass:android --out ../../device/files/aicore-stub.apk $O/a.apk
 rm -f ../../device/files/aicore-stub.apk.idsig
