@@ -35,8 +35,8 @@ jobs:
           git remote add upstream https://github.com/dtechterminal/s23-ultra-tweaks.git
           git fetch upstream main --tags
 
-          # Keep fork main mirroring upstream/main
-          git push origin refs/remotes/upstream/main:refs/heads/main
+          # Keep fork main mirroring upstream/main (best-effort: GITHUB_TOKEN can't push .github/workflows/* edits)
+          git push origin refs/remotes/upstream/main:refs/heads/main || echo "Note: skipped main mirror push (upstream updated .github/workflows/*)"
 
           UP_VER=$(git show upstream/main:module/module.prop | sed -n 's/^version=//p' | head -n1)
           UP_CODE=$(git show upstream/main:module/module.prop | sed -n 's/^versionCode=//p' | head -n1)
@@ -50,6 +50,9 @@ jobs:
 
           # Attempt merge into custom
           git merge --no-commit --no-ff upstream/main || true
+
+          # Never pull upstream's internal CI workflows into custom
+          git rm -f --ignore-unmatch .github/workflows/build.yml .github/workflows/inputs.yml .github/workflows/payloads.yml >/dev/null 2>&1 || true
 
           # Always keep our custom module.prop and update.json, then bump below
           git checkout --ours module/module.prop module/update.json 2>/dev/null || true

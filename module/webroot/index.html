@@ -587,8 +587,8 @@ TINT.custom = "#5c6bc0";
 Object.assign(ICON_OF, { perfboost: "bolt", deepdoze: "battery", debloat: "shield", extrafeatures: "sliders", extracam: "lens", vulkangpu: "layers" });
 TWEAKS.push(
   { id: "perfboost", cat: "custom", name: "Disable 2s launch CPU boost", desc: "Surgically disables One UI's 2-second all-core max-clock launch boost (0x00001081) while keeping One UI 9 WALT scheduler and 120 Hz tunings intact" },
-  { id: "deepdoze", cat: "custom", name: "Faster Deep Doze & freezer", desc: "Applies faster Deep Doze timings, enables cached_apps_freezer, and trims parentalcare/hwresourceshare/dbsc from the system Doze whitelist (reversible)" },
-  { id: "debloat", cat: "custom", name: "Suppress telemetry & GOS", desc: "Disables Game Optimizing Service (GOS), DiagMonAgent, DeviceQualityAgent, and Rubin Customization Service (reversible)" },
+  { id: "deepdoze", cat: "custom", persist: "unpick", name: "Faster Deep Doze & freezer", desc: "Applies faster Deep Doze timings, enables cached_apps_freezer, and trims parentalcare/hwresourceshare/dbsc from the system Doze whitelist (reversible)" },
+  { id: "debloat", cat: "custom", persist: "unpick", name: "Suppress telemetry & GOS", desc: "Disables Game Optimizing Service (GOS), DiagMonAgent, DeviceQualityAgent, and Rubin Customization Service (reversible)" },
   { id: "extrafeatures", cat: "custom", name: "Extra One UI 9 system & audio features", desc: "Adds Enhanced Processing, Pass-Through/Wireless Night Mode, Touch Fast Response, PhotoHDR/SuperHDR/AI Upscaler, SoundAlive voice_boost, and scan/profiler props" },
   { id: "extracam", cat: "custom", name: "Extra One UI 9 camera AI/AF flags", desc: "Enables AF smart tracking, motion photo auto-trim, and AI ISP/cinematic/editable portrait video floating features (non-upstream tags)" },
   { id: "vulkangpu", cat: "custom", name: "Vulkan GL preload disable", desc: "Sets ro.zygote.disable_gl_preload=1 as a companion to Vulkan rendering so zygote skips preloading unused OpenGL state" },

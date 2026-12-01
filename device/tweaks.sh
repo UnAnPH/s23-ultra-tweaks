@@ -2667,21 +2667,21 @@ battery_auth() {
 PBC=/vendor/etc/perf/perfboostsconfig.xml
 perfboost_apply() {
   [ -f $PBC ] || return 0
-  bound $PBC && { log "battery: app-launch max-clock boost already disabled"; return 0; }
+  bound $PBC && { log "perfboost: app-launch max-clock boost already disabled"; return 0; }
   grep -q 'Id="0x00001081" Type="10" Enable="true"' $PBC || return 0
   mkdir -p $R
   sed 's/Id="0x00001081" Type="10" Enable="true"/Id="0x00001081" Type="10" Enable="false"/' $PBC > $R/perfboostsconfig.xml
   grep -q 'Id="0x00001081" Type="10" Enable="false"' $R/perfboostsconfig.xml && grep -q '</BoostConfigs>' $R/perfboostsconfig.xml ||
-    { rm -f $R/perfboostsconfig.xml; log "battery: perfboostsconfig edit check failed; skipped"; return 1; }
+    { rm -f $R/perfboostsconfig.xml; log "perfboost: perfboostsconfig edit check failed; skipped"; return 1; }
   chmod 644 $R/perfboostsconfig.xml; chcon u:object_r:vendor_configs_file:s0 $R/perfboostsconfig.xml
-  mount -o bind,ro $R/perfboostsconfig.xml $PBC || { log "battery: couldn't bind $PBC"; return 1; }
+  mount -o bind,ro $R/perfboostsconfig.xml $PBC || { log "perfboost: couldn't bind $PBC"; return 1; }
   setprop ctl.restart perf-hal-2-3 2>/dev/null
-  log "battery: 2s all-core max-clock launch boost (0x00001081) disabled in perf-hal-2-3"
+  log "perfboost: 2s all-core max-clock launch boost (0x00001081) disabled in perf-hal-2-3"
 }
 perfboost_unbind() {
   bound $PBC || return 0
   umount $PBC 2>/dev/null && setprop ctl.restart perf-hal-2-3 2>/dev/null &&
-    log "battery: stock perfboostsconfig restored (battery not picked)"
+    log "perfboost: stock perfboostsconfig restored (perfboost not picked)"
 }
 DOZE_PKGS="com.samsung.android.app.parentalcare com.samsung.android.hwresourceshare com.samsung.android.hwresourceshare.storage com.samsung.android.dbsc"
 battery_doze_on() {
@@ -2691,7 +2691,7 @@ battery_doze_on() {
     cmd deviceidle sys-whitelist -"$pkg" >/dev/null 2>&1
   done
   touch $V/battery_doze
-  log "battery: faster Deep Doze, cached_apps_freezer & system Doze whitelist trim applied"
+  log "deepdoze: faster Deep Doze, cached_apps_freezer & system Doze whitelist trim applied"
 }
 battery_doze_off() {
   [ -e $V/battery_doze ] || return 0
@@ -2699,11 +2699,12 @@ battery_doze_off() {
   settings delete global cached_apps_freezer >/dev/null 2>&1
   cmd deviceidle sys-whitelist reset >/dev/null 2>&1
   rm -f $V/battery_doze
-  log "battery: Deep Doze, cached_apps_freezer & system Doze whitelist restored (battery not picked)"
+  log "deepdoze: Deep Doze, cached_apps_freezer & system Doze whitelist restored (deepdoze not picked)"
 }
 FEAT_PKGS="com.samsung.android.game.gos com.sec.android.diagmonagent com.samsung.android.dqagent com.samsung.android.rubin.app"
 features_pkgs_off() {
   dis=$(pm list packages -d 2>/dev/null | sed -n 's/^package://p')
+  touch $V/features_disabled_pkgs
   for pkg in $FEAT_PKGS; do
     pm path "$pkg" >/dev/null 2>&1 || continue
     if ! printf '%s\n' "$dis" | grep -qxF "$pkg"; then
@@ -2714,7 +2715,7 @@ features_pkgs_off() {
       am force-stop "$pkg" 2>/dev/null
     fi
   done
-  log "features: GOS, DiagMonAgent, DeviceQualityAgent & Rubin suppressed"
+  log "debloat: GOS, DiagMonAgent, DeviceQualityAgent & Rubin suppressed"
 }
 features_pkgs_on() {
   [ -f $V/features_disabled_pkgs ] || return 0
@@ -2722,7 +2723,7 @@ features_pkgs_on() {
     [ -n "$pkg" ] && pm enable --user 0 "$pkg" >/dev/null 2>&1
   done < $V/features_disabled_pkgs
   rm -f $V/features_disabled_pkgs
-  log "features: re-enabled previously suppressed background packages (features not picked)"
+  log "debloat: re-enabled previously suppressed background packages (debloat not picked)"
 }
 
 # ---------- CSC (callrec, india): any sales code; the paths come from csc_paths ----------
@@ -3232,6 +3233,16 @@ hks_oat() {
   ho_clc=$(grep -a -o -m 1 'PCL\[[^]]*\]' $KSUOAT/services.odex | head -n 1 | sed 's/\*[0-9]*//g')
   ho_bcp=${BOOTCLASSPATH:-$(tr '\0' '\n' < /proc/$(pidof zygote64 | cut -d' ' -f1)/environ 2>/dev/null | sed -n 's/^BOOTCLASSPATH=//p')}
   [ -n "$ho_clc" ] && [ -n "$ho_bcp" ] || { log "hideksu: warning: couldn't read the stock odex's class path; the framework runs the patched jar without compiled code"; return 1; }
+  ho_cache=$PL/hideksu/oat
+  ho_key="$(md5 $T/services.jar) $(md5 $KSUOAT/services.odex) $(md5 $KSUJAR.prof) $(stat -c '%s %Y' /apex/com.android.art/javalib/boot.art 2>/dev/null) $ho_clc"
+  if [ -s $ho_cache/services.odex ] && [ -s $ho_cache/services.vdex ] && [ "$(cat $ho_cache/key 2>/dev/null)" = "$ho_key" ]; then
+    if cp $ho_cache/services.odex $T/services.odex && cp $ho_cache/services.vdex $T/services.vdex &&
+       chmod 644 $T/services.odex $T/services.vdex && chcon u:object_r:system_file:s0 $T/services.odex $T/services.vdex; then
+      log "hideksu: reused cached compiled code for the patched jar"
+      return 0
+    fi
+    rm -f $T/services.odex $T/services.vdex
+  fi
   $A/profman --profile-file=$KSUJAR.prof --apk=$KSUJAR --dex-location=$KSUJAR --dump-classes-and-methods > $T/prof.txt 2>/dev/null &&
   $A/profman --create-profile-from=$T/prof.txt --apk=$T/services.jar --dex-location=$KSUJAR --reference-profile-file=$T/services.prof 2>/dev/null &&
   nice -n 19 $A/dex2oat64 --dex-file=$T/services.jar --dex-location=$KSUJAR --oat-file=$T/services.odex --output-vdex=$T/services.vdex \
@@ -3242,8 +3253,15 @@ hks_oat() {
   [ -s $T/services.odex ] && [ -s $T/services.vdex ] &&
   chmod 644 $T/services.odex $T/services.vdex && chcon u:object_r:system_file:s0 $T/services.odex $T/services.vdex
   ho_rc=$?; rm -f $T/prof.txt $T/services.prof
-  [ $ho_rc = 0 ] && log "hideksu: compiled code made for the patched jar" ||
+  if [ $ho_rc = 0 ]; then
+    mkdir -p $ho_cache &&
+      cp $T/services.odex $ho_cache/services.odex.tmp && cp $T/services.vdex $ho_cache/services.vdex.tmp &&
+      mv -f $ho_cache/services.odex.tmp $ho_cache/services.odex && mv -f $ho_cache/services.vdex.tmp $ho_cache/services.vdex &&
+      printf '%s\n' "$ho_key" > $ho_cache/key || rm -rf $ho_cache
+    log "hideksu: compiled code made for the patched jar"
+  else
     log "hideksu: warning: compiling the patched jar failed; the framework runs it without compiled code"
+  fi
   return $ho_rc
 }
 hideksu_apply() {
@@ -3251,8 +3269,8 @@ hideksu_apply() {
   hideksu_on && { log "hideksu: patched services.jar already loaded"; return 1; }
   T=/dev/s23tweaks_svc; mkdir -p $T; mounted $T tmpfs || mount -t tmpfs -o mode=755 s23tweaks_svc $T
   # owed when a bind comes off and again right before ours goes on, not for an apply that stops at "skipped" below
-  bound $KSUJAR && { owe "hideksu: services.jar"; umount $KSUJAR 2>/dev/null; }   # drop any earlier bind so one clean layer remains
-  for f in $KSUOAT/services.odex $KSUOAT/services.vdex; do bound $f && umount $f 2>/dev/null; done   # and its compiled code
+  bound $KSUJAR && { owe "hideksu: services.jar"; umount -l $KSUJAR 2>/dev/null; }   # drop any earlier bind so one clean layer remains
+  for f in $KSUOAT/services.odex $KSUOAT/services.vdex; do bound $f && umount -l $f 2>/dev/null; done   # and its compiled code
   set -- $(hks_row)
   [ "$(md5 $KSUJAR)" = "$1" ] || { log "hideksu: this phone's services.jar isn't one a patch was made from; skipped"; return 1; }
   [ "$(md5 $PL/hideksu/services.jar)" = $2 ] || { log "hideksu: the downloaded services.jar isn't the one for this phone's; skipped"; return 1; }
@@ -3262,7 +3280,7 @@ hideksu_apply() {
   mount -o bind $T/services.jar $KSUJAR || fail "bind services.jar"
   if [ -f $T/services.odex ]; then
     mount -o bind $T/services.odex $KSUOAT/services.odex && mount -o bind $T/services.vdex $KSUOAT/services.vdex ||
-      { bound $KSUOAT/services.odex && umount $KSUOAT/services.odex; log "hideksu: warning: couldn't bind the compiled code; the framework runs the jar without it"; }
+      { bound $KSUOAT/services.odex && umount -l $KSUOAT/services.odex 2>/dev/null; log "hideksu: warning: couldn't bind the compiled code; the framework runs the jar without it"; }
   fi
   pidof system_server > $T/ss_at_bind   # hideksu_on: a system_server started after this loaded the jar
   log "hideksu: patched services.jar bound; the KernelSU manager is hidden from apps after the restart"
@@ -3887,10 +3905,16 @@ is_on() {
 }
 STAYS_TILL_REBOOT="$STAYS_TILL_REBOOT vulkangpu"
 TWEAK_IDS="$TWEAK_IDS perfboost deepdoze debloat extrafeatures extracam vulkangpu"
+find_resetprop() {
+  for rp in /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop "$(command -v resetprop 2>/dev/null)"; do
+    [ -n "$rp" ] && [ -x "$rp" ] && { printf '%s\n' "$rp"; return 0; }
+  done
+  return 1
+}
 custom_why_not() {
   case $1 in
     perfboost) [ -f $PBC ] || echo "this phone has no $PBC"; return 0 ;;
-    vulkangpu) [ -x /data/adb/ksu/bin/resetprop ] || echo "needs KernelSU's resetprop"; return 0 ;;
+    vulkangpu) find_resetprop >/dev/null || echo "needs resetprop"; return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -4115,7 +4139,8 @@ $CF_PROFPS"
   if has vulkangpu; then
     rst_was=1
     if [ "$(getprop ro.zygote.disable_gl_preload)" = 1 ]; then log "vulkangpu: already on (ro.zygote.disable_gl_preload=1)"
-    else owe "vulkangpu: GL preload"; /data/adb/ksu/bin/resetprop ro.zygote.disable_gl_preload 1 && log "vulkangpu: GL preload disabled (ro.zygote.disable_gl_preload=1)"; fi
+    elif rp=$(find_resetprop); then owe "vulkangpu: GL preload"; "$rp" ro.zygote.disable_gl_preload 1 && log "vulkangpu: GL preload disabled (ro.zygote.disable_gl_preload=1)"
+    else log "vulkangpu: resetprop not found; skipped"; fi
   fi
   has hideksu && hideksu_apply   # patched services.jar: needs a framework restart to load
   ff_apply && rst_was=1
