@@ -3186,8 +3186,8 @@ hideksu_apply() {
   hideksu_on && { log "hideksu: patched services.jar already loaded"; return 1; }
   T=/dev/s23tweaks_svc; mkdir -p $T; mounted $T tmpfs || mount -t tmpfs -o mode=755 s23tweaks_svc $T
   # owed when a bind comes off and again right before ours goes on, not for an apply that stops at "skipped" below
-  bound $KSUJAR && { owe "hideksu: services.jar"; umount $KSUJAR 2>/dev/null; }   # drop any earlier bind so one clean layer remains
-  for f in $KSUOAT/services.odex $KSUOAT/services.vdex; do bound $f && umount $f 2>/dev/null; done   # and its compiled code
+  bound $KSUJAR && { owe "hideksu: services.jar"; umount -l $KSUJAR 2>/dev/null; }   # drop any earlier bind so one clean layer remains
+  for f in $KSUOAT/services.odex $KSUOAT/services.vdex; do bound $f && umount -l $f 2>/dev/null; done   # and its compiled code
   set -- $(hks_row)
   [ "$(md5 $KSUJAR)" = "$1" ] || { log "hideksu: this phone's services.jar isn't one a patch was made from; skipped"; return 1; }
   [ "$(md5 $PL/hideksu/services.jar)" = $2 ] || { log "hideksu: the downloaded services.jar isn't the one for this phone's; skipped"; return 1; }
@@ -3197,7 +3197,7 @@ hideksu_apply() {
   mount -o bind $T/services.jar $KSUJAR || fail "bind services.jar"
   if [ -f $T/services.odex ]; then
     mount -o bind $T/services.odex $KSUOAT/services.odex && mount -o bind $T/services.vdex $KSUOAT/services.vdex ||
-      { bound $KSUOAT/services.odex && umount $KSUOAT/services.odex; log "hideksu: warning: couldn't bind the compiled code; the framework runs the jar without it"; }
+      { bound $KSUOAT/services.odex && umount -l $KSUOAT/services.odex 2>/dev/null; log "hideksu: warning: couldn't bind the compiled code; the framework runs the jar without it"; }
   fi
   pidof system_server > $T/ss_at_bind   # hideksu_on: a system_server started after this loaded the jar
   log "hideksu: patched services.jar bound; the KernelSU manager is hidden from apps after the restart"
