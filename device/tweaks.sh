@@ -3167,6 +3167,16 @@ hks_oat() {
   ho_clc=$(grep -a -o -m 1 'PCL\[[^]]*\]' $KSUOAT/services.odex | head -n 1 | sed 's/\*[0-9]*//g')
   ho_bcp=${BOOTCLASSPATH:-$(tr '\0' '\n' < /proc/$(pidof zygote64 | cut -d' ' -f1)/environ 2>/dev/null | sed -n 's/^BOOTCLASSPATH=//p')}
   [ -n "$ho_clc" ] && [ -n "$ho_bcp" ] || { log "hideksu: warning: couldn't read the stock odex's class path; the framework runs the patched jar without compiled code"; return 1; }
+  ho_cache=$PL/hideksu/oat
+  ho_key="$(md5 $T/services.jar) $(md5 $KSUOAT/services.odex) $(md5 $KSUJAR.prof) $(stat -c '%s %Y' /apex/com.android.art/javalib/boot.art 2>/dev/null) $ho_clc"
+  if [ -s $ho_cache/services.odex ] && [ -s $ho_cache/services.vdex ] && [ "$(cat $ho_cache/key 2>/dev/null)" = "$ho_key" ]; then
+    if cp $ho_cache/services.odex $T/services.odex && cp $ho_cache/services.vdex $T/services.vdex &&
+       chmod 644 $T/services.odex $T/services.vdex && chcon u:object_r:system_file:s0 $T/services.odex $T/services.vdex; then
+      log "hideksu: reused cached compiled code for the patched jar"
+      return 0
+    fi
+    rm -f $T/services.odex $T/services.vdex
+  fi
   $A/profman --profile-file=$KSUJAR.prof --apk=$KSUJAR --dex-location=$KSUJAR --dump-classes-and-methods > $T/prof.txt 2>/dev/null &&
   $A/profman --create-profile-from=$T/prof.txt --apk=$T/services.jar --dex-location=$KSUJAR --reference-profile-file=$T/services.prof 2>/dev/null &&
   nice -n 19 $A/dex2oat64 --dex-file=$T/services.jar --dex-location=$KSUJAR --oat-file=$T/services.odex --output-vdex=$T/services.vdex \
@@ -3177,8 +3187,15 @@ hks_oat() {
   [ -s $T/services.odex ] && [ -s $T/services.vdex ] &&
   chmod 644 $T/services.odex $T/services.vdex && chcon u:object_r:system_file:s0 $T/services.odex $T/services.vdex
   ho_rc=$?; rm -f $T/prof.txt $T/services.prof
-  [ $ho_rc = 0 ] && log "hideksu: compiled code made for the patched jar" ||
+  if [ $ho_rc = 0 ]; then
+    mkdir -p $ho_cache &&
+      cp $T/services.odex $ho_cache/services.odex.tmp && cp $T/services.vdex $ho_cache/services.vdex.tmp &&
+      mv -f $ho_cache/services.odex.tmp $ho_cache/services.odex && mv -f $ho_cache/services.vdex.tmp $ho_cache/services.vdex &&
+      printf '%s\n' "$ho_key" > $ho_cache/key || rm -rf $ho_cache
+    log "hideksu: compiled code made for the patched jar"
+  else
     log "hideksu: warning: compiling the patched jar failed; the framework runs it without compiled code"
+  fi
   return $ho_rc
 }
 hideksu_apply() {
