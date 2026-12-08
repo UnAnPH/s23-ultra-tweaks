@@ -1162,8 +1162,11 @@ function detailOf(r) {
 
 /* ---------------- module calls ---------------- */
 // One call to the phone can answer several questions: each part's output follows a line "@@name".
+// Bound the probe in the shell too: KernelSU may run ksu.exec synchronously, so a JS timeout cannot
+// unblock the page while an Android command is stuck.
+const PHONE_READ_TIMEOUT = 18;
 const PARTS = {
-  probe: TW + " probe; prc=$?; echo; echo @@proberc; echo $prc",
+  probe: "timeout " + PHONE_READ_TIMEOUT + " " + TW + " probe; prc=$?; echo; echo @@proberc; echo $prc",
   // has a pick list ever been saved? (An apply with nothing picked saves an empty one.)
   saved: "[ -f " + STATE_DIR + "/choices ] && echo 1 || echo 0",
   // tweaks.sh's own list of what an apply can't turn off
@@ -1182,8 +1185,8 @@ const PARTS = {
   dl: "stat -c '%s %n' " + DL_DIR + "/* 2>/dev/null",
   // The wallpaper's color (Monet), for the page's colors: Android's theme settings name the seed color and
   // style. Without a seed there, the system accent color itself (part "accent"), as the overlays set it.
-  theme: "t=$(settings get secure theme_customization_overlay_packages 2>/dev/null); echo \"$t\"; case \"$t\" in *system_palette*|*accent_color*) ;; "
-    + "*) echo @@accent; cmd overlay lookup --user 0 android android:color/system_accent1_500 2>/dev/null ;; esac",
+  theme: "t=$(timeout 2 settings get secure theme_customization_overlay_packages 2>/dev/null); echo \"$t\"; case \"$t\" in *system_palette*|*accent_color*) ;; "
+    + "*) echo @@accent; timeout 2 cmd overlay lookup --user 0 android android:color/system_accent1_500 2>/dev/null ;; esac",
   log: "cat " + LOG + " 2>/dev/null",
 };
 function partsCmd(names) { return names.map(n => "echo @@" + n + "; " + PARTS[n]).join("; ") + "; true"; }
@@ -1204,7 +1207,7 @@ function parseProbe(out) {
   try { const j = JSON.parse(line); return j && Array.isArray(j.tweaks) ? j : null; } catch (e) { return null; }
 }
 async function probe() {
-  const r = await exec(TW + " probe", 20000);
+  const r = await exec("timeout " + PHONE_READ_TIMEOUT + " " + TW + " probe", 20000);
   if (r.errno !== 0) throw new ExecError(r.timeout ? "Reading the phone's state timed out" : "Couldn't read the phone's state", r);
   const j = parseProbe(r.stdout);
   if (!j) throw new ExecError("The module's answer couldn't be read", { stderr: "probe printed:\n" + (r.stdout || "(nothing)") + (r.stderr ? "\n" + r.stderr : "") });

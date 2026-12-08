@@ -44,8 +44,11 @@ jobs:
           CUR_BASE="${CUR_VER%%-custom.*}"
 
           if [ "$UP_VER" = "$CUR_BASE" ] && git merge-base --is-ancestor upstream/main HEAD; then
-            echo "Already on upstream $UP_VER ($CUR_VER); nothing to do."
-            exit 0
+            if [ "${GITHUB_EVENT_NAME:-}" != "workflow_dispatch" ]; then
+              echo "Already on upstream $UP_VER ($CUR_VER); nothing to do."
+              exit 0
+            fi
+            echo "No upstream update; manually publishing a custom refresh from $CUR_VER."
           fi
 
           # Attempt merge into custom
