@@ -33,7 +33,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git remote add upstream https://github.com/dtechterminal/s23-ultra-tweaks.git
-          git fetch upstream main --tags
+          git fetch --no-tags upstream main
 
           # Keep fork main mirroring upstream/main (best-effort: GITHUB_TOKEN can't push .github/workflows/* edits)
           git push origin refs/remotes/upstream/main:refs/heads/main || echo "Note: skipped main mirror push (upstream updated .github/workflows/*)"
