@@ -9,6 +9,10 @@ firmware S918B SM-S918B EUX S918BXXUAGZIF/S918BOXMAGZIF/S918BXXUAGZIF/S918BXXUAG
 firmware S918U1 SM-S918U1 XAA S918U1UEU8GZIF/S918U1OYM8GZIF/S918U1UEU8GZIF/S918U1UEU8GZIF
 firmware S928B SM-S928B EUX S928BXXS6EZK1/S928BOXM6EZK1/S928BXXS6EZK1/S928BXXS6EZK1
 firmware S918W-BWKA SM-S918W XAC S918WVLS2BWKA/S918WOYV2BWKA/S918WVLS2BWKA/S918WVLS2BWKA
+firmware S918B-GZK4 SM-S918B EUX S918BXXSAGZK4/S918BOXMAGZK4/S918BXXSAGZK4/S918BXXSAGZK4
+firmware S9180 SM-S9180 TGY S9180ZHS8GZK4/S9180OZS8GZK4/S9180ZCS8GZK4/S9180ZHS8GZK4
+firmware S918W-GZK4 SM-S918W XAC S918WVLS8GZK4/S918WOYV8GZK4/S918WVLS8GZK4/S918WVLS8GZK4
+firmware S918U1-GZK4 SM-S918U1 XAA S918U1UES8GZK4/S918U1OYM8GZK4/S918U1UES8GZK4/S918U1UES8GZK4
 #
 # survey <firmware id>: CI lists the SHA-256 of every file in that firmware's partitions (artifact
 # survey-<id>), to find where a payload's files come from. Remove the line once they're mapped.
@@ -21,6 +25,12 @@ S918B/services.jar        S918B  system:system/framework/services.jar           
 S918B/SystemUI.apk        S918B  system_ext:priv-app/SystemUI/SystemUI.apk                       661ab562f2ad9897205a095ffcd1010afa4114fd76e7a2891e2a8b9847d346bb
 S918B/AODService_v80.apk  S918B  system:system/priv-app/AODService_v80/AODService_v80.apk        be98a4a32880f32d1e2447da0bc176baa1d4a14765927364f87806ac2ad1626c
 S918U1/services.jar       S918U1 system:system/framework/services.jar                            3b370304b10c04194acf17b1f950745e9e09579c7ffc90a7945adabdcb0a77a0
+S918U1/SystemUI.apk       S918U1 system_ext:priv-app/SystemUI/SystemUI.apk                       ef7618447240273912d19284ae1e491a4fdb94982be70615669eed4e0b6c0f6c
+S918U1/AODService_v80.apk S918U1 system:system/priv-app/AODService_v80/AODService_v80.apk        be68c447aa866cdefdff3a4d81d4961defb31e1af12c9ffb93cc6cefcc0183fb
+S918B-GZK4/services.jar   S918B-GZK4 system:system/framework/services.jar                        44b87c723b90d0f6a4e05e0aef696c8fdc42854cd8906ab23a0754047cd5b5c7
+S9180/services.jar        S9180  system:system/framework/services.jar                            c89b1d488fa8a37d9eddcf7d0b93ab40ae27e4b5295c358da44adcb8761f0fb0
+S918W-GZK4/services.jar   S918W-GZK4 system:system/framework/services.jar                        5a6f9318d22980c7384f3a11a15eb149b084caf1c88bb29c09df3bdfc62869ec
+S918U1-GZK4/services.jar  S918U1-GZK4 system:system/framework/services.jar                       590116b0617d13a2955b07f1ec15978cc380f9524ea2415323ab506363cfad18
 # camerahdr
 S918W-BWKA/libhigh_dynamic_range.arcsoft.so                S918W-BWKA system:system/lib64/libhigh_dynamic_range.arcsoft.so                          2996bbdc81e056a00e1112146ee297b827a2ab6e7660137e143afd514ce8f693
 S918W-BWKA/liblow_light_hdr.arcsoft.so                     S918W-BWKA system:system/lib64/liblow_light_hdr.arcsoft.so                               ee0590d50715809313ed0bd8dee2502b2400b29e32b9d65a82ff6d518fd79827

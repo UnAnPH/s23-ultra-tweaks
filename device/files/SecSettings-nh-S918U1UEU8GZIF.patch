@@ -1,0 +1,38 @@
+# Notification highlights: SecSettings.apk (S918U1UEU8GZIF, md5 63b554730654baa0be881306172034bd) -> md5 d7831402f307b1edafcbf8eb2f92fd49
+# SecNotificationIntelligenceController.getAvailabilityStatus() returns 3 while
+# com.android.settings:bool/config_na_enable is false; changing that literal to 0 makes it available.
+# The other bytes are that dex's SHA-1 and adler32 and the zip CRCs. Made by tools/nhpatch.py.
+# Format: <zero-based file offset> <new byte in octal>
+18194066 332
+18194067 126
+18194068 206
+18194069 177
+18194108 115
+18194109 106
+18194110 131
+18194111 124
+18194112 251
+18194113 327
+18194114 307
+18194115 113
+18194116 17
+18194117 15
+18194118 256
+18194119 15
+18194120 362
+18194121 47
+18194122 340
+18194123 13
+18194124 270
+18194125 3
+18194126 132
+18194127 302
+18194128 204
+18194129 230
+18194130 170
+18194131 145
+22950523 2
+60276524 332
+60276525 126
+60276526 206
+60276527 177

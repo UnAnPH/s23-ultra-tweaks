@@ -364,33 +364,33 @@ def check_release_versions():
 
 
 def check_readme_numbers():
-    """README numbers each tweak; the number is its place in install.sh's menu ("pick it by number")."""
+    """The guide (docs/GUIDE.md) numbers each tweak; the number is its place in install.sh's menu ("pick it by number")."""
     if not exists("install.sh"):
-        print("OK: no install.sh, so README item numbers aren't checked")
+        print("OK: no install.sh, so guide item numbers aren't checked")
         return
     tweaks = repo_install_tweaks()
     if tweaks is None:
-        print("SKIP: README.md item numbers (install.sh's tweak list can't be read: the failure above)")
+        print("SKIP: docs/GUIDE.md item numbers (install.sh's tweak list can't be read: the failure above)")
         return
     order = {tid: i + 1 for i, (tid, *_rest) in enumerate(tweaks)}
     seen, off = {}, []
-    for line in read("README.md").splitlines():
+    for line in read("docs/GUIDE.md").splitlines():
         m = re.match(r"^- .*?\*\*(\d+) · ", line)
         ids = [t for t in re.findall(r"· `([a-z0-9]+)`", line) if t in order]
         if not m or not ids:
             continue
         num, tid = int(m.group(1)), ids[-1]
-        assert tid not in seen, f"README.md numbers {tid} twice"
+        assert tid not in seen, f"docs/GUIDE.md numbers {tid} twice"
         seen[tid] = num
         if num != order[tid]:
             off.append(f"{tid} {num} (menu {order[tid]})")
     if not seen:
-        print("OK: README.md has no numbered tweaks to check")
+        print("OK: docs/GUIDE.md has no numbered tweaks to check")
         return
     lost = sorted(set(order) - set(seen))
-    assert not lost, f"README.md numbers its tweaks but has none for: {', '.join(lost)}"
-    assert not off, f"README.md numbers {len(off)} of its {len(seen)} tweaks differently from install.sh's menu: {', '.join(off)}"
-    print(f"OK: README.md numbers its {len(seen)} tweaks as install.sh's menu does")
+    assert not lost, f"docs/GUIDE.md numbers its tweaks but has none for: {', '.join(lost)}"
+    assert not off, f"docs/GUIDE.md numbers {len(off)} of its {len(seen)} tweaks differently from install.sh's menu: {', '.join(off)}"
+    print(f"OK: docs/GUIDE.md numbers its {len(seen)} tweaks as install.sh's menu does")
 
 
 def check_hook_fixtures():

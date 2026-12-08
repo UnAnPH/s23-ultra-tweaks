@@ -109,7 +109,7 @@ esac
 # ---- the tweaks ----
 # Grouped in categories. A category letter picks every available tweak in it.
 # One line per tweak, in menu order: id|category|gate|opt-in|description (no "|" in the description).
-#   The number in the menu is the line's position here, and the README uses those numbers: add new
+#   The number in the menu is the line's position here, and docs/GUIDE.md uses those numbers: add new
 #   tweaks at the end.
 #   gate    "-", or the name of the can_<gate>/why_<gate> pair below that says whether this phone can
 #           take the tweak (used only when the phone's tweaks.sh can't say so itself, see "probe")
@@ -165,9 +165,15 @@ dual5g|F|-|0|Dual SIM 5G: 5G standalone on both SIMs at once instead of only the
 nronly|F|-|0|Network mode: 'LTE only' and '5G only' for both SIMs (Settings > Connections > Mobile networks > Network mode; 5G only means standalone 5G, with no signal where there is none)
 natroam|F|-|0|India: no 'R' roaming icon on national roaming (an Airtel or Jio SIM from another circle counts as home; roaming abroad still shows)
 rambler|D|-|0|Gboard Rambler: the Pixel 10/11's Gemini voice typing that drops filler words and takes spoken edits (Gboard settings > Voice typing > Dictation type > Rambler)
-chargewatts|C|cw|1|Charging watts: the lock screen and Always On Display charging lines show the power going into the battery and what holds it back, e.g. 'Super fast charging 2.0: 63% • 10.8 W (phone warm)' (patched SystemUI, checked by MD5; AOD needs the built-in Always On Display 8.9.65.90; 9 MB download; experimental; pick it by number)
+chargewatts|C|cw|1|Charging watts: the lock screen and Always On Display charging lines show the power going into the battery and what holds it back, e.g. 'Super fast charging 2.0: 63% • 10.8 W (phone warm)' (patched SystemUI, checked by MD5; AOD needs the built-in Always On Display 8.9.65.90; 9 MB download; pick it by number)
 wifi7icon|A|cw|1|Wi-Fi 7 status icon: a Wi-Fi 7 (802.11be) connection shows Samsung's own Wi-Fi 7 icon in the status bar instead of the Wi-Fi 6 one (the drawables and icon are already in SystemUI; this just lets WifiRepositoryImpl reach them). Same patched SystemUI as Charging watts, checked by MD5; experimental; pick it by number)
 nowbriefnews|D|nb|0|Now Brief news: Now Brief's News card (top stories for the SIM's country). Now Brief shows it only when Samsung News is installed, and the S23 has none, so this installs Samsung's own Samsung News from the Galaxy Store (36 MB; kept only if signed by Samsung). Stays after a reboot; unpicking uninstalls it. Audio Brief needs no tweak: Now Brief settings > Show Audio Brief button
+camlab|B|-|1|Camera lab (experimental): Super steady and Night hyperlapse in Hyperlapse, and Camera Assistant's DOF adapter correction (newer models' camera switches the S23's own Camera app has)
+usbncm|A|-|1|USB tethering for Macs: USB tethering uses CDC-NCM instead of Samsung's RNDIS, which macOS (and Linux, and Windows 11) drives without extra drivers; Windows 7/8 and many Windows 10 PCs need RNDIS, so leave it off there. While it's on, Samsung's USB tethering switch greys out with a MirrorLink note; unplug the cable to stop. The computer sees the phone under its own name (Settings > About phone > Name, read at each apply) from the next replug, not SAMSUNG_Android. Stays after a reboot; unpicking puts RNDIS back (tested with a Mac; pick it by number)
+applehotspot|A|-|1|Hotspot as an iPhone Personal Hotspot: the Mobile Hotspot adds Apple's Personal Hotspot element to its beacons, so a Mac (and iPhones and iPads) treats it as an iPhone hotspot: macOS marks the connection expensive and uses Low Data Mode, so less background traffic. Not Instant Hotspot (that needs an iPhone on your Apple Account). A small helper adds it at each hotspot start; turn the hotspot off and on once after applying (tested with a Mac; pick it by number)
+lmkfix|E|-|1|Fewer app reloads: Android's memory killer stops closing background apps every few seconds. Samsung's lmkd counts zram as if it held only as much as it uses (ratio 1), so it thinks swap is nearly full with gigabytes free; this sets its own swap_compression_ratio to 3 (zram measured at about 3x). Lasts until a reboot
+netspeed|C|-|1|Network speed in the status bar: shows how fast data is moving (Samsung's own speed meter, which SystemUI has but Settings hides on most S23 firmware). Stays after a reboot until you unpick it
+nosecure|E|-|1|Screenshots everywhere: apps can no longer block screenshots, screen recording or Circle to Search (Android's own developer switch; lasts until a reboot, set again at boot; streaming apps' DRM video can still be black; protected screens also show in Recents; pick it by number)
 # <<< TWEAKS
 EOF
 avail=(); why=()
@@ -213,12 +219,12 @@ else
   [ "${oneui:0:1}" = 9 ] || { can_csc=0; why_csc="needs One UI 9 (the INS files come from One UI 9 firmware)"; }
   # INS that the india tweak itself reports (its marker file is there) doesn't count
   if [ "$csc" = INS ] && [ "$(sh_ "su -c '[ -e $PHONE_DIR/india_identity ] && echo y'")" != y ]; then can_csc=0; why_csc="this phone's sales code is INS already"; fi
-  can_ct=1; why_ct=""; case "$build" in S918WVLU8GZIF|S918BXXUAGZIF) ;; *) can_ct=0; why_ct="needs firmware S918WVLU8GZIF or S918BXXUAGZIF (it patches that build's Settings app)" ;; esac   # SETTINGS_EAD in device/tweaks.sh
+  can_ct=1; why_ct=""; case "$build" in S918WVLU8GZIF|S918BXXUAGZIF|S918U1UEU8GZIF) ;; *) can_ct=0; why_ct="needs firmware S918WVLU8GZIF, S918BXXUAGZIF or S918U1UEU8GZIF (it patches that build's Settings app)" ;; esac   # SETTINGS_EAD in device/tweaks.sh
   # hideksu goes by the framework file, not the firmware: stock and patched services.jar md5s as in HIDEKSU_JARS (device/tweaks.sh),
-  # and older patched ones (f4c59669: S918W before -2), still bound while a phone updates
-  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941"
+  # and older patched ones (f4c59669: S918W before -2; f4918c74: S918U1 before -2; db2a7e5f: S918U1 -2), still bound while a phone updates
+  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941 db2a7e5f53df80f357ede496f7af95c3 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a"
   jar_md5=$(sh_ md5sum /system/framework/services.jar 2>/dev/null | cut -d' ' -f1)
-  can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS, S918U1)"
+  can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS AGZIF and AGZK4, S918U1)"
   case " $HKS_MD5 " in *" ${jar_md5:-none} "*) can_ksu=1; why_ksu="" ;; esac
   # chargewatts patches SystemUI.apk: stock and patched md5s as in CW_ROWS (device/tweaks.sh)
   CW_MD5="adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96418 d5ffd6967577b1ffc82f0b868fc9e0d7 9bc0cf1d101f349005cb972315db1267 862403fe30111e6378fa5fddfd4362c0 1b209734db41e94efb6e2b7d4f37d442 fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 beb45e2b83ef4f62378348eb001f3567 278897720fab3434c5578b8d93c544cf 5c72e31d1075b721fa97acc35c629db1"   # stock + patched (current systemui 030c2e85/e11054e2, and older patched still bound during the update)
@@ -343,7 +349,7 @@ case " $picked " in *" airdrop "*) info "Wi-Fi (and the hotspot) drop for ~30 s 
 case " $picked " in *" callscreen "*) info "Call screening installs Samsung Language Core as an app update; unlike the rest, a reboot doesn't remove it." ;; esac
 case " $picked " in *" nowbriefnews "*) info "Now Brief news installs Samsung News from the Galaxy Store (needs internet); a reboot doesn't remove it, unpicking does." ;; esac
 if [ $needs_dl = 1 ]; then info "The phone downloads the files of the tweaks that need them from GitHub first (needs internet; Wi-Fi recommended)."; fi
-info "The screen goes black for ~30 s while Android restarts its framework. Don't unplug the phone."
+info "The screen goes black for ~20 s while Android restarts its framework. Don't unplug the phone."
 yesno "Continue?" y || exit 0
 # Autostart: Enter keeps what the phone has now. A phone without saved picks hasn't been asked yet: on.
 if [ -n "${S23T_AUTO:-}" ]; then auto=$S23T_AUTO
@@ -481,6 +487,8 @@ case " $picked " in *" camextras "*) info "Camera extras: Camera > More > Direct
 case " $picked " in *" wideflash "*) info "Flash on ultrawide: Camera > Photo flash and Video torch on the 0.6x lens; Camera Assistant shows the wide-flash option." ;; esac
 case " $picked " in *" prowbtint "*) info "White-balance tint: Camera > Pro or Pro video > white balance > Tint slider." ;; esac
 case " $picked " in *" zoomrocker "*) info "Zoom rocker: the smooth zoom slider in Camera > Video." ;; esac
+case " $picked " in *" camlab "*) info "Camera lab: Hyperlapse > quick controls: Super steady and Night hyperlapse; Camera Assistant > DOF adapter correction." ;; esac
+case " $picked " in *" usbncm "*) info "USB tethering for Macs: plug the phone into the Mac, then Settings > Connections > Mobile Hotspot and Tethering > USB tethering. The Mac shows a new Ethernet-type interface (System Settings > Network). Samsung's switch then greys out and mentions MirrorLink: tethering is on. Unplug the cable to stop." ;; esac
 case " $picked " in *" videosoftening "*) info "Video softening: Camera > Settings > Camera Assistant > Video softening (Off / Medium / High)." ;; esac
 case " $picked " in *" afcontrol "*) info "Autofocus controls: Camera > Settings > Camera Assistant > AF speed and AF sensitivity." ;; esac
 case " $picked " in *" aelimit "*) info "Auto exposure limit: Camera > Settings > Camera Assistant > Auto exposure limit." ;; esac
@@ -495,12 +503,13 @@ case " $picked " in *" callscreen "*) info "Call screening: Phone > Settings > C
 case " $picked " in *" autoframe "*) info "4K auto framing was reported to make the camera fail (S918B); turn it off if the camera fails to open." ;; esac
 case " $picked " in *" weather "*) info "Weather effect: Wallpaper and style > Lock screen > Weather > Done. It animates only for rain, snow, fog or daytime sun." ;; esac
 case " $picked " in *" bargein "*) info "Bixby barge-in is untested; turn it off if anything misbehaves." ;; esac
+case " $picked " in *" applehotspot "*) info "Hotspot as an iPhone Personal Hotspot: turn Mobile Hotspot off and on once, then join it from the Mac. macOS treats it as an iPhone hotspot (expensive, Low Data Mode). Turning the hotspot off and on drops its clients." ;; esac
 case " $picked " in *" hotspot6g "*) info "6 GHz hotspot: Settings > Connections > Mobile Hotspot > Band > 6 GHz (security must be WPA3)." ;; esac
 case " $picked " in *" dual5g "*) info "Dual SIM 5G: the modem restarts once (~15 s without signal). Original modem file: Download/s23tweaks-modem-backup. Undo: un-pick it and apply." ;; esac
 case " $picked " in *" india "*) info "India config: the phone reports itself as the Indian model so Samsung Wallet India (UPI) and the 6 GHz hotspot work. If Samsung Wallet still says 'not supported', clear its storage (Settings > Apps > Samsung Wallet > Storage > Clear data) and reopen it." ;; esac
 if [ "$auto" = on ]; then
   info "At each boot DFRoot roots the phone by itself and the tweaks re-apply about a minute later (the screen"
-  info "goes black for ~30 s once). A notification says when they're on. To stop: run this again and answer n."
+  info "goes black for ~20 s once). A notification says when they're on. To stop: run this again and answer n."
 else
   info "All of this lasts until the next reboot. Run this again after a reboot (it offers your last picks)."
 fi

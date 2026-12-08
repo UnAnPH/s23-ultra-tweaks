@@ -5,317 +5,686 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>S23 Ultra Tweaks</title>
+<!-- KernelSU's manager serves these two (absent elsewhere, which is fine): asking for insets.css turns on
+     edge-to-edge and sets --safe-area-inset-*; colors.css has the manager's own Material colors (--primary...)
+     when its theme uses them. -->
+<link rel="stylesheet" href="/internal/insets.css">
+<link rel="stylesheet" href="/internal/colors.css" id="ksu-colors">
 <style>
-/* One phone-width column that reads like a page of Samsung Settings: a tall title area, grouped lists
-   with switches, and a tray at the bottom that says in a sentence what Apply will do. */
+/* Material 3 Expressive: tonal color roles from one seed (the wallpaper's, see M3 below), Google Sans Flex,
+   Material Symbols Rounded, expressive shapes and spring-like motion. The fonts are in fonts/ (licenses there).
+   Every --md-sys-color-* below is the fallback seed's (#2a66e3); applyTheme() writes the wallpaper's over them. */
+@font-face {
+  font-family: "Google Sans Flex"; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url("fonts/GoogleSansFlex.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Material Symbols Rounded"; font-style: normal; font-weight: 400; font-display: block;
+  src: url("fonts/MaterialSymbolsRounded.woff2") format("woff2");
+}
 :root {
-  --ground: #eef0f3;      /* page */
-  --panel: #ffffff;       /* grouped lists */
-  --ink: #15171b;
-  --ink-2: #646a74;
-  --line: #e2e5ea;
-  --accent: #2a66e3;      /* the one action colour */
-  --accent-ink: #ffffff;
-  --accent-wash: #e6eefc;
-  --on: #18864a;
-  --on-wash: #e3f3e9;
-  --caution: #94580a;
-  --caution-wash: #fbf0dc;
-  --danger: #c0352b;
-  --danger-wash: #fbe7e5;
-  --muted-fill: #f4f5f7;
-  --tray-shadow: 0 -6px 24px rgba(20, 30, 50, .10);
-  --r-group: 24px;
-  --r-control: 999px;
+  --md-sys-color-primary: #0855d2; --md-sys-color-on-primary: #ffffff; --md-sys-color-primary-container: #dae2ff; --md-sys-color-on-primary-container: #003fa3;
+  --md-sys-color-secondary: #585e71; --md-sys-color-on-secondary: #ffffff; --md-sys-color-secondary-container: #dde2f9; --md-sys-color-on-secondary-container: #414659;
+  --md-sys-color-tertiary: #735471; --md-sys-color-on-tertiary: #ffffff; --md-sys-color-tertiary-container: #fed6f9; --md-sys-color-on-tertiary-container: #5a3d58;
+  --md-sys-color-error: #ba1a1a; --md-sys-color-on-error: #ffffff; --md-sys-color-error-container: #ffdad6; --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-success: #1b6b45; --md-sys-color-on-success: #ffffff; --md-sys-color-success-container: #a5f3c2; --md-sys-color-on-success-container: #005230;
+  --md-sys-color-warning: #8f4e00; --md-sys-color-on-warning: #ffffff; --md-sys-color-warning-container: #ffdcc1; --md-sys-color-on-warning-container: #6c3a00;
+  --md-sys-color-primary-fixed-dim: #b3c5ff; --md-sys-color-tertiary-fixed-dim: #e1bbdc; --md-sys-color-surface: #faf8ff; --md-sys-color-on-surface: #1a1b20;
+  --md-sys-color-on-surface-variant: #45464f; --md-sys-color-surface-dim: #dad9e0; --md-sys-color-surface-bright: #faf8ff; --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4f3fa; --md-sys-color-surface-container: #eeedf4; --md-sys-color-surface-container-high: #e8e7ef; --md-sys-color-surface-container-highest: #e3e2e9;
+  --md-sys-color-outline: #757680; --md-sys-color-outline-variant: #c5c6d0; --md-sys-color-inverse-surface: #2f3036; --md-sys-color-inverse-on-surface: #f1f0f7;
+  --md-sys-color-inverse-primary: #b3c5ff; --md-sys-color-scrim: #000000; --md-sys-color-shadow: #000000;
+  /* shape */
+  --shape-xs: 4px; --shape-sm: 8px; --shape-md: 12px; --shape-lg: 16px; --shape-lg-up: 20px;
+  --shape-xl: 28px; --shape-xl-up: 32px; --shape-xxl: 48px; --shape-full: 9999px;
+  /* motion: M3 Expressive's spring tokens as curves (fast/default spatial overshoot a little), and the
+     emphasized easing for things that enter and leave */
+  --spring-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9); --spring-fast-d: 350ms;
+  --spring: cubic-bezier(0.38, 1.21, 0.22, 1); --spring-d: 500ms;
+  --spring-slow: cubic-bezier(0.39, 1.29, 0.35, 0.98); --spring-slow-d: 650ms;
+  --effects: cubic-bezier(0.34, 0.8, 0.34, 1); --effects-d: 200ms;
+  --emph: cubic-bezier(0.2, 0, 0, 1); --emph-in: cubic-bezier(0.05, 0.7, 0.1, 1); --emph-out: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* window insets: env() where the WebView knows them, else what KernelSU's insets.css sets */
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --font: "Google Sans Flex", "Google Sans", Roboto, system-ui, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", "SF Mono", Menlo, monospace;
   /* the names the script uses for status colours */
-  --ok: var(--on); --warn: var(--caution); --err: var(--danger);
+  --ok: var(--md-sys-color-success); --warn: var(--md-sys-color-warning); --err: var(--md-sys-color-error);
+  --elev-1: 0 1px 2px rgb(0 0 0 / .18), 0 1px 3px 1px rgb(0 0 0 / .1);
+  --elev-3: 0 1px 3px rgb(0 0 0 / .18), 0 4px 8px 3px rgb(0 0 0 / .1);
   --tray-h: 120px;        /* set from the tray's real height */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #000000; --panel: #17181b; --ink: #f1f2f4; --ink-2: #9ca2ad; --line: #2a2c31;
-    --accent: #6f9cff; --accent-ink: #06142e; --accent-wash: #16233d; --on: #5ccf8c; --on-wash: #12291b;
-    --caution: #f0b95e; --caution-wash: #2e2410; --danger: #ff8a80; --danger-wash: #351816;
-    --muted-fill: #232529; --tray-shadow: 0 -6px 24px rgba(0, 0, 0, .6); color-scheme: dark;
+    --md-sys-color-primary: #b3c5ff; --md-sys-color-on-primary: #002b75; --md-sys-color-primary-container: #003fa3; --md-sys-color-on-primary-container: #dae2ff;
+    --md-sys-color-secondary: #c0c6dd; --md-sys-color-on-secondary: #2a3042; --md-sys-color-secondary-container: #414659; --md-sys-color-on-secondary-container: #dde2f9;
+    --md-sys-color-tertiary: #e1bbdc; --md-sys-color-on-tertiary: #422741; --md-sys-color-tertiary-container: #5a3d58; --md-sys-color-on-tertiary-container: #fed6f9;
+    --md-sys-color-error: #ffb4ab; --md-sys-color-on-error: #690004; --md-sys-color-error-container: #93000a; --md-sys-color-on-error-container: #ffdad6;
+    --md-sys-color-success: #8ad7a7; --md-sys-color-on-success: #003920; --md-sys-color-success-container: #005230; --md-sys-color-on-success-container: #a5f3c2;
+    --md-sys-color-warning: #ffb779; --md-sys-color-on-warning: #4c2700; --md-sys-color-warning-container: #6c3a00; --md-sys-color-on-warning-container: #ffdcc1;
+    --md-sys-color-primary-fixed-dim: #b3c5ff; --md-sys-color-tertiary-fixed-dim: #e1bbdc; --md-sys-color-surface: #121318; --md-sys-color-on-surface: #e3e2e9;
+    --md-sys-color-on-surface-variant: #c5c6d0; --md-sys-color-surface-dim: #121318; --md-sys-color-surface-bright: #38393f; --md-sys-color-surface-container-lowest: #0d0e13;
+    --md-sys-color-surface-container-low: #1a1b20; --md-sys-color-surface-container: #1e1f25; --md-sys-color-surface-container-high: #292a2f; --md-sys-color-surface-container-highest: #33343a;
+    --md-sys-color-outline: #8f909a; --md-sys-color-outline-variant: #45464f; --md-sys-color-inverse-surface: #e3e2e9; --md-sys-color-inverse-on-surface: #2f3036;
+    --md-sys-color-inverse-primary: #0855d2; --md-sys-color-scrim: #000000; --md-sys-color-shadow: #000000;
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --ground: #000000; --panel: #17181b; --ink: #f1f2f4; --ink-2: #9ca2ad; --line: #2a2c31;
-  --accent: #6f9cff; --accent-ink: #06142e; --accent-wash: #16233d; --on: #5ccf8c; --on-wash: #12291b;
-  --caution: #f0b95e; --caution-wash: #2e2410; --danger: #ff8a80; --danger-wash: #351816;
-  --muted-fill: #232529; --tray-shadow: 0 -6px 24px rgba(0, 0, 0, .6); color-scheme: dark;
+  --md-sys-color-primary: #b3c5ff; --md-sys-color-on-primary: #002b75; --md-sys-color-primary-container: #003fa3; --md-sys-color-on-primary-container: #dae2ff;
+  --md-sys-color-secondary: #c0c6dd; --md-sys-color-on-secondary: #2a3042; --md-sys-color-secondary-container: #414659; --md-sys-color-on-secondary-container: #dde2f9;
+  --md-sys-color-tertiary: #e1bbdc; --md-sys-color-on-tertiary: #422741; --md-sys-color-tertiary-container: #5a3d58; --md-sys-color-on-tertiary-container: #fed6f9;
+  --md-sys-color-error: #ffb4ab; --md-sys-color-on-error: #690004; --md-sys-color-error-container: #93000a; --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-success: #8ad7a7; --md-sys-color-on-success: #003920; --md-sys-color-success-container: #005230; --md-sys-color-on-success-container: #a5f3c2;
+  --md-sys-color-warning: #ffb779; --md-sys-color-on-warning: #4c2700; --md-sys-color-warning-container: #6c3a00; --md-sys-color-on-warning-container: #ffdcc1;
+  --md-sys-color-primary-fixed-dim: #b3c5ff; --md-sys-color-tertiary-fixed-dim: #e1bbdc; --md-sys-color-surface: #121318; --md-sys-color-on-surface: #e3e2e9;
+  --md-sys-color-on-surface-variant: #c5c6d0; --md-sys-color-surface-dim: #121318; --md-sys-color-surface-bright: #38393f; --md-sys-color-surface-container-lowest: #0d0e13;
+  --md-sys-color-surface-container-low: #1a1b20; --md-sys-color-surface-container: #1e1f25; --md-sys-color-surface-container-high: #292a2f; --md-sys-color-surface-container-highest: #33343a;
+  --md-sys-color-outline: #8f909a; --md-sys-color-outline-variant: #45464f; --md-sys-color-inverse-surface: #e3e2e9; --md-sys-color-inverse-on-surface: #2f3036;
+  --md-sys-color-inverse-primary: #0855d2; --md-sys-color-scrim: #000000; --md-sys-color-shadow: #000000;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-/* keeps a focused row (Tab, TalkBack) from scrolling in under the tray */
-html { scroll-padding-bottom: calc(var(--tray-h) + 16px); }
+html { -webkit-text-size-adjust: 100%; background: var(--md-sys-color-surface); }
+/* keeps a focused row (Tab, TalkBack) from scrolling in under the tray or the app bar */
+html { scroll-padding-bottom: calc(var(--tray-h) + 16px); scroll-padding-top: calc(72px + var(--inset-top)); }
 body {
-  margin: 0; background: var(--ground); color: var(--ink);
-  font: 16px/1.45 system-ui, "SamsungOne", Roboto, "Segoe UI", "Noto Sans", sans-serif;
+  margin: 0; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
+  font: 400 16px/24px var(--font); letter-spacing: .01em; font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased; overflow-x: hidden; -webkit-tap-highlight-color: transparent;
 }
-button, input { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 .wrap {
-  max-width: 480px; margin: 0 auto;
-  padding: 0 max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  max-width: 560px; margin: 0 auto;
+  padding: var(--inset-top) max(16px, var(--inset-right)) calc(32px + var(--inset-bottom)) max(16px, var(--inset-left));
 }
-main.wrap-main { padding-bottom: calc(var(--tray-h) + 24px); }
+main.wrap-main { padding-bottom: calc(var(--tray-h) + 40px); }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.muted { color: var(--ink-2); }
-.small { font-size: 13.5px; }
+:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+.small { font-size: 14px; line-height: 20px; letter-spacing: .015em; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* One UI's expanded title: big and low, so the top of the screen stays calm */
-.title-area { min-height: min(24vh, 220px); display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 8px 22px; }
-.title-area h1 { font-size: clamp(30px, 8.5vw, 38px); line-height: 1.1; font-weight: 600; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
-.title-area .sub { margin: 10px 0 0; font-size: 17px; color: var(--ink-2); }
-.title-area .sub strong { color: var(--on); font-weight: 600; }
-.title-area .phone { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
-.title-area.compact { min-height: 0; padding-top: 28px; }
+/* Material Symbols: one glyph per element, by code point (the font holds only the ones this page uses) */
+.sym {
+  font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+  letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr;
+  font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; user-select: none; flex: none;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+.sym.fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 
-.search { position: relative; display: block; margin-bottom: 18px; }
-.search input { width: 100%; border: 0; background: var(--panel); border-radius: var(--r-control); padding: 13px 18px 13px 46px; font-size: 16px; -webkit-appearance: none; appearance: none; }
-.search input::placeholder { color: var(--ink-2); }
-.search svg { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; stroke: var(--ink-2); fill: none; stroke-width: 2; }
+/* ---- top app bar: the large title scrolls away, a small bar with the title takes its place ---- */
+.appbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 15; pointer-events: none;
+  padding: var(--inset-top) max(16px, var(--inset-right)) 0 max(16px, var(--inset-left));
+  background: transparent; transition: background-color var(--effects-d) var(--effects);
+}
+.appbar-in { max-width: 560px; margin: 0 auto; height: 64px; display: flex; align-items: center; padding: 0 8px; }
+.appbar-title { font-size: 22px; line-height: 28px; font-weight: 500; opacity: 0; transform: translateY(8px);
+  transition: opacity var(--effects-d) var(--effects), transform var(--spring-fast-d) var(--spring-fast); }
+.appbar.on { background: var(--md-sys-color-surface-container); }
+.appbar.on .appbar-title { opacity: 1; transform: none; }
+body.applying .appbar { display: none; }
 
-.starter { background: var(--accent-wash); border-radius: var(--r-group); padding: 18px 20px; margin-bottom: 26px; display: grid; gap: 12px; }
-.starter h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.starter p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.title-area { min-height: min(26vh, 232px); display: flex; flex-direction: column; justify-content: flex-end; padding: 56px 8px 24px; }
+.title-area h1 {
+  font-size: clamp(36px, 9.6vw, 45px); line-height: 1.1; font-weight: 500; margin: 0; letter-spacing: -.01em; text-wrap: balance;
+  font-variation-settings: "ROND" 100;
+}
+.title-area .sub { margin: 12px 0 0; font-size: 16px; line-height: 24px; color: var(--md-sys-color-on-surface-variant); }
+.title-area .sub strong { color: var(--md-sys-color-primary); font-weight: 600; }
+.title-area .phone { margin: 6px 0 0; font-size: 12px; line-height: 16px; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); overflow-wrap: anywhere; display: flex; gap: 6px; align-items: flex-start; }
+.title-area .phone .sym { font-size: 16px; }
+.title-area .phone:has(#phone:empty) { display: none; }
+
+/* ---- search bar and category chips ---- */
+.search { position: relative; display: block; margin-bottom: 12px; }
+.search input {
+  width: 100%; height: 56px; border: 0; background: var(--md-sys-color-surface-container-high); border-radius: var(--shape-full);
+  padding: 0 20px 0 56px; font-size: 16px; -webkit-appearance: none; appearance: none; color: var(--md-sys-color-on-surface);
+  transition: border-radius var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects);
+}
+.search input:focus { outline: none; background: var(--md-sys-color-surface-container-highest); border-radius: var(--shape-xl); }
+.search input::placeholder { color: var(--md-sys-color-on-surface-variant); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search .sym { position: absolute; left: 18px; top: 16px; color: var(--md-sys-color-on-surface-variant); pointer-events: none; }
+
+.cat-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 20px; padding: 8px 16px; scroll-padding-inline: 16px; }
+.cat-chips::-webkit-scrollbar { display: none; }
+.fchip {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px;
+  border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--shape-sm); background: transparent;
+  color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em; cursor: pointer;
+  transition: border-radius var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects), padding var(--spring-fast-d) var(--spring-fast);
+}
+.fchip::before { content: ""; position: absolute; inset: -8px 0; }   /* a 48px touch target */
+.fchip .sym { font-size: 18px; width: 0; overflow: hidden; margin-left: -8px; transition: width var(--spring-fast-d) var(--spring-fast), margin var(--spring-fast-d) var(--spring-fast); }
+.fchip[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; padding-left: 8px; }
+.fchip[aria-pressed="true"] .sym { width: 18px; margin-left: 0; }
+.fchip:active { border-radius: var(--shape-lg); }
+
+/* ---- buttons: pill at rest, the corners square off a little while pressed (shape morph) ---- */
+.btn {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; border: 0; border-radius: var(--shape-full); padding: 0 24px; cursor: pointer; text-align: center;
+  font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .01em;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  transition: border-radius var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects), transform var(--spring-fast-d) var(--spring-fast);
+}
+.btn::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--effects-d) var(--effects); pointer-events: none; }
+.btn:hover::after { opacity: .08; }
+.btn:active::after { opacity: .12; }
+.btn:active { border-radius: var(--shape-md); }
+.btn:disabled { cursor: default; background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent); color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.btn:disabled::after { display: none; }
+.btn .sym { font-size: 20px; }
+.btn.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.btn.ghost, .btn.quiet { background: transparent; color: var(--md-sys-color-primary); padding-inline: 16px; }
+.btn.danger { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.btn.danger-fill { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+.btn.block { display: flex; width: 100%; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-/* buttons */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-  border: 0; border-radius: var(--r-control); padding: 10px 20px; font-weight: 600; cursor: pointer;
-  background: var(--muted-fill); color: var(--ink); text-align: center;
+/* ---- cards ---- */
+.starter {
+  background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
+  border-radius: var(--shape-xl); padding: 20px; margin-bottom: 28px; display: grid; gap: 12px;
 }
-.btn:active { filter: brightness(.95); }
-.btn:disabled { opacity: .45; cursor: default; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); }
-.btn.ghost, .btn.quiet { background: transparent; color: var(--accent); padding-inline: 12px; }
-.btn.danger { color: var(--danger); }
-.btn.danger-fill { background: var(--danger); color: var(--panel); }
-.btn.block { display: flex; width: 100%; }
+.starter-head { display: flex; gap: 12px; align-items: center; }
+.starter-head .sym { font-size: 28px; }
+.starter h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; }
+.starter p { margin: 0; font-size: 14px; line-height: 20px; }
+.starter .btn.primary { background: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); }
+.starter .btn.quiet { color: var(--md-sys-color-on-tertiary-container); }
 
-/* grouped lists */
-.group-title { font-size: 15px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px 20px; }
-.cat + .cat { margin-top: 26px; }
-.group { background: var(--panel); border-radius: var(--r-group); overflow: hidden; }
-.item + .item { border-top: 1px solid var(--line); }
-.item-main { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 18px 14px 16px; }
-/* a feature's icon: a white line drawing on its category's colour, as in Samsung's Settings */
-.ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--tint, var(--accent)); align-self: start; margin-top: 2px; }
-.ico svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.item.off .ico { opacity: .4; }
-.item-text {
-  display: block; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0; margin: 0;
-  cursor: pointer; border-radius: 8px;
+/* ---- grouped lists: one rounded surface per item, the group's ends rounder (expressive segmented list) ---- */
+.group-title { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .01em; color: var(--md-sys-color-primary); margin: 0 0 10px 16px; }
+.cat + .cat { margin-top: 28px; }
+.group { display: grid; gap: 2px; }
+.item {
+  background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xs); overflow: hidden;
+  transition: border-radius var(--spring-d) var(--spring), background-color var(--effects-d) var(--effects);
 }
-.item-name { display: block; font-size: 17px; font-weight: 500; line-height: 1.3; }
-.item-desc { display: block; font-size: 14px; color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
-.item.off .item-name, .item.off .item-desc { opacity: .55; }
-.item-state { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; }
+.item:nth-child(1 of :not([hidden])) { border-top-left-radius: var(--shape-xl-up); border-top-right-radius: var(--shape-xl-up); }
+.item:nth-last-child(1 of :not([hidden])) { border-bottom-left-radius: var(--shape-xl-up); border-bottom-right-radius: var(--shape-xl-up); }
+.item:has(.item-text[aria-expanded="true"]) { background: var(--md-sys-color-surface-container); border-radius: var(--shape-lg-up); }
+.item:has(.item-text:active) { border-radius: var(--shape-lg); }
+.item-main { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 16px; align-items: center; padding: 12px 16px 12px 16px; min-height: 72px; }
+/* a feature's icon: a Material Symbol on its category's container, in its category's shape */
+.ico {
+  width: 40px; height: 40px; display: grid; place-items: center; align-self: start; margin-top: 4px; flex: none;
+  background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
+  border-radius: var(--shape-md); clip-path: var(--shape, none);
+  transition: transform var(--spring-d) var(--spring), clip-path var(--spring-d) var(--spring);
+}
+.ico .sym { font-size: 22px; }
+.ico[data-cat="connect"] { --shape: var(--shape-cookie9); }
+.ico[data-cat="camera"] { --shape: var(--shape-sunny); background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.ico[data-cat="display"] { --shape: var(--shape-clover4); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.ico[data-cat="ai"] { --shape: var(--shape-burst); }
+.ico[data-cat="system"] { --shape: var(--shape-cookie6); background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.ico[data-cat="carrier"] { --shape: var(--shape-pentagon); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.ico[data-cat="tool"] { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); border-radius: var(--shape-full); }
+.item:has(.item-text:active) .ico, .item:has(.item-text[aria-expanded="true"]) .ico { transform: rotate(30deg) scale(1.05); }
+.item:has(.item-text:active) .ico .sym, .item:has(.item-text[aria-expanded="true"]) .ico .sym { transform: rotate(-30deg); }
+.ico .sym { transition: transform var(--spring-d) var(--spring); }
+.item.off .ico { opacity: .45; filter: grayscale(1); }
+.item-text {
+  display: block; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; margin: 0;
+  cursor: pointer; border-radius: var(--shape-sm); color: inherit;
+}
+.item-name { display: block; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .01em; }
+.item-desc { display: block; font-size: 14px; line-height: 20px; letter-spacing: .015em; color: var(--md-sys-color-on-surface-variant); margin-top: 2px; overflow-wrap: anywhere; }
+.item.off .item-name, .item.off .item-desc { opacity: .6; }
+.item-state { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 12px; line-height: 16px; align-items: center; }
 .item-state:empty { display: none; }
-.state { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; letter-spacing: .03em; }
 .state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .state:empty { display: none; }
-.state.on { color: var(--on); }
-.state.pending { color: var(--accent); }
-.state.off { color: var(--danger); }
-.state.later { color: var(--caution); }
-.state.unavail { color: var(--ink-2); }
+.state.on { color: var(--md-sys-color-success); }
+.state.pending { color: var(--md-sys-color-primary); }
+.state.off { color: var(--md-sys-color-error); }
+.state.later { color: var(--md-sys-color-warning); }
+.state.unavail { color: var(--md-sys-color-on-surface-variant); }
 .state.unavail::before { background: transparent; border: 1.5px solid currentColor; width: 7px; height: 7px; }
-.tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--muted-fill); color: var(--ink-2); }
-.tag.exp { background: var(--caution-wash); color: var(--caution); }
-.why { grid-column: 2 / -1; color: var(--ink-2); font-size: 13.5px; }
+.tag { display: inline-flex; align-items: center; height: 24px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .03em; padding: 0 8px; border-radius: var(--shape-sm); background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.tag.exp { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.why { grid-column: 2 / -1; color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 20px; }
 
+/* ---- M3 switch: 52×32 track; the handle grows when on (with a check) and when pressed ---- */
 .switch {
-  -webkit-appearance: none; appearance: none; flex: none; position: relative; margin: 0;
-  width: 50px; height: 30px; border-radius: 15px; background: var(--line); cursor: pointer; transition: background .18s;
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+  width: 52px; height: 32px; border-radius: var(--shape-full);
+  background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 2px var(--md-sys-color-outline);
+  transition: background-color var(--effects-d) var(--effects), box-shadow var(--effects-d) var(--effects);
 }
 .switch::after {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s;
+  content: ""; position: absolute; top: 50%; left: 16px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--md-sys-color-outline); color: var(--md-sys-color-on-primary-container);
+  transform: translate(-50%, -50%); display: grid; place-items: center;
+  font: 16px/1 "Material Symbols Rounded"; font-variation-settings: "FILL" 0, "wght" 600, "opsz" 20;
+  transition: left var(--spring-fast-d) var(--spring-fast), width var(--spring-fast-d) var(--spring-fast), height var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects);
 }
-.switch:checked { background: var(--accent); }
-.switch:checked::after { transform: translateX(20px); }
-.switch:indeterminate { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.switch:indeterminate::after { transform: translateX(10px); }
-.switch:disabled { opacity: .4; cursor: default; }
-.switch-hit { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.switch:checked { background: var(--md-sys-color-primary); box-shadow: none; }
+.switch:checked::after { left: 36px; width: 24px; height: 24px; background: var(--md-sys-color-on-primary); content: "\e5ca"; }
+.switch:indeterminate { background: var(--md-sys-color-primary-container); box-shadow: none; }
+.switch:indeterminate::after { left: 26px; width: 24px; height: 24px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); content: "\e15b"; }
+.switch:active::after { width: 28px; height: 28px; }
+.switch:disabled { cursor: default; opacity: .38; }
+.switch-hit { display: flex; align-items: center; min-height: 48px; min-width: 52px; cursor: pointer; }
 
-.more { padding: 0 20px 18px 70px; display: grid; gap: 10px; font-size: 14px; }
-.more dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
-.more dt { color: var(--ink-2); }
+.more { padding: 0 20px 20px 72px; display: grid; gap: 12px; font-size: 14px; line-height: 20px; }
+.more dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
+.more dt { color: var(--md-sys-color-on-surface-variant); font-weight: 600; font-size: 12px; letter-spacing: .03em; line-height: 20px; }
 .more dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.more ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
-.more .tech { color: var(--ink-2); font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
-.empty { padding: 22px 20px; color: var(--ink-2); font-size: 15px; }
+.more ul { margin: 0; padding-left: 18px; color: var(--md-sys-color-on-surface-variant); }
+.more .tech { color: var(--md-sys-color-on-surface-variant); font-size: 13px; line-height: 18px; border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 12px; }
+.empty { padding: 24px 20px; color: var(--md-sys-color-on-surface-variant); font-size: 14px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); }
 
-/* cards below the list */
-.help { margin-top: 30px; background: var(--panel); border-radius: var(--r-group); padding: 20px; display: grid; gap: 12px; }
-.help h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.help p { margin: 0; font-size: 15px; color: var(--ink-2); }
-details.adv { margin-top: 12px; background: var(--panel); border-radius: var(--r-group); }
-details.adv > summary { padding: 16px 20px; min-height: 52px; }
-.adv-row { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
-.adv-row .item-desc { font-size: 13.5px; }
+/* ---- below the list ---- */
+.help { margin-top: 32px; background: var(--md-sys-color-surface-container); border-radius: var(--shape-xl); padding: 20px; display: grid; gap: 12px; }
+.help h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; }
+.help p { margin: 0; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
+.help-head { display: flex; align-items: center; gap: 16px; }
+details.adv { margin-top: 12px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); overflow: hidden; }
+details.adv > summary { padding: 0 20px; min-height: 64px; font-size: 16px; }
+.adv-row { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center; padding: 16px 20px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.adv-row .item-desc { font-size: 14px; }
 .adv-row details { grid-column: 2 / -1; }
-.adv-row .ico, .help .ico { --tint: #6b7280; }
-.help-head { display: flex; align-items: center; gap: 14px; }
-details.sub > summary { padding: 0; min-height: 44px; color: var(--accent); font-weight: 600; }
-summary { display: flex; align-items: center; cursor: pointer; font-weight: 500; list-style: none; }
+.adv-row .btn { min-width: 96px; }
+details.sub > summary { padding: 0; min-height: 48px; color: var(--md-sys-color-primary); font-weight: 600; font-size: 14px; }
+summary { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 500; list-style: none; border-radius: var(--shape-md); }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "Show"; margin-left: auto; color: var(--accent); font-weight: 600; font-size: 15px; }
-details[open] > summary::after { content: "Hide"; }
+summary::after {
+  content: "\e5cf"; margin-left: auto; font: 24px/1 "Material Symbols Rounded"; color: var(--md-sys-color-on-surface-variant);
+  transition: transform var(--spring-d) var(--spring);
+}
+details[open] > summary::after { transform: rotate(180deg); }
 
-/* the tray: says what Apply will do, as a sentence */
+/* ---- the tray: what Apply will do, and the Apply extended FAB ---- */
 .tray {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
-  padding: 0 max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: 0 max(12px, var(--inset-right)) calc(12px + var(--inset-bottom)) max(12px, var(--inset-left));
 }
 .tray-inner {
-  pointer-events: auto; max-width: 448px; margin: 0 auto; background: var(--panel); box-shadow: var(--tray-shadow);
-  border-radius: 28px; padding: 16px 16px 14px 20px; display: grid; gap: 10px;
+  pointer-events: auto; max-width: 536px; margin: 0 auto; background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--elev-3); border-radius: var(--shape-xl-up); padding: 16px 16px 16px 20px; display: grid; gap: 12px;
+  transition: transform var(--spring-d) var(--spring), opacity var(--effects-d) var(--effects);
 }
-.tray-sentence { font-size: 16px; max-height: min(24vh, 190px); overflow-y: auto; display: grid; gap: 10px; line-height: 1.35; font-weight: 500; margin: 0; text-wrap: pretty; }
-.verb-on, .verb-off { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
-.verb-on { color: var(--accent); }
-.verb-off { color: var(--danger); }
-.tray-idle-text { font-size: 15px; color: var(--ink-2); font-weight: 400; }
+.tray-sentence { font-size: 14px; max-height: min(24vh, 190px); overflow-y: auto; display: grid; gap: 12px; line-height: 20px; font-weight: 500; margin: 0; text-wrap: pretty; }
+.verb-on, .verb-off { display: block; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+.verb-on { color: var(--md-sys-color-primary); }
+.verb-off { color: var(--md-sys-color-error); }
+.tray-idle-text { font-size: 14px; color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
 /* features as chips: icon and name */
-.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; padding: 3px 12px 3px 3px; border-radius: 999px; background: var(--muted-fill); font-size: 14px; font-weight: 500; }
-.chip .ico { width: 26px; height: 26px; border-radius: 9px; margin: 0; flex: none; }
-.chip .ico svg { width: 16px; height: 16px; stroke-width: 2; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: 32px; padding: 0 12px 0 4px;
+  border-radius: var(--shape-sm); background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); font-size: 14px; line-height: 20px; font-weight: 500;
+}
+.chip .ico { width: 24px; height: 24px; margin: 0; align-self: center; border-radius: var(--shape-sm); }
+.chip .ico .sym { font-size: 16px; }
 .chip .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chips.off .chip { color: var(--ink-2); }
-.chips.off .chip .ico { opacity: .55; }
-#p-chips { margin: 0 8px 16px; }
+.chips.off .chip { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); }
+.chips.off .chip .ico { opacity: .55; filter: grayscale(1); }
+#p-chips { margin: 0 4px 16px; }
+#p-chips .verb-off { margin-top: 12px; }
 /* only while a switch differs from what is applied; "Apply again" is under More options */
-.tray-inner { transition: transform .25s ease, opacity .25s ease; }
 .tray[data-idle="true"] { visibility: hidden; }
 .tray[data-idle="true"] .tray-inner { transform: translateY(130%); opacity: 0; }
-.tray-effects { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13.5px; line-height: 1.35; color: var(--ink-2); max-height: min(16vh, 120px); overflow-y: auto; }
+.tray-effects { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; line-height: 18px; color: var(--md-sys-color-on-surface-variant); max-height: min(16vh, 120px); overflow-y: auto; }
 .tray-effects:empty { display: none; }
 .tray-effects li { display: flex; gap: 8px; }
-.tray-effects li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-2); margin-top: 8px; }
-.tray-actions { display: flex; gap: 8px; align-items: center; }
-.tray-actions #apply { flex: 1; min-height: 50px; font-size: 16px; }
-
-/* notices */
-.notice { border-radius: var(--r-group); padding: 16px 20px; margin: 0 0 14px; background: var(--panel); }
-.notice h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
-.notice p { margin: 0 0 6px; }
-.notice > ul { margin: 6px 0 0; padding-left: 20px; }
-.notice.ok h3 { color: var(--on); }
-.notice.err { background: var(--danger-wash); }
-.notice.err h3 { color: var(--danger); }
-.notice.warn { background: var(--caution-wash); }
-.notice.warn h3 { color: var(--caution); }
-.notice.info { background: var(--accent-wash); }
-.notice .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.notice-head { display: flex; align-items: flex-start; gap: 8px; }
-.notice-head h3 { flex: 1; }
-.x {
-  flex: none; width: 44px; height: 44px; margin: -12px -12px 0 0; border: 0; background: transparent;
-  color: var(--ink-2); font-size: 22px; line-height: 1; border-radius: 50%; cursor: pointer;
+.tray-effects li::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin-top: 7px; }
+.tray-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.tray-actions #undo { margin-right: auto; }
+/* the extended FAB: 56 dp, 16 dp corners that open to 28 dp while pressed */
+.fab {
+  min-height: 56px; border-radius: var(--shape-lg); padding: 0 20px 0 16px; gap: 12px; font-size: 16px; line-height: 24px; font-weight: 600;
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: var(--elev-3);
 }
+.fab .sym { font-size: 24px; }
+.fab:active { border-radius: var(--shape-xl); }
+.fab:disabled { box-shadow: none; }
+
+/* ---- notices (cards in a tonal container) ---- */
+.notice { border-radius: var(--shape-xl); padding: 16px 20px; margin: 0 0 12px; background: var(--md-sys-color-surface-container); }
+.notice h3 { margin: 0 0 6px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.notice p { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
+.notice > ul { margin: 6px 0 0; padding-left: 20px; }
+.notice.ok { background: var(--md-sys-color-success-container); color: var(--md-sys-color-on-success-container); }
+.notice.err { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.notice.warn { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.notice.info { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.notice .btn.primary { background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); }
+.notice.ok .btn:not(.primary), .notice.err .btn:not(.primary), .notice.warn .btn:not(.primary) { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); }
+.notice .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.notice-head { display: flex; align-items: flex-start; gap: 12px; }
+.notice-head h3 { flex: 1; }
+.notice-head > .sym:first-child { margin-top: 0; }
+.x {
+  flex: none; width: 48px; height: 48px; margin: -12px -14px 0 0; border: 0; background: transparent; display: grid; place-items: center;
+  color: inherit; border-radius: 50%; cursor: pointer; transition: background-color var(--effects-d) var(--effects);
+}
+.x:active { background: color-mix(in srgb, currentColor 12%, transparent); }
 .notice details { margin-top: 6px; }
-.notice summary { min-height: 44px; color: var(--accent); font-weight: 600; }
-.notice summary::after { content: none; }
-.result-list, .notice > .result-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.notice summary { min-height: 48px; font-weight: 600; font-size: 14px; }
+.notice .result-list, .notice > .result-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.result-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .result-list li { padding: 10px 0; display: grid; gap: 2px; }
-.result-list li + li { border-top: 1px solid var(--line); }
-.result-list .where { font-size: 14px; color: var(--ink-2); }
-.result-list .why { font-size: 14px; color: var(--danger); }
-.result-list .state { font-weight: 600; }
+.result-list li + li { border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+.result-list .where { font-size: 14px; line-height: 20px; opacity: .85; }
+.result-list .why { font-size: 14px; color: inherit; font-weight: 500; }
+.result-list .state { font-weight: 700; font-size: 14px; color: inherit; }
+.result-list .state.unavail::before { border-color: currentColor; }
 
 pre {
-  margin: 8px 0 0; padding: 10px 12px; background: var(--muted-fill); border-radius: 12px;
-  font: 12px/1.5 ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace; color: var(--ink);
-  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto;
+  margin: 8px 0 0; padding: 12px 14px; background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 80%, transparent);
+  color: var(--md-sys-color-on-surface); border-radius: var(--shape-md);
+  font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto;
 }
 
-/* applying */
-.p-title { font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0 8px 10px; }
-#p-status { margin: 0 8px; font-size: 16px; }
-#p-stages { margin-top: 18px; }
-.status-line { display: flex; align-items: center; gap: 10px; }
-.status-line .secs { color: var(--ink-2); }
-.now-line { margin: 6px 8px 0 40px; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
-.spinner {
-  width: 22px; height: 22px; flex: none; border-radius: 50%;
-  border: 3px solid var(--accent-wash); border-top-color: var(--accent); animation: spin .9s linear infinite;
+/* ---- loading indicator: a shape that morphs through M3 Expressive's sequence (shapes set by the script) ---- */
+.spinner { --li: 48px; width: var(--li); height: var(--li); flex: none; display: grid; place-items: center; }
+.spinner::before {
+  content: ""; width: calc(var(--li) * .79); height: calc(var(--li) * .79); background: var(--md-sys-color-primary);
+  clip-path: var(--shape-burst, circle(50%)); animation: li-morph 4.2s linear infinite, li-spin 4.2s linear infinite;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
-.steps { list-style: none; margin: 0 0 16px; padding: 6px 0; background: var(--panel); border-radius: var(--r-group); }
+.spinner.sm { --li: 24px; }
+.status-line .spinner { --li: 28px; }
+@keyframes li-spin { to { transform: rotate(1turn); } }
+
+/* ---- an apply: progress, and the full-screen surface while it runs ---- */
+.p-kicker { display: flex; align-items: center; gap: 8px; margin: 32px 4px 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--md-sys-color-primary); letter-spacing: .02em; }
+.p-title { font-size: 32px; line-height: 40px; font-weight: 500; margin: 0 4px 12px; font-variation-settings: "ROND" 100; text-wrap: balance; }
+#p-status { margin: 0 4px; font-size: 16px; line-height: 24px; font-weight: 500; }
+#p-stages { margin-top: 16px; }
+.status-line { display: flex; align-items: center; gap: 12px; }
+.status-line .secs { color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; font-weight: 400; }
+.now-line { margin: 6px 4px 0 44px; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); overflow-wrap: anywhere; }
+/* wavy linear progress: the active part is a travelling wave, the rest a flat track with a stop dot */
+.wave { display: flex; align-items: center; gap: 6px; height: 16px; margin: 16px 4px 8px; color: var(--md-sys-color-primary); }
+.wave-active {
+  height: 12px; width: 0; min-width: 12px; flex: none; background: currentColor;
+  -webkit-mask: var(--wave-mask) 0 50% / 40px 12px repeat-x; mask: var(--wave-mask) 0 50% / 40px 12px repeat-x;
+  animation: wave-move 1.1s linear infinite; transition: width var(--spring-slow-d) var(--spring);
+}
+.wave-track { flex: 1; height: 4px; border-radius: 2px; background: var(--md-sys-color-secondary-container); position: relative; }
+.wave-track::after { content: ""; position: absolute; right: 0; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--md-sys-color-primary); }
+.wave.full .wave-track { display: none; }
+.wave.full .wave-active { width: 100% !important; }
+.wave.flat .wave-active { -webkit-mask: none; mask: none; height: 4px; border-radius: 2px; animation: none; }
+.wave.failed { color: var(--md-sys-color-error); }
+.wave.partial { color: var(--md-sys-color-warning); }
+:root { --wave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M-10 6 Q-5 1.5 0 6 T10 6 T20 6 T30 6 T40 6 T50 6' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+@keyframes wave-move { to { -webkit-mask-position: 40px 50%; mask-position: 40px 50%; } }
+
+.steps { list-style: none; margin: 0 0 16px; padding: 4px 0; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); }
 .steps:empty { display: none; }
-.stage { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px 20px; align-items: center; }
-.stage + .stage { border-top: 1px solid var(--line); }
-.stage .mark { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
-.stage.done .mark { background: var(--on); border-color: var(--on); }
-.stage.done .mark::after { content: ""; width: 10px; height: 6px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) translate(1px, -1px); }
-.stage.now .mark { border-color: var(--accent); border-top-color: transparent; animation: spin .9s linear infinite; }
-.stage.fail .mark { background: var(--danger); border-color: var(--danger); }
-.stage.fail .mark::after { content: "!"; color: #fff; font-weight: 700; font-size: 14px; line-height: 1; }
-.stage.wait .stage-title { color: var(--ink-2); }
-.callout { background: var(--accent-wash); border-radius: var(--r-group); padding: 16px 20px; margin: 0 0 16px; font-size: 15px; }
+.stage { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 12px 20px; align-items: center; min-height: 52px; }
+.stage .mark { width: 28px; height: 28px; display: grid; place-items: center; color: var(--md-sys-color-outline); }
+.stage .mark::after { content: "\e836"; font: 24px/1 "Material Symbols Rounded"; font-variation-settings: "FILL" 0; }
+.stage.done .mark { color: var(--md-sys-color-primary); }
+.stage.done .mark::after { content: "\f0be"; font-variation-settings: "FILL" 1; }
+.stage.now .mark::after { content: ""; width: 22px; height: 22px; background: var(--md-sys-color-primary); clip-path: var(--shape-cookie9, circle(50%)); animation: li-morph 4.2s linear infinite, li-spin 4.2s linear infinite; }
+.stage.fail .mark { color: var(--md-sys-color-error); }
+.stage.fail .mark::after { content: "\f8b6"; font-variation-settings: "FILL" 1; }
+.stage-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.stage.wait .stage-title { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.callout {
+  display: flex; gap: 14px; align-items: flex-start; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
+  border-radius: var(--shape-xl); padding: 16px 20px; margin: 0 0 16px; font-size: 14px; line-height: 20px;
+}
 .callout p { margin: 0; }
-details.logbox { background: var(--panel); border-radius: var(--r-group); margin: 0 0 16px; }
-details.logbox > summary { padding: 16px 20px; min-height: 52px; }
-.log { list-style: none; margin: 0; padding: 0 20px 14px; font-size: 13.5px; }
+.callout .sym { font-size: 28px; }
+details.logbox { background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); margin: 0 0 16px; }
+details.logbox > summary { padding: 0 20px; min-height: 56px; font-size: 14px; font-weight: 600; }
+.log { list-style: none; margin: 0; padding: 0 20px 14px; font-size: 13px; line-height: 18px; }
 .log.live { max-height: 46vh; overflow-y: auto; }
-.log li { padding: 6px 0 6px 18px; position: relative; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.log li { padding: 6px 0 6px 18px; position: relative; border-top: 1px solid var(--md-sys-color-outline-variant); overflow-wrap: anywhere; }
 .log li:first-child { border-top: 0; }
-.log li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
-.log li.last::before { background: var(--accent); }
-.log li.bad { color: var(--danger); }
-.log li.bad::before { background: var(--danger); }
-.log li.good { color: var(--on); font-weight: 600; }
-.log li.good::before { background: var(--on); }
-.log li.empty { color: var(--ink-2); }
+.log li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--md-sys-color-outline-variant); }
+.log li.last::before { background: var(--md-sys-color-primary); }
+.log li.bad { color: var(--md-sys-color-error); }
+.log li.bad::before { background: var(--md-sys-color-error); }
+.log li.good { color: var(--md-sys-color-success); font-weight: 600; }
+.log li.good::before { background: var(--md-sys-color-success); }
+.log li.empty { color: var(--md-sys-color-on-surface-variant); }
 .log li.empty::before { display: none; }
+#p-back { margin-top: 8px; min-height: 56px; font-size: 16px; }
+.p-hold { display: none; }
 
-/* dialog */
+/* While an apply runs the page is a full-screen surface: no app bar, nothing to tap (the shield takes every
+   touch), the newest log lines in view. The system bars are hidden too where KernelSU can (ksu.fullScreen). */
+body.applying { overflow: hidden; }
+body.applying #progress {
+  position: fixed; inset: 0; z-index: 50; background: var(--md-sys-color-surface); overflow: hidden;
+  display: flex; flex-direction: column; animation: surface-in var(--spring-d) var(--emph-in);
+  padding: max(28px, var(--inset-top)) max(16px, var(--inset-right)) max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
+}
+body.applying #progress > * { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; flex: none; }
+body.applying .p-kicker { margin-top: 8px; }
+body.applying #p-chips { max-height: 76px; overflow: hidden; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+/* the log fills what's left, newest line at the bottom: pinned under the summary and to the bottom, the older
+   lines run out of view at the top */
+body.applying #p-details { flex: 1 1 auto; min-height: 120px; position: relative; overflow: hidden; margin-bottom: 12px; }
+body.applying #p-details > summary { pointer-events: none; }
+body.applying #p-details > summary::after { display: none; }
+body.applying .log.live { position: absolute; top: 56px; bottom: 0; left: 0; right: 0; max-height: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+body.applying .log.live li { flex: none; }
+body.applying .p-hold { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12px; line-height: 16px; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); margin-top: auto; }
+body.applying .p-hold .sym { font-size: 18px; }
+body.applying .callout { animation: callout-pulse 2.4s var(--emph) infinite alternate; }
+.shield { position: fixed; inset: 0; z-index: 60; touch-action: none; background: transparent; }
+@keyframes surface-in { from { opacity: 0; transform: scale(.96); border-radius: var(--shape-xxl); } }
+@keyframes callout-pulse { to { background: color-mix(in srgb, var(--md-sys-color-tertiary-container) 70%, var(--md-sys-color-tertiary) 30%); } }
+
+/* ---- dialogs ---- */
 .scrim {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, .5); display: flex; align-items: flex-end;
-  justify-content: center; padding: 16px; z-index: 20;
+  position: fixed; inset: 0; background: color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent); display: flex; align-items: flex-end;
+  justify-content: center; padding: max(16px, var(--inset-top)) max(16px, var(--inset-right)) max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
+  z-index: 20; animation: fade-in var(--effects-d) var(--effects);
 }
 @media (min-height: 560px) { .scrim { align-items: center; } }
 .dialog {
-  background: var(--panel); color: var(--ink); border-radius: 26px; width: 100%; max-width: 440px;
-  padding: 22px 22px 16px; max-height: calc(100vh - 32px); overflow: auto;
+  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); border-radius: var(--shape-xl);
+  width: 100%; max-width: 440px; padding: 24px 24px 16px; max-height: calc(100vh - 48px); overflow: auto;
+  animation: dialog-in var(--spring-d) var(--spring); transform-origin: 50% 40%;
 }
-.dialog h3 { margin: 0 0 10px; font-size: 19px; font-weight: 600; }
-.dialog p { margin: 0 0 10px; }
-.dialog .sel { color: var(--ink-2); font-size: 14.5px; }
-.dialog .sel strong { color: var(--ink); font-weight: 600; }
-.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.dialog h3 { margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: 500; }
+.dialog p { margin: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
+.dialog ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); display: grid; gap: 6px; }
+.dialog .sel strong { color: var(--md-sys-color-on-surface); font-weight: 600; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; flex-wrap: wrap; position: sticky; bottom: -16px; background: inherit; padding: 8px 0; }
+.dialog .busy-row { display: flex; align-items: center; gap: 16px; padding: 0 0 12px; font-size: 18px; line-height: 24px; font-weight: 500; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(.88) translateY(12px); } }
 
-.toast {
-  position: fixed; left: 50%; bottom: calc(var(--tray-h) + 28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: #2b3036; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px;
-  max-width: calc(100vw - 32px); z-index: 30; box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+/* ---- snackbar, and the stand-in for Android's toast in the dev mock ---- */
+.snackbar {
+  position: fixed; left: 50%; bottom: calc(var(--tray-h) + 28px + var(--inset-bottom)); z-index: 70;
+  transform: translateX(-50%); width: max-content; max-width: min(calc(100vw - 32px), 528px); min-height: 48px;
+  display: flex; align-items: center; padding: 14px 16px; border-radius: var(--shape-xs);
+  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); box-shadow: var(--elev-3);
+  font-size: 14px; line-height: 20px; animation: snack-in var(--spring-d) var(--spring);
 }
-.loading { display: flex; align-items: center; gap: 12px; padding: 24px 8px; color: var(--ink-2); }
-.mockflag { position: fixed; top: 0; right: 0; background: var(--caution); color: var(--panel); font: 600 11px/1 system-ui; padding: 4px 8px; border-bottom-left-radius: 8px; z-index: 40; }
+body.applying .snackbar { bottom: calc(24px + var(--inset-bottom)); }
+@keyframes snack-in { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } }
+.toast {
+  position: fixed; left: 50%; bottom: calc(96px + var(--inset-bottom)); transform: translateX(-50%); z-index: 80;
+  background: #3a3a3c; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; max-width: calc(100vw - 48px);
+}
+.loading { display: flex; align-items: center; gap: 16px; padding: 24px 8px; color: var(--md-sys-color-on-surface-variant); }
+.mockflag { position: fixed; top: 0; right: 0; background: var(--md-sys-color-warning); color: var(--md-sys-color-on-warning); font: 700 11px/1 var(--font); padding: 4px 8px; border-bottom-left-radius: 8px; z-index: 90; }
 @media (prefers-reduced-motion: reduce) {
-  .spinner { animation-duration: 3s; }
-  .stage.now .mark { animation: none; border-top-color: var(--accent); }
-  .switch, .switch::after, .tray-inner { transition: none; }
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .spinner::before, .stage.now .mark::after { animation: none !important; }
+  .wave-active { animation: none !important; }
+  body.applying .callout { animation: none !important; }
 }
 </style>
+<script>
+/* ---------------- dynamic color (Material 3 tonal palettes, HCT) ----------------
+   A compact port of material-color-utilities (Apache-2.0): CAM16 under the default viewing conditions,
+   HCT (hue and chroma from CAM16, tone = L*), tonal palettes and the Tonal Spot scheme's roles. A color
+   at a tone is found by solving for the CAM16 lightness whose Y gives that L*, at the largest chroma
+   (up to the asked one) that stays inside sRGB, keeping the hue. */
+const M3 = (() => {
+  const mul = (m, v) => m.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const lin = c => { c /= 255; return (c <= 0.040449936 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)) * 100; };
+  const delin = c => { c /= 100; const v = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(v * 255))); };
+  const TO_XYZ = [[0.41233895, 0.35762064, 0.18051042], [0.2126, 0.7152, 0.0722], [0.01932141, 0.11916382, 0.95034478]];
+  const TO_RGB = [[3.2413774792388685, -1.5376652402851851, -0.49885366846268053], [-0.9691452513005321, 1.8758853451067872, 0.04156585616912061], [0.05562093689691305, -0.20395524564742123, 1.0571799111220335]];
+  const M16 = [[0.401288, 0.650173, -0.051461], [-0.250268, 1.204414, 0.045854], [-0.002079, 0.048952, 0.953127]];
+  const M16I = [[1.8620678, -1.0112547, 0.14918678], [0.38752654, 0.62144744, -0.00897398], [-0.0158415, -0.03412294, 1.0499644]];
+  const yOfL = l => 100 * (l > 8 ? Math.pow((l + 16) / 116, 3) : l / 903.2962962962963);
+  const lOfY = y => { y /= 100; return y <= 216 / 24389 ? y * 24389 / 27 : 116 * Math.cbrt(y) - 16; };
+  // viewing conditions: D65, adapting luminance from L* 50, average surround, background L* 50
+  const WP = [95.047, 100, 108.883], LA = 200 / Math.PI * yOfL(50) / 100, F = 1, C = 0.69, NC = 1;
+  const wRgb = mul(M16, WP);
+  const D = Math.max(0, Math.min(1, F * (1 - (1 / 3.6) * Math.exp((-LA - 42) / 92))));
+  const RGBD = wRgb.map(w => D * (100 / w) + 1 - D);
+  const k = 1 / (5 * LA + 1), k4 = k * k * k * k, FL = k4 * LA + 0.1 * (1 - k4) * (1 - k4) * Math.cbrt(5 * LA);
+  const N = yOfL(50) / WP[1], Z = 1.48 + Math.sqrt(N), NBB = 0.725 / Math.pow(N, 0.2);
+  const adapt = c => { const p = Math.pow(FL * Math.abs(c) / 100, 0.42); return Math.sign(c) * 400 * p / (p + 27.13); };
+  const AW = (() => { const a = wRgb.map((w, i) => adapt(w * RGBD[i])); return (2 * a[0] + a[1] + 0.05 * a[2]) * NBB; })();
+  const T_EXP = Math.pow(1.64 - Math.pow(0.29, N), 0.73);
+  // ARGB int -> { h, c, t }
+  function hct(argb) {
+    const rgb = [(argb >> 16) & 255, (argb >> 8) & 255, argb & 255].map(lin), xyz = mul(TO_XYZ, rgb);
+    const [rA, gA, bA] = mul(M16, xyz).map((v, i) => adapt(v * RGBD[i]));
+    const a = (11 * rA - 12 * gA + bA) / 11, b = (rA + gA - 2 * bA) / 9;
+    const u = (20 * rA + 20 * gA + 21 * bA) / 20, p2 = (40 * rA + 20 * gA + bA) / 20;
+    let h = Math.atan2(b, a) * 180 / Math.PI; if (h < 0) h += 360;
+    const J = 100 * Math.pow(p2 * NBB / AW, C * Z);
+    const eHue = 0.25 * (Math.cos((h < 20.14 ? h + 360 : h) * Math.PI / 180 + 2) + 3.8);
+    const t = 50000 / 13 * eHue * NC * NBB * Math.hypot(a, b) / (u + 0.305);
+    return { h, c: Math.pow(t, 0.9) * T_EXP * Math.sqrt(J / 100), t: lOfY(xyz[1]) };
+  }
+  // CAM16 J, chroma, hue -> linear sRGB (0..100 each when in gamut)
+  function fromJch(J, c, h) {
+    const alpha = c === 0 || J === 0 ? 0 : c / Math.sqrt(J / 100), t = Math.pow(alpha / T_EXP, 1 / 0.9);
+    const hr = h * Math.PI / 180, eHue = 0.25 * (Math.cos(hr + 2) + 3.8);
+    const ac = AW * Math.pow(J / 100, 1 / C / Z), p1 = eHue * (50000 / 13) * NC * NBB, p2 = ac / NBB;
+    const hs = Math.sin(hr), hc = Math.cos(hr);
+    const g = 23 * (p2 + 0.305) * t / (23 * p1 + 11 * t * hc + 108 * t * hs), a = g * hc, b = g * hs;
+    const rgbA = [(460 * p2 + 451 * a + 288 * b) / 1403, (460 * p2 - 891 * a - 261 * b) / 1403, (460 * p2 - 220 * a - 6300 * b) / 1403];
+    const rgbC = rgbA.map((x, i) => Math.sign(x) * (100 / FL) * Math.pow(Math.max(0, 27.13 * Math.abs(x) / (400 - Math.abs(x))), 1 / 0.42) / RGBD[i]);
+    return mul(TO_RGB, mul(M16I, rgbC));
+  }
+  const argbOf = rgb => (255 << 24 | delin(rgb[0]) << 16 | delin(rgb[1]) << 8 | delin(rgb[2])) >>> 0;
+  const gray = t => { const v = delin(yOfL(t)); return (255 << 24 | v << 16 | v << 8 | v) >>> 0; };
+  // the linear sRGB with this hue and chroma whose Y gives tone t, or null when none is in gamut
+  function atChroma(h, c, t) {
+    const y = yOfL(t);
+    let lo = 0, hi = 100, rgb = null;
+    for (let i = 0; i < 30; i++) {
+      const J = (lo + hi) / 2, v = fromJch(J, c, h), vy = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+      if (vy < y) lo = J; else hi = J;
+      rgb = v;
+    }
+    return rgb.every(x => x >= -0.01 && x <= 100.01) ? rgb : null;
+  }
+  function solve(h, c, t) {
+    if (c < 0.5 || t < 0.5 || t > 99.5) return gray(t);
+    const full = atChroma(h, c, t);
+    if (full) return argbOf(full);
+    let lo = 0, hi = c, best = null;
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2, v = atChroma(h, mid, t);
+      if (v) { best = v; lo = mid; } else hi = mid;
+    }
+    return best ? argbOf(best) : gray(t);
+  }
+  const hex = argb => "#" + (argb & 0xffffff).toString(16).padStart(6, "0");
+  const palette = (h, c) => { const memo = {}; return t => memo[t] || (memo[t] = hex(solve(h, c, t))); };
+  // a fixed hue (green for "on", amber for warnings) turned up to 15° toward the seed's, as MCU's Blend.harmonize does
+  function harmonize(h, toward) {
+    const d = ((toward - h) % 360 + 540) % 360 - 180;
+    return (h + Math.sign(d) * Math.min(Math.abs(d) * 0.5, 15) + 360) % 360;
+  }
+  // The roles of a light and a dark scheme from a seed (ARGB int). style: Android's theme_style.
+  function schemes(seed, style) {
+    const s = hct(seed), h = s.h;
+    // Tonal Spot (Android's default), and the styles whose palettes are a fixed hue and chroma; Vibrant is
+    // approximated (its secondary and tertiary hues come from tables in MCU), the other styles get Tonal Spot.
+    // CONTENT keeps the seed's own chroma for primary: the page's fallback, when no wallpaper color is read.
+    const mono = style === "MONOCHROMATIC", calm = style === "SPRITZ" || style === "NEUTRAL", vib = style === "VIBRANT";
+    const pc = mono ? 0 : calm ? 12 : vib ? 200 : style === "CONTENT" ? Math.max(36, s.c) : 36;
+    const P = palette(h, pc), S = palette(h, mono ? 0 : calm ? 8 : vib ? 24 : 16);
+    const T = palette(calm || mono ? h : (h + 60) % 360, mono ? 0 : calm ? 16 : vib ? 32 : 24);
+    const Nn = palette(h, mono ? 0 : calm ? 2 : vib ? 10 : 6), NV = palette(h, mono ? 0 : calm ? 2 : vib ? 12 : 8);
+    const E = palette(25, 84), G = palette(harmonize(145, h), 40), W = palette(harmonize(75, h), 48);
+    const roles = (dark) => {
+      const x = (l, d) => dark ? d : l;
+      const r = {};
+      for (const [name, pal] of [["primary", P], ["secondary", S], ["tertiary", T], ["error", E], ["success", G], ["warning", W]]) {
+        r[name] = pal(x(40, 80)); r["on-" + name] = pal(x(100, 20));
+        r[name + "-container"] = pal(x(90, 30)); r["on-" + name + "-container"] = pal(x(30, 90));
+      }
+      // the "fixed" containers keep their tone in both themes (category icons)
+      r["primary-fixed-dim"] = P(80); r["tertiary-fixed-dim"] = T(80);
+      Object.assign(r, {
+        surface: Nn(x(98, 6)), "on-surface": Nn(x(10, 90)), "on-surface-variant": NV(x(30, 80)),
+        "surface-dim": Nn(x(87, 6)), "surface-bright": Nn(x(98, 24)),
+        "surface-container-lowest": Nn(x(100, 4)), "surface-container-low": Nn(x(96, 10)),
+        "surface-container": Nn(x(94, 12)), "surface-container-high": Nn(x(92, 17)), "surface-container-highest": Nn(x(90, 22)),
+        outline: NV(x(50, 60)), "outline-variant": NV(x(80, 30)),
+        "inverse-surface": Nn(x(20, 90)), "inverse-on-surface": Nn(x(95, 20)), "inverse-primary": P(x(80, 40)),
+        scrim: "#000000", shadow: "#000000",
+      });
+      return r;
+    };
+    return { light: roles(false), dark: roles(true) };
+  }
+  // "#rgb", "#rrggbb", "rrggbb", "ffrrggbb" (Android's ARGB) -> ARGB int, or null
+  function parse(s) {
+    const m = String(s || "").trim().replace(/^#/, "").match(/^(?:[0-9a-f]{2})?([0-9a-f]{6})$|^([0-9a-f]{3})$/i);
+    if (!m) return null;
+    const v = m[1] || m[2].replace(/./g, ch => ch + ch);
+    return (0xff000000 | parseInt(v, 16)) >>> 0;
+  }
+  return { hct, solve, hex, schemes, parse };
+})();
+/* The theme: one seed's light and dark roles over the fallback's. The seed comes from the phone's wallpaper
+   (read with the rest of the phone's state, then kept for the next visit), else the KernelSU manager's own
+   primary color, else the fallback. */
+const SEED_KEY = "s23t.seed", FALLBACK_SEED = "#2a66e3";
+function themeCss(seed, style) {
+  const sc = M3.schemes(seed, style), vars = r => Object.entries(r).map(([k, v]) => "--md-sys-color-" + k + ":" + v + ";").join("");
+  return ":root{" + vars(sc.light) + "}@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + vars(sc.dark) + "}}:root[data-theme=dark]{" + vars(sc.dark) + "}";
+}
+function applyTheme(seedText, style) {
+  const seed = M3.parse(seedText);
+  if (seed == null) return false;
+  let el = document.getElementById("m3-dyn");
+  if (!el) { el = document.createElement("style"); el.id = "m3-dyn"; document.head.append(el); }
+  const key = M3.hex(seed) + "|" + (style || "");
+  if (el.dataset.key !== key) { el.textContent = themeCss(seed, style); el.dataset.key = key; }
+  document.documentElement.dataset.seed = M3.hex(seed);
+  return true;
+}
+(function () {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SEED_KEY) || "null"); } catch (e) { saved = null; }
+  if (!(saved && applyTheme(saved.seed, saved.style))) applyTheme(FALLBACK_SEED, "CONTENT");
+})();
+</script>
 </head>
 <body>
+<div class="appbar" id="appbar" aria-hidden="true"><div class="appbar-in"><span class="appbar-title">S23 Ultra Tweaks</span></div></div>
 <div class="wrap">
   <header class="title-area" id="top">
     <h1>S23 Ultra Tweaks</h1>
     <p class="sub" id="on-count" hidden></p>
-    <p class="phone"><span id="phone"></span> <span id="version" hidden></span></p>
+    <p class="phone"><span class="sym" data-sym="smartphone" aria-hidden="true"></span><span><span id="phone"></span> <span id="version" hidden></span></span></p>
   </header>
 
   <div id="loading" class="loading" role="status"><div class="spinner" aria-hidden="true"></div><span>Reading the phone…</span></div>
@@ -327,7 +696,7 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
   <main id="main" class="wrap-main" hidden>
     <div id="alerts"></div>
     <section class="notice info" id="appupd" hidden aria-labelledby="appupd-h">
-      <h3 id="appupd-h">AirDrop's apps</h3>
+      <div class="notice-head"><span class="sym" data-sym="update" aria-hidden="true"></span><h3 id="appupd-h">AirDrop's apps</h3></div>
       <p class="small">AirDrop runs on Quick Share and Google Play services. Keep them up to date, then apply again if AirDrop stops showing.</p>
       <div class="row-btns">
         <button class="btn primary" id="qsupdate" type="button" hidden>Update Quick Share in Galaxy Store</button>
@@ -337,12 +706,13 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
 
     <label class="search">
       <span class="vh">Find a feature</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <span class="sym" data-sym="search" aria-hidden="true"></span>
       <input id="q" type="search" placeholder="Find a feature, like AirDrop or Log video" autocomplete="off">
     </label>
+    <div class="cat-chips" id="cat-chips" role="group" aria-label="Show a category"></div>
 
     <section class="starter" id="starter" hidden aria-labelledby="starter-h">
-      <h2 id="starter-h">Not sure what to pick?</h2>
+      <div class="starter-head"><span class="sym" data-sym="auto_awesome" aria-hidden="true"></span><h2 id="starter-h">Not sure what to pick?</h2></div>
       <p id="starter-p">These are tested and safe to try. You can turn any of them off later.</p>
       <div class="row-btns">
         <button class="btn primary" type="button" id="pick-rec">Pick the ones we recommend</button>
@@ -351,18 +721,18 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
     </section>
 
     <div id="tweaks"></div>
-    <div class="group" id="no-match" hidden><div class="empty" id="no-match-text"></div></div>
+    <div id="no-match" hidden><div class="empty" id="no-match-text"></div></div>
 
     <section class="help" aria-labelledby="help-h">
-      <div class="help-head"><span class="ico" data-icon="help"></span><h2 id="help-h">Something not working?</h2></div>
-      <p>Make a bug report right after it happens (within an hour or so). The module keeps a log of the last hour or more, so you don't need to record anything first. Attach the file to a GitHub issue or the XDA thread.</p>
-      <div><button class="btn primary" id="report" type="button">Make a bug report</button></div>
+      <div class="help-head"><span class="ico" data-icon="bug_report"></span><h2 id="help-h">Something not working?</h2></div>
+      <p>Make a bug report soon after it happens (within a few hours). The module keeps a log of the last few hours, so you don't need to record anything first. Attach the file to a GitHub issue or the XDA thread.</p>
+      <div><button class="btn" id="report" type="button">Make a bug report</button></div>
     </section>
 
     <details class="adv" id="adv">
       <summary>More options</summary>
       <div class="adv-row">
-        <span class="ico" data-icon="restart"></span>
+        <span class="ico" data-icon="restart_alt"></span>
         <div>
           <div class="item-name" id="as-label">Turn features back on after a restart</div>
           <div class="item-desc" id="as-desc">Re-applies your last applied picks about a minute after the phone starts.</div>
@@ -371,12 +741,12 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
         <label class="switch-hit"><input type="checkbox" role="switch" class="switch" id="autostart" aria-labelledby="as-label" aria-describedby="as-desc persist-hint"></label>
       </div>
       <div class="adv-row">
-        <span class="ico" data-icon="bolt"></span>
+        <span class="ico" data-icon="replay"></span>
         <div><div class="item-name" id="reapply-l">Apply again</div><div class="item-desc">Re-applies what you picked, also when nothing changed: it starts a helper that stopped, or fetches a file again.</div></div>
         <button class="btn" id="reapply" type="button">Apply again</button>
       </div>
       <div class="adv-row">
-        <span class="ico" data-icon="restart"></span>
+        <span class="ico" data-icon="refresh"></span>
         <div><div class="item-name">Check again</div><div class="item-desc">Reads what's on from the phone again.</div></div>
         <button class="btn" id="refresh" type="button">Refresh</button>
       </div>
@@ -391,7 +761,7 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
         <button class="btn" id="wifi7page" type="button">Open</button>
       </div>
       <div class="adv-row">
-        <span class="ico" data-icon="list"></span>
+        <span class="ico" data-icon="receipt_long"></span>
         <div><div class="item-name">Boot log</div><div class="item-desc">What the module did the last times the phone started.</div></div>
         <details class="sub" id="bootlog">
           <summary>Show the boot log</summary>
@@ -399,7 +769,7 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
         </details>
       </div>
       <div class="adv-row">
-        <span class="ico" data-icon="trash"></span>
+        <span class="ico" data-icon="delete"></span>
         <div><div class="item-name">Remove AirDrop's Play services settings</div><div class="item-desc">Only before removing the module for good. AirDrop stops working until you apply again.</div></div>
         <button class="btn danger" id="unflag" type="button">Remove</button>
       </div>
@@ -410,35 +780,40 @@ details.logbox > summary { padding: 16px 20px; min-height: 52px; }
         <p class="tray-sentence" id="tray-sentence" aria-live="polite"></p>
         <ul class="tray-effects" id="tray-effects"></ul>
         <div class="tray-actions">
-          <button class="btn primary" id="apply" type="button">Apply</button>
-          <button class="btn quiet" id="undo" type="button" hidden>Undo</button>
+          <button class="btn quiet" id="undo" type="button" hidden><span class="sym" data-sym="undo" aria-hidden="true"></span>Undo</button>
+          <button class="btn fab" id="apply" type="button">Apply</button>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- Progress view -->
-  <section id="progress" hidden>
+  <!-- Progress view: a full-screen surface while the apply runs (body.applying) -->
+  <section id="progress" hidden aria-labelledby="p-title">
+    <div class="p-kicker"><span class="sym" data-sym="bolt" aria-hidden="true"></span>S23 Ultra Tweaks</div>
     <h2 class="p-title" id="p-title">Applying</h2>
     <div class="status-line" id="p-status">
       <div class="spinner" id="p-spin" aria-hidden="true"></div>
       <span id="p-status-text" role="status" aria-live="polite">Starting…</span>
       <span class="secs" id="p-secs" aria-hidden="true"></span>
     </div>
+    <div class="wave" id="p-wave" role="progressbar" aria-label="Apply progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="wave-active" id="p-wave-a"></div><div class="wave-track"></div></div>
     <p class="now-line" id="p-step" hidden></p>
     <div id="p-chips"></div>
     <ol class="steps" id="p-stages"></ol>
-    <div class="callout" id="p-note-box"><p id="p-note"></p></div>
+    <div class="callout" id="p-note-box"><span class="sym" data-sym="do_not_touch" aria-hidden="true"></span><p id="p-note"></p></div>
     <div id="p-result"></div>
     <details class="logbox" id="p-details">
       <summary>What it's doing, step by step</summary>
       <ol class="log" id="p-log"></ol>
     </details>
+    <p class="p-hold" id="p-hold"><span class="sym" data-sym="do_not_touch" aria-hidden="true"></span>The screen ignores taps until the apply ends</p>
     <button class="btn primary block" id="p-back" type="button" hidden>Back to features</button>
   </section>
 </div>
 
 <div id="dialog-root"></div>
+<div class="shield" id="shield" hidden aria-hidden="true"></div>
+<div class="snackbar" id="snackbar" role="status" aria-live="polite" hidden></div>
 
 <script>
 /* ======================================================================
@@ -475,6 +850,8 @@ const TWEAKS = [
   { id: "airdrop", cat: "connect", dl: 20, persist: "remove", keeps: "AirDrop's Play services flags", name: "AirDrop with iPhones and Macs", desc: "Send and receive files with Apple devices from Quick Share.", tech: "Uses the S24's Wi-Fi driver and firmware, and Google's Mosey. Its Play services flags stay until you remove them under More options." },
   { id: "wifi7", cat: "connect", needs: "airdrop", name: "Wi-Fi 7 multi-link", desc: "Connects to Wi-Fi 7 routers as a Wi-Fi 7 phone, using two bands at once.", tech: "The S24's wpa_supplicant and MLO driver settings, on AirDrop's Wi-Fi driver." },
   { id: "wifi7icon", cat: "connect", dl: 17, pay: "chargewatts", exp: true, name: "Wi-Fi 7 icon in the status bar", desc: "Shows the 7 badge when you're on Wi-Fi 7, instead of the Wi-Fi 6 icon.", tech: "The icon is already in SystemUI; this lets it pick it. It shares the patched SystemUI with Charging speed in watts, built for this phone's exact version (checked by MD5; so far S918WVLU8GZIF's and S918BXXUAGZIF's)." },
+  { id: "usbncm", cat: "connect", persist: "unpick", name: "USB tethering for Mac", desc: "USB tethering a Mac can use with no driver to install.", tech: "Switches USB tethering from Samsung's RNDIS to CDC-NCM, which macOS, Linux and Windows 11 drive themselves; Windows 7/8 and many Windows 10 PCs need RNDIS, so leave it off there. It's an Android setting (tether_force_usb_functions) and stays after a reboot until you un-pick it. The computer also sees the phone under its own name (Settings → About phone → Name, read at each apply) instead of SAMSUNG_Android, from the next replug. Tested on an S918W with a Mac (macOS 27.2)." },
+  { id: "applehotspot", cat: "connect", name: "Hotspot as an iPhone hotspot", desc: "Macs and iPhones treat your Mobile Hotspot as an iPhone Personal Hotspot and use less data on it.", tech: "Adds Apple's Personal Hotspot element (vendor element 00:17:F2 type 6) to the hotspot's beacons. macOS then marks the connection expensive and turns on Low Data Mode, as for an iPhone hotspot. Samsung writes the hotspot's vendor elements at every hotspot start, so a small helper adds Apple's each time. Not Instant Hotspot, which needs an iPhone signed in to your Apple Account. Tested on an S918W with a Mac (macOS 27.2)." },
   { id: "hotspot6g", cat: "connect", name: "6 GHz hotspot", desc: "Share your connection on the faster 6 GHz band. Samsung Wallet keeps working.", tech: "Wi-Fi 6E at 160 MHz; needs WPA3. The phone's country isn't changed." },
   { id: "logvideo", cat: "camera", dl: 30, name: "Log video", desc: "Flat, colour-gradable 10-bit video in Pro video.", tech: "Log recording in 10-bit HEVC." },
   { id: "camextras", cat: "camera", persist: "remove", keeps: "Director's view", name: "Director's view and horizon lock", desc: "Record with the front and back cameras at once, and level small tilts in video.", tech: "Horizon lock levels tilts up to about 20°, not a full turn." },
@@ -493,13 +870,15 @@ const TWEAKS = [
   { id: "anamorphic", cat: "camera", name: "Anamorphic desqueeze", desc: "For anamorphic lenses: 1.33×, 1.55× or 2.0×." },
   { id: "profps", cat: "camera", name: "More frame rates", desc: "24 fps in Video, more rates in Pro video, and 4K 120 in Slow motion.", tech: "24 fps and the 10× lens in Pro video need a stock Samsung Camera the patch knows; with a Galaxy Store update of Camera those two are skipped and the rest still applies." },
   { id: "uhd60lenses", cat: "camera", exp: true, name: "4K 60 fps on every lens", desc: "Keeps all four lens buttons in Video at 4K 60 fps.", tech: "No stabilization at 3× and 10×, and the preview can freeze while zooming." },
+  { id: "camlab", cat: "camera", exp: true, name: "Camera lab", desc: "Super steady and Night hyperlapse in Hyperlapse, and DOF adapter correction.", tech: "Switches the S23's own Camera app already has, left off by default. A switch listed in /data/adb/s23tweaks/camlab-skip.txt is left out." },
   { id: "display", cat: "display", name: "Wallpaper on Always On Display", desc: "Shows your lock screen wallpaper on AOD, with brightness that follows the room." },
   { id: "colortone", cat: "display", dl: 1, name: "Adaptive color tone", desc: "Screen colour follows the light around you, as on the S24." },
   { id: "vulkan", cat: "display", name: "Vulkan graphics", desc: "Apps draw the way they do on the S24. Some clock animations may stutter more.", tech: "Apps render with Vulkan instead of OpenGL. Turn it off if the lock screen's stretchable clocks stutter." },
   { id: "weather", cat: "display", persist: "unpick", keeps: "the weather effect's AI Core stub app", name: "Live weather on the lock screen", desc: "Rain, snow, fog or sun moves over your wallpaper.", tech: "Brings back the Weather button in the lock screen editor; installs a 12 KB AI Core stub. The AI-generated weather wallpapers stay off." },
-  { id: "chargewatts", cat: "display", dl: 17, exp: true, name: "Charging speed in watts", desc: "Shows how fast the phone is charging, and what's holding it back.", tech: "On the lock screen, Always On Display and the charging notification, like “63% • 10.8 / 27 W (phone warm)”. Swaps in a patched SystemUI and Always On Display built for this phone's exact versions (checked by MD5)." },
+  { id: "netspeed", cat: "display", persist: "unpick", name: "Network speed in the status bar", desc: "See how fast data is moving, right in the status bar.", tech: "Samsung's own speed meter: SystemUI has it, but Settings hides its switch on most S23 firmware. This sets the setting it reads (network_speed). Stays after a reboot until you un-pick it." },
+  { id: "chargewatts", cat: "display", dl: 17, name: "Charging speed in watts", desc: "Shows how fast the phone is charging, and what's holding it back.", tech: "On the lock screen, Always On Display and the charging notification, like “63% • 10.8 / 27 W (phone warm)”. Swaps in a patched SystemUI and Always On Display built for this phone's exact versions (checked by MD5)." },
   { id: "galaxyai", cat: "ai", dl: 219, name: "Newer Now Brief, Creative Studio and Call Assist", desc: "The S24's newer versions of these three Galaxy AI apps." },
-  { id: "nowbriefnews", cat: "ai", dl: 36, persist: "unpick", name: "News in Now Brief", desc: "Adds the News card. Installs Samsung News from the Galaxy Store.", tech: "Kept only if it's signed by Samsung. Turning it off and applying uninstalls it." },
+  { id: "nowbriefnews", cat: "ai", dl: 36, persist: "unpick", name: "News in Now Brief", desc: "Adds the News card. Installs Samsung News from the Galaxy Store.", tech: "Kept only if it's signed by Samsung. Turning it off and applying uninstalls it. Now Brief 7.4 and later (a Galaxy Store update) show News only on phones with a newer Galaxy AI version than the S23's, so with those the card can't show." },
   { id: "highlights", cat: "ai", persist: "unpick", keeps: "Notification highlights' settings", name: "Notification highlights", desc: "Important notifications go to the top, and long chats get a summary.", tech: "Summaries need a Samsung account, Language Core and a supported messaging app. Samsung hasn't released the summary model for the S23's chip yet, so summaries can stay empty." },
   { id: "audioeraser", cat: "ai", dl: 34, name: "Audio Eraser", desc: "Remove wind, noise, music or voices from videos in Gallery." },
   { id: "settingssearch", cat: "ai", dl: 10, name: "New Settings search", desc: "The S24's search bar in Settings.", tech: "Natural-language answers stay off." },
@@ -510,6 +889,8 @@ const TWEAKS = [
   { id: "features", cat: "system", name: "Louder internet calls", desc: "Calls in apps like WhatsApp get louder.", tech: "Also the Auto power on/off schedule, which Samsung shows only on Chinese models." },
   { id: "wearretry", cat: "system", persist: "unpick", exp: true, name: "Galaxy Watch battery fix", desc: "Stops the phone draining while your watch is out of range.", tech: "Play services stops retrying the watch every few seconds. Uses AirDrop's Play services download." },
   { id: "hideksu", cat: "system", dl: 12, name: "Hide root from banking apps", desc: "Apps that refuse to run on rooted phones stop noticing.", tech: "A patched services.jar hides the KernelSU manager; needs the KernelSU manager app installed. Also hides the module's files from apps you installed (overrides in /data/adb/s23tweaks/hide-apps.txt)." },
+  { id: "nosecure", cat: "system", name: "Screenshots everywhere", desc: "Take screenshots, record the screen and use Circle to Search in apps that block them.", tech: "Android's own developer switch for secure windows (disable_secure_windows), which the window manager normally takes only on debug builds: the module makes the phone read as one for about a second while it flips it. Nothing is patched; it lasts until a reboot and is set again at boot. Streaming apps can still show black video, which their DRM protects separately, and protected screens (banking apps) also show in Recents while it's on." },
+  { id: "lmkfix", cat: "system", name: "Fewer app reloads", desc: "Apps you switch back to stay open instead of starting over.", tech: "Samsung's memory killer counts zram as if it held no more than it uses, so it thinks swap is nearly full with gigabytes free and closes background apps every few seconds. This sets its own compression ratio to 3 (ro.lmk.swap_compression_ratio, which Google's config sync can't clear); zram really holds about 3 times what it uses. Tested on an S918W." },
   { id: "callrec", cat: "carrier", name: "Call recording", desc: "Record calls in the Phone app." },
   { id: "india", cat: "carrier", persist: "unpick", keeps: "India carrier config's block on the carrier-switch prompt", name: "Indian carrier features", desc: "For Airtel and Jio: 5G standalone switch, call recording, Smart IVR and Samsung Wallet India.", tech: "The phone reports itself as the Indian model while it's on; the sales code on disk isn't touched. Includes the 6 GHz hotspot. Adding bank cards may still fail." },
   { id: "dual5g", cat: "carrier", persist: "unpick", name: "5G on both SIMs", desc: "Both SIMs can use 5G standalone at the same time.", tech: "Adds your SIMs' country to the modem's 5G+5G list. The original file is backed up to Download/s23tweaks-modem-backup first; the modem restarts once (about 15 seconds without signal)." },
@@ -525,60 +906,37 @@ const BUNDLES = [
 ];
 // what "Pick the ones we recommend" turns on: tested, and small downloads
 const RECOMMENDED = ["battery", "display", "colortone", "logvideo", "camextras", "cameratweaks", "settingssearch", "audioeraser", "highlights"];
-// Icons: line drawings on a 24×24 grid, one per row (ICON_OF), on the colour of its category (TINT).
-const ICONS = {
-  share: "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
-  wifi: "M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
-  hotspot: "M12 12h.01M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8",
-  video: "M3 7h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 10.5l5-3v9l-5-3",
-  dualcam: "M3 6h7v12H3zM14 6h7v12h-7zM6.5 10v4M17.5 10v4",
-  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
-  frame: "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8.5 17a4 4 0 0 1 7 0",
-  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
-  sliders: "M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M7 15v4",
-  lens: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
-  drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
-  layers: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5",
-  cloud: "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7z",
-  bolt: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
-  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z",
-  news: "M4 5h13v14H5a1 1 0 0 1-1-1V5zM17 9h3v9a1 1 0 0 1-1 1h-2M7 9h7M7 13h7M7 16h4",
-  bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4",
-  wave: "M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2",
-  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
-  call: "M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 5a2 2 0 0 1 2-2z",
-  record: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
-  mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
-  battery: "M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM22 11v2M5 11v2M8 11v2M11 11v2",
-  volume: "M4 9h3l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12",
-  watch: "M9 7h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 7l1-4h4l1 4M9 17l1 4h4l1-4",
-  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4",
-  signal: "M4 20v-3M9 20v-7M14 20V9M19 20V5",
-  sim: "M7 3h7l4 4v14H7zM10 11h5v6h-5z",
-  pin: "M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
-  flag: "M5 21V4M5 4h12l-2 4 2 4H5",
-  restart: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
-  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
-  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
-  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01",
+// Icons: Material Symbols Rounded, by name (SYM: name -> code point), one per row (ICON_OF), on its
+// category's container and shape (the CSS, by data-cat). tools/webfonts.py keeps exactly these code points
+// in fonts/MaterialSymbolsRounded.woff2, so a name added here needs that script run again. The CSS uses
+// check, remove, expand_more, radio_button_unchecked, check_circle and error by code point too.
+const SYM = {
+  share: "e80d", wifi: "e63e", wifi_tethering: "e1e2", videocam: "e04b", cameraswitch: "efeb", hdr_auto: "f01a",
+  hdr_on: "e3ee", center_focus_strong: "e3b4", camera_front: "f2c9", tune: "e429", camera: "e3af", wallpaper: "e1bc",
+  palette: "e40a", layers: "e53b", partly_cloudy_day: "f172", bolt: "ea0b", auto_awesome: "e65f", newspaper: "eb81",
+  notifications_active: "e7f7", graphic_eq: "e1b8", manage_search: "f02f", phone_in_talk: "e61d", record_voice_over: "e91f",
+  mic: "e31d", battery_full: "e1a5", volume_up: "e050", watch: "e334", shield: "e9e0", voicemail: "e0d9", flag: "f0c6",
+  sim_card: "e32b", signal_cellular_alt: "e202", location_on: "f1db",
+  search: "e8b6", close: "e5cd", bug_report: "e868", restart_alt: "f053", refresh: "e5d5", replay: "e042",
+  receipt_long: "ef6e", delete: "e92e", update: "e923", smartphone: "e7ba", undo: "e166", done_all: "e877",
+  check: "e5ca", check_circle: "f0be", error: "f8b6", warning: "f083", info: "e88e", remove: "e15b",
+  expand_more: "e5cf", radio_button_unchecked: "e836", do_not_touch: "f1b0", history: "e8b3", science: "ea4b",
 };
+function sym(name, cls) {
+  return h("span", { class: "sym" + (cls ? " " + cls : ""), "aria-hidden": "true", text: String.fromCodePoint(parseInt(SYM[name] || SYM.auto_awesome, 16)) });
+}
 const ICON_OF = {
-  airdrop: "share", wifi7: "wifi", wifi7icon: "wifi", hotspot6g: "hotspot",
-  logvideo: "video", camextras: "dualcam", camerahdr: "sun", hdr2023: "sun", autoframe: "frame", tenbit: "person",
-  cameratweaks: "sliders", uhd60lenses: "lens",
-  display: "phone", colortone: "drop", vulkan: "layers", weather: "cloud", chargewatts: "bolt",
-  galaxyai: "sparkle", nowbriefnews: "news", highlights: "bell", audioeraser: "wave", settingssearch: "search",
-  callscreen: "call", bargein: "mic", rambler: "mic",
-  battery: "battery", features: "volume", wearretry: "watch", hideksu: "shield",
-  callrec: "record", india: "flag", dual5g: "sim", nronly: "signal", natroam: "pin",
+  airdrop: "share", wifi7: "wifi", wifi7icon: "wifi", hotspot6g: "wifi_tethering", applehotspot: "wifi_tethering",
+  logvideo: "videocam", camextras: "cameraswitch", camerahdr: "hdr_auto", hdr2023: "hdr_on", autoframe: "center_focus_strong", tenbit: "camera_front",
+  cameratweaks: "tune", uhd60lenses: "camera", camlab: "science",
+  display: "wallpaper", colortone: "palette", vulkan: "layers", weather: "partly_cloudy_day", chargewatts: "bolt",
+  galaxyai: "auto_awesome", nowbriefnews: "newspaper", highlights: "notifications_active", audioeraser: "graphic_eq", settingssearch: "manage_search",
+  callscreen: "phone_in_talk", bargein: "record_voice_over", rambler: "mic",
+  battery: "battery_full", features: "volume_up", wearretry: "watch", hideksu: "shield",
+  callrec: "voicemail", india: "flag", dual5g: "sim_card", nronly: "signal_cellular_alt", natroam: "location_on",
 };
-const TINT = { connect: "#2a66e3", camera: "#d9622b", display: "#7b4fd6", ai: "#0e8c87", system: "#18864a", carrier: "#c8463a" };
 function icon(id, cat, name) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
-  path.setAttribute("d", ICONS[name || ICON_OF[id]] || ICONS.sparkle); svg.append(path);
-  return h("span", { class: "ico", style: "--tint:" + (TINT[cat] || "var(--accent)") }, svg);
+  return h("span", { class: "ico", "data-cat": cat || "tool" }, sym(name || ICON_OF[id] || "auto_awesome"));
 }
 const BUNDLE_OF = {};
 for (const b of BUNDLES) for (const id of b.ids) BUNDLE_OF[id] = b;
@@ -602,11 +960,11 @@ const IDS = TWEAKS.map(t => t.id);
 const STAYS_FALLBACK = "airdrop wifi7 battery india callrec vulkan audioeraser hdr2023 colortone highlights tenbit galaxyai settingssearch hideksu profps".split(" ");
 // Tweaks that never make Android (the framework) restart. An apply re-applies every pick, so the
 // black-screen warning is left out only when every pick, and everything that's on now, is in this list.
-const NO_FRAMEWORK_RESTART = ["tenbit", "callscreen", "nowbriefnews", "dual5g", "wearretry", "rambler", "chargewatts", "wifi7icon"];
+const NO_FRAMEWORK_RESTART = ["tenbit", "callscreen", "nowbriefnews", "dual5g", "wearretry", "rambler", "chargewatts", "wifi7icon", "usbncm", "applehotspot", "lmkfix", "netspeed", "nosecure"];
 // the helper daemons "probe" can report as not running ("dead")
 const HELPERS = {
   hidemnt: "HideKSU's mount hiding", loop: "AirDrop's Mosey service", guard: "AirDrop's Wi-Fi crash guard",
-  moseyheal: "AirDrop's Mosey repair", recorder: "the log recorder",
+  moseyheal: "AirDrop's Mosey repair", recorder: "the log recorder", hotspotie: "the iPhone-hotspot helper",
 };
 
 const WHERE = {
@@ -618,6 +976,7 @@ const WHERE = {
   natroam: ["No national roaming", "The R icon is gone on national roaming. Data roaming in Mobile networks now matters only abroad."],
   dual5g: ["Dual SIM 5G", "Both SIMs can now sit on 5G standalone at the same time. Whether each one shows 5G still depends on its coverage. To undo, un-pick it and apply: the original modem file goes back."],
   india: ["5G standalone and call recording", "Settings → Connections → Mobile networks → Use 5G standalone networks; Phone app → Settings → Record calls."],
+  applehotspot: ["Hotspot as an iPhone hotspot", "Turn Mobile Hotspot off and on once (its clients drop), then join it from the Mac: macOS treats it as an iPhone Personal Hotspot, marks it expensive and uses Low Data Mode. Untested on a Mac: if nothing changes, un-pick it."],
   hotspot6g: ["6 GHz hotspot", "Settings → Connections → Mobile Hotspot → Band → 6 GHz (security WPA3)."],
   wifi7: ["Wi-Fi 7", "Multi-link needs a Wi-Fi 7 router with MLO on. The Wi-Fi 7 mode page is under More options."],
   display: ["Always On Display", "Lock screen and AOD → Always On Display → Show Lock screen wallpaper. AOD brightness now follows the room light."],
@@ -632,6 +991,7 @@ const WHERE = {
   hdr2023: ["2023 ArcSoft HDR", "Nothing to set. Bracketed HDR (backlit scenes) is tested; hybrid HDR (ordinary daylight) loads but is untested. If photos look wrong, turn it off."],
   tenbit: ["Front-camera 10-bit", "Nothing to set. Apps that offer 10-bit or HDR video (HLG) now offer it on the selfie camera too; Samsung Camera already had its own."],
   profps: ["Frame-rate unlocks", "Camera → Video → resolution/FPS: 24 fps on FHD, UHD and 8K (rear and front). Pro video: 4K/21:9 25/48/50/100/120, FHD 25/48/50/100, 8K 25; the 10× tele appears at 25/48/50 on S918BXXUAGZIF with the patched Camera, elsewhere it stays hidden. Slow motion: 4K120 and FHD120, with the FHD240 menu entry rebuilt."],
+  camlab: ["Camera lab", "Camera → More → Hyperlapse → quick controls: Super steady or Night hyperlapse. Camera Assistant → DOF adapter correction."],
   uhd60lenses: ["4K60 on all lenses", "Camera → Video → UHD 60 fps. The 0.6×, 1×, 3× and 10× lens buttons stay available (no remosaic crop fallback). Experimental: no stabilization at 3× and 10×, and the preview can freeze while zooming; unpick it if that matters to you."],
   wideflash: ["Flash on ultrawide", "Camera → Photo: flash on; Video: torch on. Camera Assistant now shows the ultrawide flash option."],
   cameratweaks: ["Camera Tweaks", "24 fps: Camera → Video → resolution/FPS. Ultrawide flash: Photo flash / Video torch. Tint: Pro or Pro video → white balance. Zoom rocker: Video zoom. 4K120: Slow motion → 4K120 (Log needs the Log video tweak). Camera Assistant: video softening, AF speed/sensitivity, auto exposure limit and anamorphic desqueeze. Touch focus: Slow motion. USB-C: Camera → Settings → Storage. Pro rates: Camera → More → Pro video."],
@@ -649,12 +1009,39 @@ const WHERE = {
   bargein: ["Bixby barge-in", "Untested: start talking while Bixby is answering."],
   wearretry: ["Watch battery fix", "Untested: nothing to do. If the watch stops reconnecting after it's been away, unpick this."],
   weather: ["Lock screen weather effect", "Wallpaper and style → Lock screen → Weather → Done. It animates only when the weather has rain, snow, fog or daytime sun; cloudy or clear nights show nothing."],
-  chargewatts: ["Charging watts", "Plug in: the lock screen, Always On Display and charging notification show the watts going into the battery / the most this charging step allows, and why: where the step drops, or what holds it back (phone warm, tapering as the battery fills, a 25 W charger). Experimental: if the lock screen, AOD or status bar misbehaves, unpick it and apply."],
+  chargewatts: ["Charging watts", "Plug in: the lock screen, Always On Display and charging notification show the watts going into the battery / the most this charging step allows, and why: where the step drops, or what holds it back (phone warm, tapering as the battery fills, a 25 W charger). If the lock screen, AOD or status bar misbehaves, unpick it and apply."],
+  usbncm: ["USB tethering for Mac", "Plug the phone into the Mac, then Settings → Connections → Mobile Hotspot and Tethering → USB tethering. The Mac gets a new Ethernet-type connection (System Settings → Network). While it's on, Samsung's switch greys out and mentions MirrorLink: that's how it shows NCM tethering, and tethering is on. Unplug the cable to stop. The Mac lists the phone under its name (Settings → About phone → Name) from the next replug; after renaming the phone, apply again."],
+  nosecure: ["Screenshots everywhere", "Nothing to set: screenshots, screen recording and Circle to Search now work in apps that blocked them."],
+  lmkfix: ["Fewer app reloads", "Nothing to do: apps you leave in the background stay open longer. If the phone ever stutters when memory is full, un-pick it."],
+  netspeed: ["Network speed in the status bar", "The speed shows in the status bar while the screen is on. Un-pick it to hide it again."],
   wifi7icon: ["Wi-Fi 7 status icon", "Connect to a Wi-Fi 7 (802.11be) router: the status bar Wi-Fi icon gets the \"7\" badge instead of showing Wi-Fi 6. It updates when the connection changes. Experimental: if the status bar misbehaves, unpick it and apply."],
 };
 
 // shown with an apply this page didn't start, whose picks it doesn't know
-const CONFIRM_TEXT = "Wi-Fi and the hotspot drop for ~30 s (AirDrop/Wi-Fi 7), and the screen goes black for ~30 s while Android restarts. This page closes during that; reopen it to see the result.";
+const CONFIRM_TEXT = "Wi-Fi and the hotspot drop for ~30 s (AirDrop/Wi-Fi 7), and the screen goes black for ~20 s while Android restarts. This page closes during that; reopen it to see the result.";
+
+/* ---------------- expressive shapes ----------------
+   Rounded polar shapes (r = 1 + a·cos(n·θ)) as clip-path polygons with the same number of points, so the
+   loading indicator can morph from one to the next: --shape-<name> for the category icons, and the
+   indicator's keyframes in M3 Expressive's order (soft burst, cookie, pentagon, pill, sunny, 4-leaf cookie, oval). */
+(function shapes() {
+  const K = 96;
+  const poly = (n, a, rot) => {
+    const pts = [];
+    let max = 0;
+    for (let i = 0; i < K; i++) { const t = i / K * 2 * Math.PI, r = 1 + a * Math.cos(n * (t - (rot || 0))); pts.push([t, r]); max = Math.max(max, r); }
+    return "polygon(" + pts.map(([t, r]) => (50 + 50 * r / max * Math.cos(t)).toFixed(2) + "% " + (50 + 50 * r / max * Math.sin(t)).toFixed(2) + "%").join(",") + ")";
+  };
+  const S = {
+    burst: poly(10, 0.075), cookie9: poly(9, 0.075), pentagon: poly(5, 0.085, -Math.PI / 2), pill: poly(2, 0.22),
+    sunny: poly(8, 0.06), cookie4: poly(4, 0.12, Math.PI / 4), oval: poly(2, 0.1, Math.PI / 4),
+    clover4: poly(4, 0.16, Math.PI / 4), cookie6: poly(6, 0.085),
+  };
+  const seq = ["burst", "cookie9", "pentagon", "pill", "sunny", "cookie4", "oval", "burst"];
+  const css = ":root{" + Object.entries(S).map(([k, v]) => "--shape-" + k + ":" + v + ";").join("") + "}"
+    + "@keyframes li-morph{" + seq.map((k, i) => (i * 100 / (seq.length - 1)).toFixed(2) + "%{clip-path:" + S[k] + "}").join("") + "}";
+  const el = document.createElement("style"); el.id = "m3-shapes"; el.textContent = css; document.head.append(el);
+})();
 
 Object.assign(WHERE, {
   perfboost: ["Launch boost disabled", "Nothing to set; perf-hal-2-3 reloaded without the 2s all-core max-clock boost."],
@@ -680,8 +1067,23 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 function hasKsu() { return typeof window.ksu !== "undefined" && window.ksu && typeof window.ksu.exec === "function"; }
-function toast(msg) {
+// Android's own toast: for what is said as the page hands over to another app (a store page), which a
+// snackbar on this page wouldn't be seen in
+function sysToast(msg) {
   try { if (window.ksu && typeof ksu.toast === "function") { ksu.toast(String(msg)); return; } } catch (e) { /* fall through */ }
+  toast(msg);
+}
+// A snackbar: one line at the bottom for a few seconds. With the page in the background, Android's toast.
+let snackTimer = null;
+function toast(msg) {
+  if (document.hidden && window.ksu && typeof ksu.toast === "function") { sysToast(msg); return; }
+  const el = $("snackbar");
+  if (!el) return;
+  clearTimeout(snackTimer);
+  el.hidden = true; el.textContent = String(msg);
+  void el.offsetWidth;   // restarts its entrance
+  el.hidden = false;
+  snackTimer = setTimeout(() => { el.hidden = true; }, Math.min(8000, 3000 + String(msg).length * 40));
 }
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -778,6 +1180,10 @@ const PARTS = {
   applying: TW + " applying 2>/dev/null; echo",
   clock: "cat /proc/uptime; date +%s; stat -c %Y " + LOG + " 2>/dev/null || echo 0; cat /proc/sys/kernel/random/boot_id 2>/dev/null",
   dl: "stat -c '%s %n' " + DL_DIR + "/* 2>/dev/null",
+  // The wallpaper's color (Monet), for the page's colors: Android's theme settings name the seed color and
+  // style. Without a seed there, the system accent color itself (part "accent"), as the overlays set it.
+  theme: "t=$(settings get secure theme_customization_overlay_packages 2>/dev/null); echo \"$t\"; case \"$t\" in *system_palette*|*accent_color*) ;; "
+    + "*) echo @@accent; cmd overlay lookup --user 0 android android:color/system_accent1_500 2>/dev/null ;; esac",
   log: "cat " + LOG + " 2>/dev/null",
 };
 function partsCmd(names) { return names.map(n => "echo @@" + n + "; " + PARTS[n]).join("; ") + "; true"; }
@@ -830,7 +1236,7 @@ async function readLog(timeoutMs) {
 // Everything the main view shows, in one call: the probe, the lists the hints are built from, and the
 // last apply's log for the banner.
 async function fetchState() {
-  const r = await exec(partsCmd(["probe", "saved", "stays", "have", "applying", "clock", "dl", "log"]), 25000);
+  const r = await exec(partsCmd(["probe", "saved", "stays", "have", "theme", "applying", "clock", "dl", "log"]), 25000);
   if (r.errno !== 0) throw new ExecError(r.timeout ? "Reading the phone's state timed out" : "Couldn't read the phone's state", r);
   const p = partsOf(r.stdout, "log"), out = (p.probe || []).join("\n");
   const rc = parseInt((p.proberc || [])[0], 10);
@@ -843,7 +1249,29 @@ async function fetchState() {
     saved: sv === "1" ? true : sv === "0" ? false : !!String(j.picked || "").trim(),
     stays: stays.length ? stays : STAYS_FALLBACK,
     have: new Set((p.have || []).map(l => l.trim().split("/").slice(-2)[0]).filter(Boolean)),
+    theme: themeFrom(p),
     log: logFrom(p) };
+}
+// { seed, style, from } out of the "theme" and "accent" parts; seed null when neither names a color
+function themeFrom(p) {
+  let j = null;
+  try { j = JSON.parse((p.theme || []).join("\n").trim() || "null"); } catch (e) { j = null; }
+  const k = n => j && typeof j === "object" ? j["android.theme.customization." + n] : undefined;
+  const seed = [k("system_palette"), k("accent_color")].find(v => M3.parse(v) != null);
+  if (seed) return { seed: M3.hex(M3.parse(seed)), style: String(k("theme_style") || "TONAL_SPOT").toUpperCase(), from: "wallpaper" };
+  const m = (p.accent || []).join(" ").match(/#([0-9a-f]{8}|[0-9a-f]{6})\b/i);
+  if (m) return { seed: M3.hex(M3.parse(m[1])), style: "TONAL_SPOT", from: "accent" };
+  return { seed: null };
+}
+// The page's colors: the phone's (kept for the next visit, which then starts in them), else the KernelSU
+// manager's primary color when its colors.css has one, else the fallback.
+function useTheme(t) {
+  if (t && t.seed && applyTheme(t.seed, t.style)) { store(SEED_KEY, JSON.stringify(t)); return; }
+  let saved = null;
+  try { saved = JSON.parse(store(SEED_KEY) || "null"); } catch (e) { saved = null; }
+  if (saved && saved.seed) return;   // this read gave nothing; the last one stays
+  const mgr = (() => { try { return getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(); } catch (e) { return ""; } })();
+  if (!applyTheme(mgr, "TONAL_SPOT")) applyTheme(FALLBACK_SEED, "CONTENT");
 }
 
 // What the log says about its apply. Every apply ends with "on: ..." (what is in effect), "not on: ..."
@@ -880,13 +1308,16 @@ function resultKey(lg, st) {
 /* ---------------- state ---------------- */
 // saved: a pick list has been saved (it may be empty). stays: tweaks an apply can't turn off.
 // have: downloads on the phone that an apply won't fetch again.
-const S = { probe: null, sel: new Set(), busy: false, pollTimer: null, saved: false, stays: STAYS_FALLBACK, have: new Set(), progressIds: [] };
+// cat: the category chip picked ("all" or a CATS id).
+const S = { probe: null, sel: new Set(), busy: false, pollTimer: null, saved: false, stays: STAYS_FALLBACK, have: new Set(), progressIds: [], cat: "all" };
 
 /* ---------------- error cards ---------------- */
+const NOTICE_SYM = { ok: "check_circle", warn: "warning", err: "error", info: "info" };
+function dismissBtn(onclick) { return h("button", { class: "x", type: "button", "aria-label": "Dismiss", onclick }, sym("close")); }
 function errorCard(title, detail, actions) {
   const card = h("div", { class: "notice err", role: "alert" },
-    h("div", { class: "notice-head" }, h("h3", { text: title }),
-      actions === "fatal" ? null : h("button", { class: "x", type: "button", "aria-label": "Dismiss", onclick: () => card.remove(), text: "×" })),
+    h("div", { class: "notice-head" }, sym("error", "fill"), h("h3", { text: title }),
+      actions === "fatal" ? null : dismissBtn(() => card.remove())),
     detail ? h("pre", { text: detail }) : null);
   if (Array.isArray(actions) && actions.length) card.append(h("div", { class: "actions" }, actions));
   return card;
@@ -900,8 +1331,7 @@ function showError(title, r) {
 function showNote(title, text) {
   const box = $("errors");
   const card = h("div", { class: "notice warn", role: "status" },
-    h("div", { class: "notice-head" }, h("h3", { text: title }),
-      h("button", { class: "x", type: "button", "aria-label": "Dismiss", onclick: () => card.remove(), text: "×" })),
+    h("div", { class: "notice-head" }, sym("history"), h("h3", { text: title }), dismissBtn(() => card.remove())),
     h("p", { text }));
   box.prepend(card);
   box.scrollIntoView({ block: "nearest" });
@@ -919,6 +1349,7 @@ function lastLogDetails() {
   return d;
 }
 function showFatal(e) {
+  immersive(false);
   $("loading").hidden = true; $("main").hidden = true; $("progress").hidden = true;
   const box = $("fatal"); box.textContent = "";
   if (!hasKsu()) {
@@ -972,7 +1403,7 @@ function busyDialog(title, note) {
   const secs = h("span", { class: "small", "aria-hidden": "true", text: "0 s" });
   const noteEl = h("p", { class: "small", text: note || "", hidden: !note });
   const dlg = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "busy-t", "aria-busy": "true", tabindex: "-1" },
-    h("div", { class: "status-line", style: "padding:0 0 10px" }, h("div", { class: "spinner", "aria-hidden": "true" }), h("span", { id: "busy-t", text: title })),
+    h("div", { class: "busy-row" }, h("div", { class: "spinner", "aria-hidden": "true" }), h("span", { id: "busy-t", text: title })),
     noteEl, secs);
   const scrim = h("div", { class: "scrim" }, dlg);
   root.append(scrim);
@@ -1151,20 +1582,39 @@ function updateRows() {
 }
 
 // search: hides the rows (and the groups) that don't match every word
+// and, with a category chip picked, the other categories
 function filterRows() {
   const words = (($("q") && $("q").value) || "").toLowerCase().split(/\s+/).filter(Boolean);
   let shown = 0;
   for (const c of CATS) {
     const sec = $("cat-" + c.id); if (!sec) continue;
     let n = 0;
+    const inCat = S.cat === "all" || S.cat === c.id;
     for (const row of sec.querySelectorAll(".item")) {
-      const hit = words.every(w => row.dataset.q.includes(w));
+      const hit = inCat && words.every(w => row.dataset.q.includes(w));
       row.hidden = !hit; if (hit) n++;
     }
     sec.hidden = !n; shown += n;
   }
   $("no-match").hidden = shown > 0;
-  if (!shown) $("no-match-text").textContent = "Nothing matches “" + $("q").value.trim() + "”. Try a simpler word, like “camera” or “battery”.";
+  const cat = CATS.find(c => c.id === S.cat);
+  if (!shown) $("no-match-text").textContent = "Nothing matches “" + $("q").value.trim() + "”" + (cat ? " in " + cat.name : "")
+    + ". Try a simpler word, like “camera” or “battery”" + (cat ? ", or show all categories." : ".");
+}
+// The category chips: All, then one per category. One is picked at a time.
+function renderCatChips() {
+  const box = $("cat-chips"); box.textContent = "";
+  for (const c of [{ id: "all", name: "All" }].concat(CATS)) {
+    box.append(h("button", { class: "fchip", type: "button", "data-cat": c.id, "aria-pressed": String(S.cat === c.id),
+      onclick: e => {
+        S.cat = c.id;
+        for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.cat === c.id));
+        filterRows();
+        e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        const top = $("q").getBoundingClientRect().top;
+        if (top < 0) window.scrollBy({ top: top - 72, behavior: "smooth" });
+      } }, sym("check"), c.name));
+  }
 }
 
 function setPick(id, on) {
@@ -1241,7 +1691,7 @@ function renderTray() {
     : "Everything you picked is on." }));
   if (n) for (const x of planWarnings(ids).items) fx.append(h("li", { text: x }));
   b.disabled = S.busy;
-  b.textContent = n ? "Apply " + plural(n, "change") : ids.length ? "Apply again" : "Apply with nothing picked";
+  b.replaceChildren(sym(n ? "done_all" : "replay"), n ? "Apply " + plural(n, "change") : ids.length ? "Apply again" : "Apply with nothing picked");
   const init = initialSelection(S.probe || {});
   $("undo").hidden = !n || (init.size === S.sel.size && [...init].every(i => S.sel.has(i)));
   $("reapply").disabled = S.busy;
@@ -1291,7 +1741,7 @@ function renderAlerts() {
   if (dead.length) {
     const one = dead.length === 1, names = listText(dead);
     box.append(h("div", { class: "notice warn", role: "status" },
-      h("h3", { text: one ? "A helper isn't running" : "Some helpers aren't running" }),
+      h("div", { class: "notice-head" }, sym("warning", "fill"), h("h3", { text: one ? "A helper isn't running" : "Some helpers aren't running" })),
       h("p", { text: names.charAt(0).toUpperCase() + names.slice(1) + " should be running for your applied picks but " + (one ? "isn't" : "aren't") + ". Apply again to start " + (one ? "it." : "them.") }),
       h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", text: "Apply again", onclick: () => onApply(true) }))));
   }
@@ -1309,12 +1759,12 @@ function renderOnCount() {
 }
 
 function showLoading() {
-  stopPolling();
+  stopPolling(); immersive(false);
   $("fatal").textContent = "";
   $("loading").hidden = false; $("main").hidden = true; $("progress").hidden = true;
 }
 function showMain() {
-  stopPolling();
+  stopPolling(); immersive(false);
   $("loading").hidden = true; $("progress").hidden = true; $("main").hidden = false;
 }
 
@@ -1410,11 +1860,55 @@ function maybeBanner(lg) {
   }
   body.push(logPre(lg.lines));
   const card = h("div", { class: "notice " + cls, role: "status" },
-    h("div", { class: "notice-head" }, h("h3", { text: title }),
-      h("button", { class: "x", type: "button", "aria-label": "Dismiss", text: "×", onclick: () => { store(DISMISS_KEY, key); card.remove(); } })),
+    h("div", { class: "notice-head" }, sym(NOTICE_SYM[cls], "fill"), h("h3", { text: title }),
+      dismissBtn(() => { store(DISMISS_KEY, key); card.remove(); })),
     body);
   box.append(card);
 }
+
+/* ---------------- full screen while an apply runs ---------------- */
+// KernelSU's WebUI bridge (tiann/KernelSU, manager/.../ui/webui/WebViewInterface.kt, also in the samsung-v2.2
+// build): ksu.fullScreen(on) hides the status and navigation bars, and also turns edge-to-edge off when on is
+// false; ksu.enableEdgeToEdge(on) (enableInsets before KernelSU's February 2026 rename) lets the page draw
+// under them. Each is looked for first: an older manager has neither, and the page then stays as it is.
+function bridgeCall(names, arg) {
+  if (!hasKsu()) return false;
+  for (const n of names) {
+    try { if (typeof ksu[n] === "function") { ksu[n](arg); return true; } } catch (e) { /* try the next name */ }
+  }
+  return false;
+}
+// Edge-to-edge is on when the manager answered /internal/insets.css (it sets --safe-area-inset-*).
+function edgeToEdge() {
+  try { return !!getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top").trim(); } catch (e) { return false; }
+}
+// While an apply runs: the progress view covers the screen, a transparent shield takes every touch, the system
+// bars are hidden, and Back stays on the page (a history entry the page puts back each time Back takes it).
+// Off again when the apply ends, fails or stops, or the page shows something else.
+let immersed = false, popGuard = false;
+function immersive(on) {
+  on = !!on;
+  if (on === immersed) return;
+  immersed = on;
+  document.body.classList.toggle("applying", on);
+  $("shield").hidden = !on;
+  if (on) $("p-details").setAttribute("inert", ""); else $("p-details").removeAttribute("inert");
+  if (on) {
+    bridgeCall(["fullScreen"], true);
+    // a reload during an apply finds its entry still there
+    if (!(history.state && history.state.s23t === "apply")) try { history.pushState({ s23t: "apply" }, ""); } catch (e) { /* Back then leaves as before */ }
+  } else {
+    const e2e = edgeToEdge();
+    if (bridgeCall(["fullScreen"], false) && e2e) bridgeCall(["enableEdgeToEdge", "enableInsets"], true);
+    if (history.state && history.state.s23t === "apply") { popGuard = true; try { history.back(); } catch (e) { popGuard = false; } }
+  }
+}
+window.addEventListener("popstate", () => {
+  if (popGuard) { popGuard = false; return; }
+  if (!immersed) return;
+  try { history.pushState({ s23t: "apply" }, ""); } catch (e) { /* nothing else to do */ }
+  toast("The apply is still running. Leave the phone until it's done.");
+});
 
 /* ---------------- progress view ---------------- */
 // "start" hands the lock to the apply it launches, and for up to 3 s neither holds it. So the apply
@@ -1437,10 +1931,13 @@ function showProgress(opts) {
   setStatus("running", opts.resumed ? "An apply is running…" : "Starting…");
   setStep(null);
   // warn: what this apply restarts, when the page started it and so knows its picks
-  const note = [opts.note, opts.warn != null ? opts.warn : CONFIRM_TEXT].filter(Boolean).join(" ");
+  const note = ["Don't touch the phone until it's done.", opts.note, opts.warn != null ? opts.warn : CONFIRM_TEXT].filter(Boolean).join(" ");
   $("p-note").textContent = note; $("p-note-box").hidden = !note;
   $("p-title").textContent = opts.title || "Applying";
-  $("p-details").open = false;
+  // while it runs the log is always in view (nothing on the full-screen surface can be tapped open)
+  $("p-details").open = true;
+  setWave(0);
+  immersive(true);
   S.progressIds = opts.ids || [];
   const pc = $("p-chips"); pc.textContent = "";
   if (opts.on && opts.on.length) pc.append(h("span", { class: "verb-on", text: "Turning on" }), chipList(opts.on));
@@ -1449,7 +1946,17 @@ function showProgress(opts) {
   shownStages = ""; setStages(null, []);
   pollN = 0; pollFails = 0; deadN = 0; deadAt = 0; startedAt = Date.now();
   window.scrollTo(0, 0);
-  poll();
+  if (!opts.starting) poll();
+}
+// The wavy progress bar: how far through its stages the apply is (0..1). It stops waving when it ends.
+function setWave(frac, end) {
+  const w = $("p-wave"), a = $("p-wave-a"), pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  a.style.width = "calc(" + pct + "% - " + Math.round(pct * 0.1) + "px)";
+  w.setAttribute("aria-valuenow", String(pct));
+  w.classList.toggle("full", pct >= 100);
+  w.classList.toggle("flat", !!end);
+  w.classList.toggle("failed", end === "failed");
+  w.classList.toggle("partial", end === "stopped");
 }
 // The text is the live region. The seconds sit outside it and the text is touched only when it changes,
 // so a screen reader isn't told the status again at every poll.
@@ -1472,12 +1979,14 @@ function setStages(st, lines, end) {
   const sawBack = msgs.includes("framework back"), sawOn = msgs.some(m => /^on:/.test(m));
   const list = [];
   if (sawDl || S.progressDl) list.push(["dl", "Downloading files"]);
-  list.push(["setup", "Setting things up"]);
-  if (sawRs || S.progressRestart) list.push(["restart", "Restarting Android", "The screen goes black for about 30 seconds. That's normal."]);
+  // no time is given for setting up: it depends on the picks, and is longer at boot than for a quick apply
+  list.push(["setup", "Setting things up", msgs.some(m => FRIENDLY[0][0].test(m)) && !sawRs ? FRIENDLY[0][1] + "." : ""]);
+  if (sawRs || S.progressRestart) list.push(["restart", "Restarting Android", "The screen goes black for about 20 seconds. That's normal."]);
   list.push(["check", "Checking that each feature is on"]);
   const at = k => list.findIndex(x => x[0] === k);
   const cur = end === "done" ? list.length : sawOn || sawBack ? at("check") : sawRs ? at("restart") : st && DL_LINE.test(st.last || "") ? at("dl") : at("setup");
-  const key = list.map(x => x[0]).join() + "|" + cur + "|" + (end || "");
+  const key = list.map(x => x[0] + (x[2] ? "+" : "")).join() + "|" + cur + "|" + (end || "");
+  setWave(end === "done" ? 1 : Math.min(cur, list.length - 1) / list.length + 0.5 / list.length, end);
   if (key === shownStages) return;
   shownStages = key;
   const ol = $("p-stages"); ol.textContent = "";
@@ -1489,10 +1998,15 @@ function setStages(st, lines, end) {
         note && cls === "now" ? h("div", { class: "small muted", text: note }) : null)));
   });
 }
+// log lines that read better in plain words
+const FRIENDLY = [
+  [/^hideksu: compiling the patched jar\b/, "Compiling Android's framework code for Hide root (once after an update; up to a minute)"],
+];
 function setStep(st, lg) {
   const el = $("p-step");
   if (!st || !st.last) { el.hidden = true; el.textContent = ""; return; }
-  let text = st.last;
+  const f = FRIENDLY.find(([re]) => re.test(st.last));
+  let text = f ? f[1] : st.last;
   const m = st.last.match(/^([a-z0-9]+): downloading /);
   if (m) {
     const mine = lg.dl.filter(f => f.name.startsWith(m[1] + "-"));
@@ -1580,12 +2094,13 @@ async function stopped(st) {
   finishView("Apply stopped");
   setStages(st, lg ? lg.lines : [], "stopped");
   $("p-details").open = true;
-  $("p-result").append(h("div", { class: "notice warn" }, h("h3", { text: "The apply stopped" }),
+  $("p-result").append(h("div", { class: "notice warn" }, h("div", { class: "notice-head" }, sym("warning", "fill"), h("h3", { text: "The apply stopped" })),
     h("p", { text: "It ended without DONE or FAILED. Last step: " + (st.last || "(nothing logged)") }),
     h("p", { class: "small", text: "Try again, or reboot to go back to stock." })));
   return true;
 }
 function finishView(title) {
+  immersive(false);
   $("p-back").hidden = false;
   $("p-note-box").hidden = true;
   $("p-title").textContent = title || "Apply finished";
@@ -1597,9 +2112,10 @@ function done(st, lg) {
   const v = resultView(st, lg.lines, S.progressIds, false);
   setStatus(v.off.length ? "partial" : "done", v.status);
   finishView("Apply finished");
+  $("p-details").open = false;
   setStages(st, lg.lines, "done");
   store(DISMISS_KEY, resultKey(lg, st));  // already seen here, no banner on reload
-  $("p-result").append(h("div", { class: "notice " + v.cls, role: "status" }, h("h3", { text: v.title }), v.nodes));
+  $("p-result").append(h("div", { class: "notice " + v.cls, role: "status" }, h("div", { class: "notice-head" }, sym(NOTICE_SYM[v.cls], "fill"), h("h3", { text: v.title })), v.nodes));
 }
 function failed(st, lg) {
   setStatus("failed", "Failed");
@@ -1608,9 +2124,9 @@ function failed(st, lg) {
   $("p-details").open = true;
   store(DISMISS_KEY, resultKey(lg, st));
   $("p-result").append(h("div", { class: "notice err", role: "alert" },
-    h("h3", { text: "The apply failed" }), h("p", { text: st.reason || "(no reason given)" }),
+    h("div", { class: "notice-head" }, sym("error", "fill"), h("h3", { text: "The apply failed" })), h("p", { text: st.reason || "(no reason given)" }),
     h("p", { class: "small", text: "Anything already applied stays until a reboot." }),
-    h("button", { class: "btn", type: "button", text: "Make a bug report", onclick: e => onReport(e) })));
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "Make a bug report", onclick: e => onReport(e) }))));
 }
 function showErrorIn(box, e) { box.append(errorCard(e.title || "Error", detailOf(e.r))); }
 
@@ -1633,7 +2149,7 @@ function planWarnings(ids) {
   const all = new Set(ids.concat(IDS.filter(isActive))), w = [];
   const restart = [...all].some(i => !NO_FRAMEWORK_RESTART.includes(i));
   if (ids.includes("airdrop")) w.push("Wi-Fi and the hotspot drop for about 30 seconds (AirDrop, Wi-Fi 7).");
-  if (restart) w.push((ids.length ? "The screen goes black for about 30 seconds while Android restarts." : "If turning something off makes Android restart, the screen goes black for about 30 seconds.")
+  if (restart) w.push((ids.length ? "The screen goes black for about 20 seconds while Android restarts." : "If turning something off makes Android restart, the screen goes black for about 20 seconds.")
     + " This page closes then; open it again to see the result.");
   else if (all.has("chargewatts") || all.has("wifi7icon")) w.push("The status bar and lock screen restart for a few seconds (Charging speed in watts, Wi-Fi 7 icon); Android itself doesn't.");
   if (all.has("dual5g")) w.push("5G on both SIMs restarts the modem (about 15 seconds without signal) when it changes the modem file.");
@@ -1690,6 +2206,8 @@ async function onApply(full) {
   if (!(await confirmDialog({ title: !ids.length ? "Apply with nothing picked?" : nc ? "Apply " + plural(nc, "change") + "?" : "Apply again?", body: planBody(ids, warn), ok: "Apply" }))) return;
   const po = { ids, warn: warn.text, restart: warn.restart, dl: downloadsFor(ids).list.length > 0, prev, on: n.on, off: n.off, title: nc ? "Applying " + plural(nc, "change") : "Applying" };
   S.busy = true; updateApply();
+  // the full-screen surface from here on: "Starting…" until start answers, then the apply's progress
+  showProgress(Object.assign({}, po, { starting: true }));
   const r = await exec(TW + ' start "' + ids.join(" ") + '"' + (full === true ? " full" : ""), 20000);
   // No answer: Apply stays off while the page looks whether the apply started (up to 10 s more). A
   // second tap in that time would open the progress view beside the one this look is about to open.
@@ -1698,6 +2216,7 @@ async function onApply(full) {
   if (r.errno === 3) { toast("An apply is already running"); showProgress({ resumed: true, note: "An apply was already running, so this shows its progress." }); return; }
   if (r.errno !== 0) {
     if (found) { showProgress(Object.assign(po, { resumed: true })); return; }
+    immersive(false); showMain();
     showError(r.timeout ? "Starting the apply timed out" : "Couldn't start the apply", r);
     return;
   }
@@ -1718,6 +2237,7 @@ async function onAutostart(e) {
 
 function keepState(s) {
   S.probe = s.probe; S.saved = s.saved; S.stays = s.stays; S.have = s.have; S.log = s.log;
+  useTheme(s.theme);
   renderHeader(s.probe);
 }
 function renderMain() { renderTweaks(); renderAutostart(); renderOnCount(); renderAlerts(); renderStarter(); }
@@ -1763,7 +2283,7 @@ async function onStorePage(e, app, name) {
   const r = await exec(TW + " storepage " + app, 15000);
   b.disabled = false;
   if (r.errno !== 0) { showError("Couldn't open " + name, r); return; }
-  toast("Opening " + name + ". After updating, apply again if AirDrop stops showing");
+  sysToast("Opening " + name + ". After updating, apply again if AirDrop stops showing");
   if (app === "qs") { appUpdChecked = false; b.hidden = true; $("appupd").hidden = $("gmsstore").hidden; }
 }
 
@@ -1772,7 +2292,7 @@ async function onWifi7Page(e) {
   const r = await exec(TW + " wifi7page", 15000);
   b.disabled = false;
   if (r.errno !== 0) { showError("Couldn't open the Wi-Fi 7 page", r); return; }
-  toast("Opening Wi-Fi 7 settings");
+  sysToast("Opening Wi-Fi 7 settings");
 }
 
 async function onUnflag(e) {
@@ -1869,7 +2389,7 @@ async function onReport(e) {
   if (r2.errno !== 0) { showError("The bug report is saved as " + file + ", but couldn't be shown here", r2); return; }
   const text = r2.stdout.replace(/\s+$/, "").slice(0, ISSUE_CHARS);
   const body = h("div", {},
-    h("p", { text: "Saved as " + file + ". It lists your phone model and firmware, which tweaks are on and why others aren't offered, the camera and feature settings the tweaks change, the last apply log, recent crash summaries, and the AirDrop, Wi-Fi and crash lines from the last hour or more of the phone's log. Serial number, email and MAC addresses, long numbers and quoted names are left out." }),
+    h("p", { text: "Saved as " + file + ". It lists your phone model and firmware, which tweaks are on and why others aren't offered, the camera and feature settings the tweaks change, the last apply log, recent crash summaries, and the AirDrop, Wi-Fi and crash lines from the last few hours of the phone's log. Serial number, email and MAC addresses, long numbers and quoted names are left out." }),
     h("p", { class: "small", text: "Attach the file in a new issue at " + ISSUES_URL + " or wherever you're reporting, with what you expected and what happened. Copy text takes what is shown below: the report without its recorded log, short enough to paste into a GitHub issue. The recorded log is only in the file." }),
     h("pre", { text }));
   if (!(await confirmDialog({ title: "Bug report ready", body, ok: "Copy text" }))) return;
@@ -1938,6 +2458,13 @@ async function init() {
 function wire() {
   // the icons written into the page's own markup
   for (const el of document.querySelectorAll(".ico[data-icon]")) el.replaceWith(Object.assign(icon("", "", el.dataset.icon), { style: el.getAttribute("style") || "" }));
+  for (const el of document.querySelectorAll(".sym[data-sym]")) el.textContent = String.fromCodePoint(parseInt(SYM[el.dataset.sym], 16));
+  renderCatChips();
+  useTheme(null);   // no saved seed yet: the KernelSU manager's colors, if its colors.css gave any
+  // the small top app bar: its title shows once the large one has scrolled away
+  try {
+    new IntersectionObserver(([e]) => $("appbar").classList.toggle("on", !e.isIntersecting), { rootMargin: "-64px 0px 0px 0px" }).observe(document.querySelector("#top h1"));
+  } catch (e) { /* no observer: the large title only */ }
   $("apply").addEventListener("click", () => onApply(false));
   $("reapply").addEventListener("click", () => onApply(true));
   $("autostart").addEventListener("change", onAutostart);
@@ -1975,6 +2502,9 @@ function wire() {
    add &late        a line lands in the log after DONE
    add &job=fail    the bug report and the AirDrop test fail (&job=gone: they vanish)
    add &oldsh       a tweaks.sh without the "applying" command
+   add &seed=RRGGBB the wallpaper color Android's theme settings name (&style=VIBRANT and so on);
+                    &accent=RRGGBB only the system accent color (no seed in the theme settings)
+   add &fs          log the ksu.fullScreen / enableEdgeToEdge calls to the console
    State persists in sessionStorage, so reloading mid-apply resumes.
    ====================================================================== */
 function installMock() {
@@ -2020,7 +2550,7 @@ function installMock() {
     if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s23tweaks/dual5g/stock and /sdcard/Download/s23tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns is now 460-* 712-* 404-* 405-* 406-*"); add(0.3, "dual5g: restarting the modem so it reads the new setting (no signal for ~15 s)"); add(14, "dual5g: modem back up"); }
     if (has("india")) { add(0.5, "india: INS carrier config on (sales code stays XAC on disk)"); add(0.4, "india: device reported as SM-S918B / INS, country IN (Samsung Wallet India + 6 GHz hotspot)"); }
     else if (has("callrec")) add(0.5, "callrec: call recording on in XAC's carrier config (Phone app > Settings > Record calls)");
-    if (run.end === "fail") { add(0.4, "restarting the Android framework (screen goes black for ~30 s)"); add(2.0, "FAILED: something went wrong in the mock (framework did not come back)"); return { lines: out, on: [], endAt: t }; }
+    if (run.end === "fail") { add(0.4, "restarting the Android framework (screen goes black for ~20 s)"); add(2.0, "FAILED: something went wrong in the mock (framework did not come back)"); return { lines: out, on: [], endAt: t }; }
     if (has("display") || has("logvideo")) add(0.4, "feature flags on: " + (has("display") ? "LCD_CONFIG_AOD_FULLSCREEN LCD_CONFIG_AOD_BRIGHTNESS_ANIMATION " : "") + (has("logvideo") ? "CAMERA_CONFIG_LOG_VIDEO GALLERY_SUPPORT_LOG_CORRECT_COLOR" : ""));
     if (has("camerahdr")) add(0.3, "camerahdr: One UI 6 multi-frame HDR and low-light HDR on");
     if (has("hdr2023")) add(0.2, "hdr2023: 2023 ArcSoft hybrid HDR and bracketed HDR on");
@@ -2039,12 +2569,14 @@ function installMock() {
     if (has("anamorphic")) add(0.3, "anamorphic: Camera Assistant > anamorphic lens desqueeze on");
     if (has("profps")) add(0.4, "profps: 24 fps in standard Video, extra Pro video rates and 4K120/FHD120 Slow motion on (FHD240 menu entry rebuilt)");
     if (has("uhd60lenses")) add(0.2, "uhd60lenses: seamless zoom on the UHD 60 fps map, all lens buttons stay available");
+    if (has("camlab")) add(0.2, "camera settings on: camlab switches");
     if (has("vulkan")) add(0.3, "vulkan: apps render with Skia on Vulkan");
     if (has("weather")) add(0.3, "feature flags on: LOCKSCREEN_CONFIG_WALLPAPER_STYLE");
-    if (["airdrop", "battery", "features", "callrec", "india", "display", "logvideo", "vulkan", "camerahdr", "hdr2023", "audioeraser", "colortone", "galaxyai", "weather", "wideflash", "prowbtint", "zoomrocker", "videosoftening", "afcontrol", "aelimit", "slowmoaf", "extstorage", "anamorphic", "profps", "uhd60lenses"].some(has)) { add(0.4, "restarting the Android framework (screen goes black for ~30 s)"); add(3.0, "framework back"); }
+    if (has("hideksu")) { add(0.3, "hideksu: compiling the patched jar for the framework (once per firmware, ART or patch update; up to a minute while the phone is busy)"); add(3.5, "hideksu: patched services.jar bound (compiled)"); }
+    if (["airdrop", "battery", "features", "callrec", "india", "display", "logvideo", "vulkan", "camerahdr", "hdr2023", "audioeraser", "colortone", "galaxyai", "weather", "wideflash", "prowbtint", "zoomrocker", "videosoftening", "afcontrol", "aelimit", "slowmoaf", "extstorage", "anamorphic", "profps", "uhd60lenses", "camlab"].some(has)) { add(0.4, "restarting the Android framework (screen goes black for ~20 s)"); add(3.0, "framework back"); }
     if (has("hotspot6g")) add(0.5, "hotspot6g: Mobile hotspot > Band now offers 6 GHz (needs WPA3); country unchanged, Samsung Wallet unaffected");
     if (has("weather")) add(0.6, "weather: on; pick it in the lock screen editor (Wallpaper and style > Lock screen > Weather)");
-    if (has("chargewatts")) add(0.8, "chargewatts: lock screen, Always On Display and charging notification show the charging watts (experimental; if the lock screen, AOD or status bar misbehaves, unpick this)");
+    if (has("chargewatts")) add(0.8, "chargewatts: lock screen, Always On Display and charging notification show the charging watts");
     if (has("airdrop")) { add(0.4, "airdrop: mosey_server running"); add(0.4, "airdrop: Play services Nearby flags on (2 of 2 overrides present)"); }
     // every apply ends like this: what is in effect, what isn't, DONE
     const on = ids.filter(i => !off.includes(i));
@@ -2095,7 +2627,7 @@ function installMock() {
     return JSON.stringify({ version: "v1.8.5", module: true,
       phone: { model: "SM-S918W", firmware: "S918WVLU8GZIF", csc: "XAC", android: "17", kernel: "5.15.197-android13-8-34343818-abS918WVLU8GZIF", gms: 264531035, sim: new URLSearchParams(location.search).get("sim") || "40445" },
       picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
-      tweaks: [tw("airdrop"), tw("battery"), tw("features"), tw("wearretry"), tw("callrec"), tw("india"), tw("hotspot6g"), tw("wifi7", w7 ? "" : "needs firmware S918WVLU8GZIF (this phone runs S918WVLU7GZE1)"), tw("wifi7icon"), tw("display"), tw("logvideo"), tw("vulkan"), tw("camerahdr"), tw("hdr2023"), tw("audioeraser"), tw("colortone"), tw("galaxyai"), tw("highlights"), tw("camextras"), tw("autoframe"), tw("settingssearch"), tw("bargein"), tw("tenbit"), tw("hideksu"), tw("weather"), tw("chargewatts"), tw("wideflash"), tw("prowbtint"), tw("zoomrocker"), tw("videosoftening"), tw("afcontrol"), tw("aelimit"), tw("slowmoaf"), tw("extstorage"), tw("anamorphic"), tw("profps"), tw("uhd60lenses"), tw("callscreen", "needs the Language Core 4.0.01.24 APK (3.1 GB) in /data/adb/s23tweaks/dl/languagecore-4.0.01.24.apk; see the README"), tw("nowbriefnews"), tw("dual5g"), tw("nronly"), tw("natroam"), tw("rambler")] });
+      tweaks: [tw("airdrop"), tw("battery"), tw("features"), tw("wearretry"), tw("callrec"), tw("india"), tw("hotspot6g"), tw("wifi7", w7 ? "" : "needs firmware S918WVLU8GZIF (this phone runs S918WVLU7GZE1)"), tw("wifi7icon"), tw("display"), tw("logvideo"), tw("vulkan"), tw("camerahdr"), tw("hdr2023"), tw("audioeraser"), tw("colortone"), tw("galaxyai"), tw("highlights"), tw("camextras"), tw("autoframe"), tw("settingssearch"), tw("bargein"), tw("tenbit"), tw("hideksu"), tw("weather"), tw("chargewatts"), tw("wideflash"), tw("prowbtint"), tw("zoomrocker"), tw("videosoftening"), tw("afcontrol"), tw("aelimit"), tw("slowmoaf"), tw("extstorage"), tw("anamorphic"), tw("profps"), tw("uhd60lenses"), tw("callscreen", "needs the Language Core 4.0.01.24 APK (3.1 GB) in /data/adb/s23tweaks/dl/languagecore-4.0.01.24.apk; see the README"), tw("nowbriefnews"), tw("camlab"), tw("usbncm"), tw("applehotspot"), tw("lmkfix"), tw("netspeed"), tw("nosecure"), tw("dual5g"), tw("nronly"), tw("natroam"), tw("rambler")] });
   }
   // A command made of "echo @@name; ..." parts (see PARTS): answer each part by its name.
   function parts(cmd) {
@@ -2111,6 +2643,8 @@ function installMock() {
       else if (name === "applying") out += (q.has("oldsh") ? "usage: tweaks.sh start|apply \"<tweaks>\" | probe | status" : st.run ? "1" : "0") + "\n\n";
       else if (name === "clock") out += ((now() - st.bootAt) / 1000).toFixed(2) + " 3000.00\n" + Math.floor(now() / 1000) + "\n" + (logText().mtime || 0) + "\nmock-boot-" + st.bootAt + "\n";
       else if (name === "dl") out += dlText();
+      else if (name === "theme") out += (q.get("seed") ? JSON.stringify({ "android.theme.customization.system_palette": "FF" + q.get("seed").toUpperCase(), "android.theme.customization.color_source": "home_wallpaper", "android.theme.customization.theme_style": (q.get("style") || "TONAL_SPOT").toUpperCase() }) : "null") + "\n";
+      else if (name === "accent") out += q.get("accent") ? "#ff" + q.get("accent").toLowerCase() + "\n" : "";
       else if (name === "log") out += logText().text;
     }
     return [0, out, err, delay];
@@ -2161,7 +2695,12 @@ function installMock() {
     if (cmd.includes("boot.log")) return [0, st.autostart ? "2026-11-22 08:01:12 applying: " + st.picked + "\n2026-11-22 08:02:05 done\n" : "", "", 200];
     return [127, "", "mock: unknown command: " + cmd + "\n", 100];
   }
+  const bridge = {
+    fullScreen(on) { if (q.has("fs")) console.log("ksu.fullScreen(" + on + ")"); document.documentElement.dataset.mockFullscreen = String(on); },
+    enableEdgeToEdge(on) { if (q.has("fs")) console.log("ksu.enableEdgeToEdge(" + on + ")"); },
+  };
   window.ksu = {
+    ...bridge,
     exec(cmd, opts, cb) {
       const [errno, out, err, delay] = handle(cmd);
       setTimeout(() => { if (typeof window[cb] === "function") window[cb](errno, out, err); }, delay);
