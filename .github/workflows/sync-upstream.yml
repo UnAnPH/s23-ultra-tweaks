@@ -95,6 +95,7 @@ jobs:
 
           sed -i "s/^version=.*/version=${NEW_VER}/" module/module.prop
           sed -i "s/^versionCode=.*/versionCode=${NEW_CODE}/" module/module.prop
+          sed -i "s/^VERSION=.*/VERSION=${UP_VER}/" install.sh
 
           python3 - "$NEW_VER" "$NEW_CODE" <<'PY'
           import json, sys
