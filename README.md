@@ -7,6 +7,8 @@ AirDrop with iPhones and Macs, Wi-Fi 7, a 6 GHz hotspot, pro camera controls, Ga
 **[⬇️ Download the latest version](https://github.com/dtechterminal/s23-ultra-tweaks/releases/latest)** · [📖 Everything it does, in detail](docs/GUIDE.md)
 
 **What's new:**
+- **v1.8.24**: AirDrop and Wi-Fi 7 now work on the S918B's AGZK4 update. [All changes](CHANGELOG.md)
+- **v1.8.23**: HideKSU now works on the SM-S9180 (S9180ZHS8GZK4). [All changes](CHANGELOG.md)
 - **v1.8.22**: HideKSU now works on the S918B's AGZK4 update. [All changes](CHANGELOG.md)
 - **v1.8.21**: colour tone, the notification highlights page and 24 fps for the S918U1; News in Now Brief now says when your Now Brief can't show it; better bug reports for Quick Share issues. [All changes](CHANGELOG.md)
 - **v1.8.20**: fewer apps closing in the background, screenshots in apps that block them, network speed in the status bar, a lighter log recorder, and fixes for applying several times in one boot. [All changes](CHANGELOG.md)

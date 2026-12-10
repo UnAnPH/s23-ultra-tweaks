@@ -13,8 +13,8 @@ set -euo pipefail
 # below can read the rest of the script from stdin (curl | bash).
 main() {
 REPO=dtechterminal/s23-ultra-tweaks
-VERSION=v1.8.22
-AIRDROP_KBASE=5.15.197-android13-8-34343818-ab; AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF"   # as in device/tweaks.sh
+VERSION=v1.8.24
+AIRDROP_KBASE=5.15.197-android13-8-34343818-ab; AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4"   # as in device/tweaks.sh
 PHONE_DIR=/data/adb/s23tweaks          # state (and the code, when the module isn't installed)
 MODULE_DIR=/data/adb/modules/s23_ultra_tweaks
 APPLY_LOCK=/dev/s23tweaks_apply.lock   # holds the pid of the apply that is running (as in device/tweaks.sh)
@@ -222,9 +222,9 @@ else
   can_ct=1; why_ct=""; case "$build" in S918WVLU8GZIF|S918BXXUAGZIF|S918U1UEU8GZIF) ;; *) can_ct=0; why_ct="needs firmware S918WVLU8GZIF, S918BXXUAGZIF or S918U1UEU8GZIF (it patches that build's Settings app)" ;; esac   # SETTINGS_EAD in device/tweaks.sh
   # hideksu goes by the framework file, not the firmware: stock and patched services.jar md5s as in HIDEKSU_JARS (device/tweaks.sh),
   # and older patched ones (f4c59669: S918W before -2; f4918c74: S918U1 before -2; db2a7e5f: S918U1 -2), still bound while a phone updates
-  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941 db2a7e5f53df80f357ede496f7af95c3 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a"
+  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941 db2a7e5f53df80f357ede496f7af95c3 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a 5555d2bd3636300e066c91298d9b391d c88be23ed6cc382db0fb6e29727ae11b"
   jar_md5=$(sh_ md5sum /system/framework/services.jar 2>/dev/null | cut -d' ' -f1)
-  can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS AGZIF and AGZK4, S918U1)"
+  can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS AGZIF and AGZK4, S918U1, S9180 S9180ZHS8GZK4)"
   case " $HKS_MD5 " in *" ${jar_md5:-none} "*) can_ksu=1; why_ksu="" ;; esac
   # chargewatts patches SystemUI.apk: stock and patched md5s as in CW_ROWS (device/tweaks.sh)
   CW_MD5="adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96418 d5ffd6967577b1ffc82f0b868fc9e0d7 9bc0cf1d101f349005cb972315db1267 862403fe30111e6378fa5fddfd4362c0 1b209734db41e94efb6e2b7d4f37d442 fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 beb45e2b83ef4f62378348eb001f3567 278897720fab3434c5578b8d93c544cf 5c72e31d1075b721fa97acc35c629db1"   # stock + patched (current systemui 030c2e85/e11054e2, and older patched still bound during the update)
