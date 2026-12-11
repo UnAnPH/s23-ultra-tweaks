@@ -7,6 +7,7 @@ AirDrop with iPhones and Macs, Wi-Fi 7, a 6 GHz hotspot, pro camera controls, Ga
 **[⬇️ Download the latest version](https://github.com/dtechterminal/s23-ultra-tweaks/releases/latest)** · [📖 Everything it does, in detail](docs/GUIDE.md)
 
 **What's new:**
+- **v1.8.27**: Hide root on the Docomo SC-52D (SC52DOMS1FZK7); `wifi7` is no longer offered on the SM-S9180's GZK4 update, where it broke the connection. [All changes](CHANGELOG.md)
 - **v1.8.26**: AirDrop and Wi-Fi 7 on the SM-S9180's GZK4 update. [All changes](CHANGELOG.md)
 - **v1.8.25**: The Docomo SC-52D is supported without a model spoof, with AirDrop and Wi-Fi 7; the S918N's GZK3 update gets AirDrop, Wi-Fi 7, hide root and charging watts. [All changes](CHANGELOG.md)
 - **v1.8.24**: AirDrop and Wi-Fi 7 now work on the S918B's AGZK4 update. [All changes](CHANGELOG.md)
