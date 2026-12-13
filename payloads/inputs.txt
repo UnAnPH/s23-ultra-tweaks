@@ -13,6 +13,8 @@ firmware S918B-GZK4 SM-S918B EUX S918BXXSAGZK4/S918BOXMAGZK4/S918BXXSAGZK4/S918B
 firmware S9180 SM-S9180 TGY S9180ZHS8GZK4/S9180OZS8GZK4/S9180ZCS8GZK4/S9180ZHS8GZK4
 firmware S918W-GZK4 SM-S918W XAC S918WVLS8GZK4/S918WOYV8GZK4/S918WVLS8GZK4/S918WVLS8GZK4
 firmware S918U1-GZK4 SM-S918U1 XAA S918U1UES8GZK4/S918U1OYM8GZK4/S918U1UES8GZK4/S918U1UES8GZK4
+firmware S918N-GZK3 SM-S918N KOO S918NKSS8GZK3/S918NOKR8GZK3/S918NKSU8GZIF/S918NKSS8GZK3
+firmware SC52D SC-52D DCM SC52DOMS1FZK7/SC52DQCM1FZK7/SC52DOMS1FZK7/SC52DOMS1FZK7
 #
 # survey <firmware id>: CI lists the SHA-256 of every file in that firmware's partitions (artifact
 # survey-<id>), to find where a payload's files come from. Remove the line once they're mapped.
@@ -31,6 +33,10 @@ S918B-GZK4/services.jar   S918B-GZK4 system:system/framework/services.jar       
 S9180/services.jar        S9180  system:system/framework/services.jar                            c89b1d488fa8a37d9eddcf7d0b93ab40ae27e4b5295c358da44adcb8761f0fb0
 S918W-GZK4/services.jar   S918W-GZK4 system:system/framework/services.jar                        5a6f9318d22980c7384f3a11a15eb149b084caf1c88bb29c09df3bdfc62869ec
 S918U1-GZK4/services.jar  S918U1-GZK4 system:system/framework/services.jar                       590116b0617d13a2955b07f1ec15978cc380f9524ea2415323ab506363cfad18
+S918N-GZK3/services.jar   S918N-GZK3 system:system/framework/services.jar                        8ec25ddac1f9bd6f6b1570addf7827375794a3819e191a3cb88d746f5220a18e
+S918N-GZK3/SystemUI.apk   S918N-GZK3 system_ext:priv-app/SystemUI/SystemUI.apk                   41089d3f4daff0626fc964b02b009514af8460d494c6c454174a53c83fb5adea
+S918N-GZK3/AODService_v80.apk S918N-GZK3 system:system/priv-app/AODService_v80/AODService_v80.apk dd6beea59fd1894e33c7f8a893c4a27eb0cbf2f89d30273aafc449206b8b1061
+SC52D/services.jar        SC52D  system:system/framework/services.jar                            b0901abdc9e6044d525669ca2c4f15f0e96c4d7f4e5cea6d492d143d24eb5eac
 # camerahdr
 S918W-BWKA/libhigh_dynamic_range.arcsoft.so                S918W-BWKA system:system/lib64/libhigh_dynamic_range.arcsoft.so                          2996bbdc81e056a00e1112146ee297b827a2ab6e7660137e143afd514ce8f693
 S918W-BWKA/liblow_light_hdr.arcsoft.so                     S918W-BWKA system:system/lib64/liblow_light_hdr.arcsoft.so                               ee0590d50715809313ed0bd8dee2502b2400b29e32b9d65a82ff6d518fd79827

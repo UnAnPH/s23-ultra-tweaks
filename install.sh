@@ -13,8 +13,8 @@ set -euo pipefail
 # below can read the rest of the script from stdin (curl | bash).
 main() {
 REPO=dtechterminal/s23-ultra-tweaks
-VERSION=v1.8.24
-AIRDROP_KBASE=5.15.197-android13-8-34343818-ab; AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4"   # as in device/tweaks.sh
+VERSION=v1.8.27
+AIRDROP_KBASE=5.15.197-android13-8-34343818-ab; AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4 S918NKSS8GZK3 SC52DOMS1FZK7 S9180ZHS8GZK4"   # as in device/tweaks.sh
 PHONE_DIR=/data/adb/s23tweaks          # state (and the code, when the module isn't installed)
 MODULE_DIR=/data/adb/modules/s23_ultra_tweaks
 APPLY_LOCK=/dev/s23tweaks_apply.lock   # holds the pid of the apply that is running (as in device/tweaks.sh)
@@ -83,7 +83,7 @@ model=$(sh_ getprop ro.product.model); build=$(sh_ getprop ro.build.PDA); csc=$(
 kernel=$(sh_ uname -r); android=$(sh_ getprop ro.build.version.release)
 [ -n "$model" ] || die "the phone didn't answer. Unlock it, check the USB debugging prompt, and run this again."
 say "Phone: $model, firmware $build ($csc), Android $android"
-case "$model" in SM-S918*) ;; *) die "this is for the Galaxy S23 Ultra (SM-S918*), not $model" ;; esac
+case "$model" in SM-S918*|SC-52D) ;; *) die "this is for the Galaxy S23 Ultra (SM-S918*), not $model" ;; esac
 
 # ---- root ----
 root_ok() { [ "$(sh_ 'su -c id -u' 2>/dev/null)" = 0 ]; }
@@ -211,7 +211,9 @@ else
   k_ok=0; for f in $AIRDROP_FW; do if [ "$kernel" = "$AIRDROP_KBASE$f" ]; then k_ok=1; fi; done
   # the custom-kernel opt-in (kernel_override in device/tweaks.sh)
   case "$kernel" in 5.15.*-android13-*) if [ "$(sh_ 'su -c "[ -f /data/adb/s23tweaks/allow-any-kernel ] && echo y"')" = y ] && [[ " $AIRDROP_FW " == *" $build "* ]]; then k_ok=1; fi ;; esac
-  [ $k_ok = 1 ] || { can_airdrop=0; why_airdrop="needs firmware ${AIRDROP_FW// /, } (this phone runs $build)"; }
+  if [ $k_ok = 0 ] && [[ " $AIRDROP_FW " == *" $build "* ]]; then
+    can_airdrop=0; why_airdrop="this kernel ($kernel) isn't Samsung's stock kernel for $build; for a custom kernel, see allow-any-kernel in the guide (untested)"
+  elif [ $k_ok = 0 ]; then can_airdrop=0; why_airdrop="needs firmware ${AIRDROP_FW// /, } (this phone runs $build)"; fi
   [ "${gms:-0}" -ge 261125000 ] || { can_airdrop=0; why_airdrop="needs Google Play services 26.11 or newer"; }
   # callrec edits the phone's own carrier config (any sales code); india swaps in the INS files of One UI 9
   can_rec=1; why_rec=""
@@ -222,12 +224,12 @@ else
   can_ct=1; why_ct=""; case "$build" in S918WVLU8GZIF|S918BXXUAGZIF|S918U1UEU8GZIF) ;; *) can_ct=0; why_ct="needs firmware S918WVLU8GZIF, S918BXXUAGZIF or S918U1UEU8GZIF (it patches that build's Settings app)" ;; esac   # SETTINGS_EAD in device/tweaks.sh
   # hideksu goes by the framework file, not the firmware: stock and patched services.jar md5s as in HIDEKSU_JARS (device/tweaks.sh),
   # and older patched ones (f4c59669: S918W before -2; f4918c74: S918U1 before -2; db2a7e5f: S918U1 -2), still bound while a phone updates
-  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941 db2a7e5f53df80f357ede496f7af95c3 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a 5555d2bd3636300e066c91298d9b391d c88be23ed6cc382db0fb6e29727ae11b"
+  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941 db2a7e5f53df80f357ede496f7af95c3 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a 5555d2bd3636300e066c91298d9b391d c88be23ed6cc382db0fb6e29727ae11b c1384c86ca46dd1e9d946b56f23e74b4 f8133741eddde37f1421ae5b65b31513 e8abde9aafab90d6bed1a81006922289 811b97e4b5deb371224c29a0d1a521ad"
   jar_md5=$(sh_ md5sum /system/framework/services.jar 2>/dev/null | cut -d' ' -f1)
-  can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS AGZIF and AGZK4, S918U1, S9180 S9180ZHS8GZK4)"
+  can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS AGZIF and AGZK4, S918U1, S9180 S9180ZHS8GZK4, S918N S918NKSS8GZK3, SC-52D SC52DOMS1FZK7)"
   case " $HKS_MD5 " in *" ${jar_md5:-none} "*) can_ksu=1; why_ksu="" ;; esac
   # chargewatts patches SystemUI.apk: stock and patched md5s as in CW_ROWS (device/tweaks.sh)
-  CW_MD5="adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96418 d5ffd6967577b1ffc82f0b868fc9e0d7 9bc0cf1d101f349005cb972315db1267 862403fe30111e6378fa5fddfd4362c0 1b209734db41e94efb6e2b7d4f37d442 fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 beb45e2b83ef4f62378348eb001f3567 278897720fab3434c5578b8d93c544cf 5c72e31d1075b721fa97acc35c629db1"   # stock + patched (current systemui 030c2e85/e11054e2, and older patched still bound during the update)
+  CW_MD5="adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96418 d5ffd6967577b1ffc82f0b868fc9e0d7 9bc0cf1d101f349005cb972315db1267 862403fe30111e6378fa5fddfd4362c0 1b209734db41e94efb6e2b7d4f37d442 fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 beb45e2b83ef4f62378348eb001f3567 278897720fab3434c5578b8d93c544cf 5c72e31d1075b721fa97acc35c629db1 9d3a90880399e5cba90b0d7bb29982ef ce8b3fe0d263283323b52578393efbb4"   # stock + patched (current systemui 030c2e85/e11054e2, and older patched still bound during the update)
   sysui_md5=$(sh_ md5sum /system_ext/priv-app/SystemUI/SystemUI.apk 2>/dev/null | cut -d' ' -f1)
   can_cw=0; why_cw="this phone's SystemUI.apk (md5 ${sysui_md5:-unknown}) isn't one a patch was made from (so far S918WVLU8GZIF's and S918BXXUAGZIF's)"
   case " $CW_MD5 " in *" ${sysui_md5:-none} "*) can_cw=1; why_cw="" ;; esac
