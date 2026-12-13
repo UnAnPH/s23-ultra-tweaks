@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.28
+
+- **Charging speed in watts and the Wi-Fi 7 icon on S918BXXSAGZK4** (SM-S918B, the AGZK4 update; #157). A `chargewatts` payload built by CI from the firmware's stock `SystemUI.apk` (md5 `91aa54cb`) and built-in `AODService_v80.apk` (md5 `76bc5be9`), the same files as on the reporter's phone, plus the Galaxy Store AOD 8.9.67.3 tail every model gets. The reporter's test build showed the watts while charging. Not tested on our phone; the Wi-Fi 7 icon is unconfirmed.
+
 ## v1.8.27
 
 - **`wifi7` is no longer offered on S9180ZHS8GZK4** (SM-S9180; #142). With `wifi7` on, the S24 `wpa_supplicant` connected (`11be`) but the connection barely worked on 2.4 and 5 GHz, with or without a VPN ad blocker: pages stalled, DNS failed, Android showed "no internet". The log showed the driver rejecting the supplicant's private commands (`errno:524`). The module page now shows `wifi7` as not available on that firmware and the apply skips it; `airdrop` is unchanged and doesn't need it.

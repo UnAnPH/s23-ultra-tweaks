@@ -13,7 +13,7 @@ set -euo pipefail
 # below can read the rest of the script from stdin (curl | bash).
 main() {
 REPO=dtechterminal/s23-ultra-tweaks
-VERSION=v1.8.27
+VERSION=v1.8.28
 AIRDROP_KBASE=5.15.197-android13-8-34343818-ab; AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4 S918NKSS8GZK3 SC52DOMS1FZK7 S9180ZHS8GZK4"   # as in device/tweaks.sh
 PHONE_DIR=/data/adb/s23tweaks          # state (and the code, when the module isn't installed)
 MODULE_DIR=/data/adb/modules/s23_ultra_tweaks
@@ -229,7 +229,7 @@ else
   can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS AGZIF and AGZK4, S918U1, S9180 S9180ZHS8GZK4, S918N S918NKSS8GZK3, SC-52D SC52DOMS1FZK7)"
   case " $HKS_MD5 " in *" ${jar_md5:-none} "*) can_ksu=1; why_ksu="" ;; esac
   # chargewatts patches SystemUI.apk: stock and patched md5s as in CW_ROWS (device/tweaks.sh)
-  CW_MD5="adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96418 d5ffd6967577b1ffc82f0b868fc9e0d7 9bc0cf1d101f349005cb972315db1267 862403fe30111e6378fa5fddfd4362c0 1b209734db41e94efb6e2b7d4f37d442 fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 beb45e2b83ef4f62378348eb001f3567 278897720fab3434c5578b8d93c544cf 5c72e31d1075b721fa97acc35c629db1 9d3a90880399e5cba90b0d7bb29982ef ce8b3fe0d263283323b52578393efbb4"   # stock + patched (current systemui 030c2e85/e11054e2, and older patched still bound during the update)
+  CW_MD5="adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96418 d5ffd6967577b1ffc82f0b868fc9e0d7 9bc0cf1d101f349005cb972315db1267 862403fe30111e6378fa5fddfd4362c0 1b209734db41e94efb6e2b7d4f37d442 fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 beb45e2b83ef4f62378348eb001f3567 278897720fab3434c5578b8d93c544cf 5c72e31d1075b721fa97acc35c629db1 9d3a90880399e5cba90b0d7bb29982ef ce8b3fe0d263283323b52578393efbb4 91aa54cbf49180ff57763abd70ea01ce 8bc81d9b913434066398ca7993ef5444"   # stock + patched (current systemui 030c2e85/e11054e2, and older patched still bound during the update)
   sysui_md5=$(sh_ md5sum /system_ext/priv-app/SystemUI/SystemUI.apk 2>/dev/null | cut -d' ' -f1)
   can_cw=0; why_cw="this phone's SystemUI.apk (md5 ${sysui_md5:-unknown}) isn't one a patch was made from (so far S918WVLU8GZIF's and S918BXXUAGZIF's)"
   case " $CW_MD5 " in *" ${sysui_md5:-none} "*) can_cw=1; why_cw="" ;; esac
