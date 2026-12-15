@@ -7,6 +7,7 @@ AirDrop with iPhones and Macs, Wi-Fi 7, a 6 GHz hotspot, pro camera controls, Ga
 **[⬇️ Download the latest version](https://github.com/dtechterminal/s23-ultra-tweaks/releases/latest)** · [📖 Everything it does, in detail](docs/GUIDE.md)
 
 **What's new:**
+- **v1.8.31**: Hide root, colour tone, Notification highlights, 24 fps and the 10x, and AirDrop on the SM-S918U1's GZK4 update (S918U1UES8GZK4). After a module update, the page says when the old version's code is still running, and an apply restarts helpers an older version started. Rambler voice typing stays on after an apply, and `india` no longer resets the default browser at every boot. [All changes](CHANGELOG.md)
 - **v1.8.30**: New tweak `uiprotect`: keeps the status bar, home screen, keyboard and system_server out of swap, so the UI stops stuttering when memory is full. [All changes](CHANGELOG.md)
 - **v1.8.29**: New tweak `wifilog`: stop Qualcomm's Wi-Fi debug logger, which writes gigabytes of logs a day to storage. [All changes](CHANGELOG.md)
 - **v1.8.28**: Charging speed in watts and the Wi-Fi 7 status-bar icon on the SM-S918B's AGZK4 update (S918BXXSAGZK4). [All changes](CHANGELOG.md)

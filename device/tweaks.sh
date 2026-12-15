@@ -82,8 +82,10 @@ QS_PKG=com.samsung.android.app.sharelive      # Quick Share: AirDrop is its "Sha
 # S918NKSS8GZK3 (#124): 0 CRC mismatches (kocompat on the phone's modules), amss20.bin same as AGZK4's; untested.
 # SC52DOMS1FZK7 (Docomo SC-52D, #127): 0 CRC mismatches (kocompat on the reporter's modules), same amss20.bin as AGZK4.
 # S9180ZHS8GZK4 (#142): 0 CRC mismatches (kocompat on the reporter's modules), same amss20.bin as AGZK4; untested.
+# S918U1UES8GZK4 (#151): 0 CRC mismatches (kocompat on the phone's modules), same amss20.bin as AGZK4; AirDrop
+# tested on an SM-S918U1 (received from an iPhone, Wi-Fi stayed on 5 GHz).
 AIRDROP_KBASE=5.15.197-android13-8-34343818-ab
-AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4 S918NKSS8GZK3 SC52DOMS1FZK7 S9180ZHS8GZK4"
+AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4 S918NKSS8GZK3 SC52DOMS1FZK7 S9180ZHS8GZK4 S918U1UES8GZK4"
 # KREL: the kernel release, read once (a probe asked uname up to a dozen times). Cleared first: a variable of that
 # name in the caller's environment must not stand in for it.
 KREL=""; PDA=""   # PDA: the firmware name (ro.build.PDA), set by phone_facts
@@ -139,6 +141,7 @@ hideksu:80e4e864af2fb04dc0290a00d639821d hideksu-80e4e864-3.tar.gz 8a4e365663cf2
 hideksu:5555d2bd3636300e066c91298d9b391d hideksu-5555d2bd-3.tar.gz 0f501f09dc94c5bf09c117d2870405a3132c443d14bd5e9dda27ffb1598f1058
 hideksu:c1384c86ca46dd1e9d946b56f23e74b4 hideksu-c1384c86-3.tar.gz d6670e932d068308eafdd0c33979d50d64529619a93c2d29958a586fae484d3b
 hideksu:e8abde9aafab90d6bed1a81006922289 hideksu-e8abde9a-3.tar.gz 007e96ddcd1ba4b99c26d2e09ced88a67cbc9668f83a2add5419a75c3df1b874
+hideksu:75c8485bd538c7a38887a89d5ba73d9d hideksu-75c8485b-3.tar.gz 977badf9c10fbf9c88a0067df3e465eaba8765235fc6fc587ff33125a36ef620
 camerahdr camerahdr-S918WVLU8GZIF.tar.gz ed4d9be902918d1d014b91d3fd53cec42512f58744a398ec4e0888be04116bcc
 hdr2023 hdr2023-S918WVLU8GZIF.tar.gz 0f31937af2f04e2edcf1a2319298dfb97e3493aea558be6f3e0070fdb9b37eba
 audioeraser audioeraser-S918WVLU8GZIF.tar.gz a11d2868b3d8ba0121554ea2a31bb65256e0c141c6033c4e6ddb4770f4d11704
@@ -156,7 +159,8 @@ SETTINGS=/system/priv-app/SecSettings/SecSettings.apk
 # (tools/eadpatch.py makes the patch and prints both for another firmware's APK)
 SETTINGS_EAD="S918WVLU8GZIF 5b8afa24f17e090d57380b8ebbd3dcee f499f2e574a47eca0414f470e1ae20e8
 S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 de6d142d238849198810dfe70fada8dd
-S918U1UEU8GZIF 63b554730654baa0be881306172034bd 59801a6159d3a99d677de04d1c299ee6"
+S918U1UEU8GZIF 63b554730654baa0be881306172034bd 59801a6159d3a99d677de04d1c299ee6
+S918U1UES8GZK4 8d1e715fb2f1fea11f5da300e4a804f4 dd0612d1cf0e8c6b251c914c495f69f7"
 ead_row() { echo "$SETTINGS_EAD" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
 # Patch files hold "<byte offset> <octal value>" lines and are LF in the repo; a CRLF checkout
@@ -168,7 +172,8 @@ ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $
 # firmware, stock md5, md5 with files/SecSettings-nh-<firmware>.patch, md5 with the colortone patch,
 # md5 with both (tools/nhpatch.py makes them)
 SETTINGS_NH="S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 9d87d879ce01bd65c98cd7dfcf1063ab de6d142d238849198810dfe70fada8dd 854ca78b2a6c9cd2020d1326a0c5a13a
-S918U1UEU8GZIF 63b554730654baa0be881306172034bd d7831402f307b1edafcbf8eb2f92fd49 59801a6159d3a99d677de04d1c299ee6 95a0c103f5f49eb30b547885b1b0da16"
+S918U1UEU8GZIF 63b554730654baa0be881306172034bd d7831402f307b1edafcbf8eb2f92fd49 59801a6159d3a99d677de04d1c299ee6 95a0c103f5f49eb30b547885b1b0da16
+S918U1UES8GZK4 8d1e715fb2f1fea11f5da300e4a804f4 4a0e0104b5b2e1958ce324a0d1908542 dd0612d1cf0e8c6b251c914c495f69f7 9c387eee22f385862511ff66dac45d6d"
 nh_row() { echo "$SETTINGS_NH" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 nh_builds() { echo "$SETTINGS_NH" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
 CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
@@ -177,7 +182,8 @@ CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
 # works; tools/cam24patch.py makes the patch and prints both md5s for another APK.
 CAMERA_24FPS="174e38e111f53c92eea54fd8b9a8c1c6 b22942b22ec14896bc02277d319b7623 SamsungCamera-24fps-S918BXXUAGZIF.patch S918BXXUAGZIF
 e7c89df10d6607ea1ddeedceee961903 650dc854741a92f54be455fc19cd4c89 SamsungCamera-24fps-17.0.00.43.patch S918WVLU8GZIF
-44a93141af7fe2d48c10bf424eb9801f abbbd0edd129cbd6a02e9f12a32dee31 SamsungCamera-24fps-S918BXXUAGZIF.patch S918U1UEU8GZIF"
+44a93141af7fe2d48c10bf424eb9801f abbbd0edd129cbd6a02e9f12a32dee31 SamsungCamera-24fps-S918BXXUAGZIF.patch S918U1UEU8GZIF
+8d741e5d958ede8c6b7133e16e5b16f9 c6a31185aa70d89073c4c096dc07d78f SamsungCamera-24fps-S918U1UES8GZK4.patch S918U1UES8GZK4"
 # the row for the Camera APK in place now (stock, or our patched copy bound over it)
 cam24_row() { m=$(md5 $CAM_APK); echo "$CAMERA_24FPS" | awk -v m="$m" '$1 == m || $2 == m'; }
 # the bound Camera APK is one whose patch also unhides the 10x (the patch header says so)
@@ -377,14 +383,31 @@ daemon_kill() {
     done
   done
 }
+# A helper daemon keeps running the code of the module version that started it. After an update, a soft reboot
+# doesn't end them and an apply left them running, so the old code ran until the next full restart (#120). dver_set NAME
+# records which code started it (code_id; in /dev: gone at a reboot, with the daemons), dver_ok NAME says it's this
+# code, and daemon_fresh NAME... ends the ones running other code, for the caller to start again.
+dver_set() { code_id > /dev/s23tweaks_dver.$1; }
+dver_ok() { [ "$(cat /dev/s23tweaks_dver.$1 2>/dev/null)" = "$(code_id)" ]; }
+daemon_fresh() {
+  for df_n in "$@"; do
+    running $df_n || continue
+    dver_ok $df_n && continue
+    daemon_kill $df_n; sleep 1
+    log "$df_n: restarted: it was started by an older version of the module"
+  done
+}
 rec_start() {
   if rec_off; then running recorder && daemon_kill recorder; return 0; fi
-  # a recorder from an older version keeps its old size until stopped; restart it with the current one
-  if running recorder && [ "$(cat $REC/conf 2>/dev/null)" != "$REC_CONF" ]; then daemon_kill recorder; sleep 1; fi
+  # a recorder from an older version keeps its old size and its old code until stopped; restart it with the current
+  # one. Quietly: the apply calls this before it starts its log (#120).
+  if running recorder && { [ "$(cat $REC/conf 2>/dev/null)" != "$REC_CONF" ] || ! dver_ok recorder; }; then
+    daemon_kill recorder; sleep 1
+  fi
   running recorder && return 0
   # exec, so no shell is left waiting on it with the caller's output open (a report read through a pipe
   # would never end)
-  (exec setsid sh $D/tweaks.sh recorder </dev/null >/dev/null 2>&1) &
+  (exec setsid sh $D/tweaks.sh recorder </dev/null >/dev/null 2>&1) & dver_set recorder
 }
 rec_files() { for i in 7 6 5 4 3 2 1; do [ -f $REC/log.$i ] && echo $REC/log.$i; done; [ -f $REC/log ] && echo $REC/log; }
 has() { case " $TWEAKS " in *" $1 "*) return 0 ;; esac; return 1; }
@@ -1079,8 +1102,9 @@ airdrop_post() {
   touch /apex/apex-info-list.xml
   # "running X || (...) &" put the whole list in the background: a copy of this shell (named "tweaks.sh apply
   # <picks>" in ps) stayed behind waiting on each daemon for the rest of the boot. Only the daemon goes now.
+  daemon_fresh loop guard moseyheal
   for dn in loop guard moseyheal; do
-    running $dn || { (exec setsid sh $D/tweaks.sh $dn </dev/null >/dev/null 2>&1) & }
+    running $dn || { (exec setsid sh $D/tweaks.sh $dn </dev/null >/dev/null 2>&1) & dver_set $dn; }
   done
   n=20; until service check com.google.android.moseyservice.IMoseyService/default | grep -q found; do
     n=$((n-1)); [ $n = 0 ] && fail "IMoseyService did not register"; sleep 1; done
@@ -3164,9 +3188,33 @@ india_simprompt_on() {
 # apply after a boot (identity set after the boot apply had named them after the phone's own code) found
 # INS_keystrings.dat missing, put india's files on again and restarted the mobile network.
 ks_names() { echo ${rcsc:-$SC} $([ "${rcsc:-$SC}" = INS ] || echo INS); }
+# india_csc OUT: india's cscfeature.xml with the phone's own default browser carried over. Samsung's CSC app
+# (CscSBrowser.updateOmc, at every boot) reads CscFeature_Web_ConfigDefaultBrowser: "chrome" sets Chrome, "none"
+# leaves the user's choice, anything else or no key makes Samsung Internet the default browser. INS's file has no
+# such key, so with india on the user's browser was reset to Samsung Internet at every boot (stock S918W XAC
+# says chrome). The value comes from the phone's own file (keep_stock's copy, decoded as callrec_make does); with
+# no key there, nothing is added (stock then picks Samsung Internet too). IC_V = the value carried over, or empty.
+# Returns 1 when the phone's own file can't be read (a bind on it and no copy kept in this boot).
+IC_KEY=CscFeature_Web_ConfigDefaultBrowser
+india_csc() {
+  IC_V=""; keep_stock $CSCF cscfeature.xml || return 1
+  chmod 755 $OMCDEC 2>/dev/null; $OMCDEC $STOCK > $1.dec 2>/dev/null || cp $STOCK $1.dec   # a plain file is read as it is
+  IC_V=$(sed -n "s/.*<$IC_KEY>\([A-Za-z0-9._-]*\)<\/$IC_KEY>.*/\1/p" $1.dec | head -n 1); rm -f $1.dec
+  if [ -n "$IC_V" ]; then
+    awk -v l="    <$IC_KEY>$IC_V</$IC_KEY>" -v k="<$IC_KEY>" 'index($0, k) { next } /^[ \t]*<\/FeatureSet>/ { print l } { print }' $I/cscfeature.xml > $1
+    [ "$(grep -c "<$IC_KEY>$IC_V<" $1)" = 1 ] && return 0
+    log "india: couldn't add $IC_KEY to the INS carrier config; using it as it is"; IC_V=""
+  fi
+  cp $I/cscfeature.xml $1
+}
+india_csc_log() {
+  if [ -n "$IC_V" ]; then log "india: default browser setting kept from ${rcsc:-$SC}'s carrier config ($IC_KEY = $IC_V)"
+  else log "india: ${rcsc:-$SC}'s carrier config sets no default browser; Samsung picks Samsung Internet as on stock"; fi
+}
 india_same() {
   I=$D/files/ins
-  bound $CSCF && cmp -s $I/cscfeature.xml $CSCF || return 1
+  bound $CSCF && india_csc $R/csc_ins.chk && cmp -s $R/csc_ins.chk $CSCF || { rm -f $R/csc_ins.chk; return 1; }
+  rm -f $R/csc_ins.chk
   if [ -f $CCF ]; then
     if nr_ours; then   # nronly's edit, alone, made from india's file. An older version's edit on top of india's
       # bind (two mounts) is made again: the kernel had copied it onto india's file in $R too (see settings_off)
@@ -3188,11 +3236,14 @@ india_same() {
 }
 india_apply() {
   mkdir -p $R; I=$D/files/ins
-  if india_same; then log "india: INS carrier config already on (sales code stays ${rcsc:-$SC} on disk)"
+  if india_same; then log "india: INS carrier config already on (sales code stays ${rcsc:-$SC} on disk)"; india_csc_log
   else
     owe "india: carrier config"; : > $RIL_OWED
     csc_unbind
-    csc_bind $I/cscfeature.xml $CSCF csc_ins.xml
+    # made from the phone's own file, which shows again now (see india_csc)
+    india_csc $R/csc_ins.new || cp $I/cscfeature.xml $R/csc_ins.new
+    csc_bind $R/csc_ins.new $CSCF csc_ins.xml; rm -f $R/csc_ins.new
+    india_csc_log
     [ -f $CCF ] && csc_bind $I/customer_carrier_feature.json $CCF ccf_ins.json
     [ -f $CUST ] && csc_bind $I/customer.xml $CUST customer_ins.xml
     # prism: full copy of the phone's folder (its sales_code.dat etc. unchanged) plus INS keystrings/images
@@ -3420,12 +3471,16 @@ RB_LONG="ad_activation_type=2"
 rb_names() { echo $RB_TRUE $RB_FALSE ${RB_LONG%%=*} | tr ' ' '|'; }
 rambler_on() { grep -q 'name="enable_agentic_dictation" value="true"' $GB_OVR 2>/dev/null; }
 rambler_write() {   # $1: new file content's path; keeps an existing file's owner and label, sets them on a new one
-  am force-stop $GB_PKG   # Gboard reads the overrides when it starts; Android restarts the keyboard right away
-  if [ -f $GB_OVR ]; then cat "$1" > $GB_OVR
-  else
-    cp "$1" $GB_OVR; chown $(stat -c %u:%g $GB_PREFS) $GB_OVR; chmod 660 $GB_OVR
-    chcon $(ls -Zd $GB_PREFS | awk '{print $1}') $GB_OVR
-  fi
+  # Swapped in whole with a rename and Gboard stopped after it (#153): Android restarts the keyboard right
+  # away, so writing in place after the stop let a fresh Gboard read the file half-written (cat truncates
+  # first) or still old, and save that copy back over ours later. A leftover .bak would replace the file
+  # at Gboard's next load, as Android's preferences do after an interrupted write.
+  rb_ref=$GB_OVR; [ -f $GB_OVR ] || rb_ref=$GB_PREFS
+  cp "$1" $GB_OVR.s23new; chown $(stat -c %u:%g $rb_ref) $GB_OVR.s23new; chmod 660 $GB_OVR.s23new
+  chcon $(ls -Zd $rb_ref | awk '{print $1}') $GB_OVR.s23new
+  am force-stop $GB_PKG
+  rm -f $GB_OVR.bak; mv -f $GB_OVR.s23new $GB_OVR
+  am force-stop $GB_PKG   # Gboard reads the overrides when it starts
 }
 rambler_apply() {
   # Gboard's storage is locked until the first unlock after a boot; the file from the last apply stays in effect
@@ -3913,7 +3968,8 @@ ah_add() {   # add the element to Samsung's value; nothing to add to before Sams
 }
 applehotspot_apply() {
   RP=/data/adb/ksu/bin/resetprop
-  ah_on || { (exec setsid sh $D/tweaks.sh hotspotie </dev/null >/dev/null 2>&1) & }
+  daemon_fresh hotspotie
+  ah_on || { (exec setsid sh $D/tweaks.sh hotspotie </dev/null >/dev/null 2>&1) & dver_set hotspotie; }
   n=10; until ah_on; do n=$((n-1)); [ $n = 0 ] && { log "applehotspot: the helper didn't start"; return 1; }; sleep 0.5; done
   if ah_live; then log "applehotspot: on; the hotspot sends Apple's Personal Hotspot element"
   elif pidof hostapd >/dev/null; then log "applehotspot: on; turn Mobile Hotspot off and on once: the running hotspot started without the element"
@@ -3966,7 +4022,8 @@ c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 SM-S918U1
 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a SM-S918B S918BXXSAGZK4
 5555d2bd3636300e066c91298d9b391d c88be23ed6cc382db0fb6e29727ae11b SM-S9180 S9180ZHS8GZK4
 c1384c86ca46dd1e9d946b56f23e74b4 f8133741eddde37f1421ae5b65b31513 SM-S918N S918NKSS8GZK3
-e8abde9aafab90d6bed1a81006922289 811b97e4b5deb371224c29a0d1a521ad SC-52D SC52DOMS1FZK7"
+e8abde9aafab90d6bed1a81006922289 811b97e4b5deb371224c29a0d1a521ad SC-52D SC52DOMS1FZK7
+75c8485bd538c7a38887a89d5ba73d9d effdf7126b80fe9a563268972e759823 SM-S918U1 S918U1UES8GZK4"
 # services.jar is bound from our tmpfs (hideksu_apply's, or a test build put there by hand)
 hks_ours() { grep -F " $KSUJAR " /proc/self/mountinfo 2>/dev/null | grep -q " - tmpfs s23tweaks_svc "; }
 # the row for the services.jar in place now (stock, or our patched copy bound over it)
@@ -4582,6 +4639,22 @@ restart_framework() {
 
 # ---------- Why a tweak can't run on this phone, and whether it's on (probe, apply log) ----------
 mod_ver() { if [ $MODULE = 1 ]; then grep -m1 '^version=' $D/module.prop | cut -d= -f2; else echo "script (install.sh)"; fi; }
+# Which code is which goes by this file's MD5, not by module.prop's version (#120): stock KernelSU's "module install"
+# writes the new module to /data/adb/modules_update/<id> and updates only module.prop here, so until a full restart
+# module.prop names the new version while this file, and every apply, is still the old one (seen on the S918W,
+# KernelSU LKM). KernelSU Next swaps the whole folder at once. The MD5 also tells two builds of one version apart.
+code_id() { md5 $D/tweaks.sh; }
+# update_ver: the version KernelSU has installed that this boot can't run yet (empty if none). An apply can't load it.
+update_ver() {
+  [ $MODULE = 1 ] || return 0
+  uv_d=/data/adb/modules_update/$(grep -m1 '^id=' $D/module.prop | cut -d= -f2)
+  [ -f $uv_d/tweaks.sh ] && [ "$(md5 $uv_d/tweaks.sh)" != "$(code_id)" ] || return 0
+  uv_v=$(grep -m1 '^version=' $uv_d/module.prop 2>/dev/null | cut -d= -f2); echo "${uv_v:-a new version}"
+}
+# applied_old: this boot's tweaks were applied by other code than this file. A soft reboot after an update runs no
+# apply (service.sh runs at a full boot only), so the old apply stays in effect. An apply by a version from before
+# this check wrote no applied.id: that counts as other code too.
+applied_old() { [ $MODULE = 1 ] && [ -e /dev/s23tweaks_applied ] && [ "$(cat $V/applied.id 2>/dev/null)" != "$(code_id)" ]; }
 phone_facts() {
   model=$(getprop ro.product.model); build=$(getprop ro.build.PDA); csc=$(getprop ro.csc.sales_code)
   PDA=$build; : "${KREL:=$(uname -r)}"
@@ -4922,6 +4995,7 @@ apply)
   pkgs_take   # one package list for phone_facts, why_not and payload_fetch (see pkgs_take); dropped before the first step
   phone_facts; real_ident; keep=""
   log "module $(mod_ver) on $rmodel $build ($rcsc), Android $(getprop ro.build.version.release), kernel $KREL"
+  uv=$(update_ver); [ -n "$uv" ] && log "update: $uv is installed but runs only after a full restart (not a soft reboot); this apply runs the old code"
   # every pick's why_not in one subshell ("@<tweak>" then its reason, if any): a subshell each was ~1 s of forks
   # (the camera and flag files' checks once for all of them, not once per tweak: cf_ok and ff_ok go by CF_OK/FF_OK)
   if cf_ok; then CF_OK=1; else CF_OK=0; fi; if ff_ok; then FF_OK=1; else FF_OK=0; fi
@@ -5183,6 +5257,7 @@ $CF_PROFPS"
   [ -n "$off" ] && log "not on:$off (the reason is in the lines above)"
   qk_save
   touch /dev/s23tweaks_applied   # lets the boot apply know this boot already has them
+  mod_ver > $V/applied.ver; code_id > $V/applied.id   # which version and code made them (applied_old)
   log "DONE"
   APPLY_END=done   # for apply_exit's notification
   ;;
@@ -5208,9 +5283,13 @@ probe)
   sim=$(getprop gsm.sim.operator.numeric | cut -d, -f1)   # MCC+MNC of the first SIM; 404/405/406 = India
   printf '{"version":"%s","module":%s,"phone":{"model":"%s","firmware":"%s","csc":"%s","android":"%s","kernel":"%s","gms":%s,"sim":"%s"},' \
     "$ver" "$( [ $MODULE = 1 ] && echo true || echo false)" "$rmodel" "$build" "$rcsc" "$android" "$kern" "${gms:-0}" "$sim"
-  # "dead": the helper daemons that should be running and aren't (dead_daemons), for "a helper isn't running"
-  printf '"picked":"%s","autostart":%s,"applying":%s,"dead":[%s],"tweaks":[' "$(migrate_choices "$(cat $V/choices 2>/dev/null)")" \
-    "$( [ -f $V/autostart ] && echo true || echo false)" "$( lock_alive && echo true || echo false)" "$(dead_daemons)"
+  # "dead": the helper daemons that should be running and aren't (dead_daemons), for "a helper isn't running";
+  # "stale": what's in effect was applied by an older module version (applied_old), for "not applied yet";
+  # "pending": the installed version that runs only after a full restart (update_ver), for "restart to finish"
+  pv=$(update_ver)
+  printf '"picked":"%s","autostart":%s,"applying":%s,"dead":[%s],"stale":%s,"pending":"%s","tweaks":[' "$(migrate_choices "$(cat $V/choices 2>/dev/null)")" \
+    "$( [ -f $V/autostart ] && echo true || echo false)" "$( lock_alive && echo true || echo false)" "$(dead_daemons)" \
+    "$( [ -z "$pv" ] && applied_old && ! lock_alive && echo true || echo false)" "$pv"
   pj_sep=""
   for pj_x in $TWEAK_IDS; do
     pj_w=$(why_not $pj_x); if [ -z "$pj_w" ]; then pj_av=true; else pj_av=false; fi
@@ -5376,6 +5455,9 @@ status)
   [ -e $REMOVED ] && echo "note: $REMOVED_MSG"
   echo "saved choices: $(migrate_choices "$(cat $V/choices 2>/dev/null)"); $(sh $D/tweaks.sh autostart)"
   dd=$(dead_daemons | tr -d '"' | sed 's/,/, /g'); [ -n "$dd" ] && echo "daemons:  not running: $dd (apply again to start them)"
+  uv=$(update_ver)
+  if [ -n "$uv" ]; then echo "update:   $uv is installed but runs only after a full restart (not a soft reboot); until then the old code runs"
+  elif applied_old; then echo "applied:  by $(cat $V/applied.ver 2>/dev/null || echo 'an older version'), not by the code installed now ($(mod_ver)) (apply again)"; fi
   echo "airdrop:  modules [$(grep -oE '^(wonder|bwfix) ' /proc/modules | tr -d '\n')]," \
        "Mosey $(bound /system_ext/bin && echo on || echo off), daemon $(running loop && echo running || echo stopped)," \
        "Mosey service $(service check com.google.android.moseyservice.IMoseyService/default | grep -q ': found' && echo registered || echo "not registered")"
