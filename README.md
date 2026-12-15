@@ -7,6 +7,8 @@ AirDrop with iPhones and Macs, Wi-Fi 7, a 6 GHz hotspot, pro camera controls, Ga
 **[⬇️ Download the latest version](https://github.com/dtechterminal/s23-ultra-tweaks/releases/latest)** · [📖 Everything it does, in detail](docs/GUIDE.md)
 
 **What's new:**
+- **v1.8.30**: New tweak `uiprotect`: keeps the status bar, home screen, keyboard and system_server out of swap, so the UI stops stuttering when memory is full. [All changes](CHANGELOG.md)
+- **v1.8.29**: New tweak `wifilog`: stop Qualcomm's Wi-Fi debug logger, which writes gigabytes of logs a day to storage. [All changes](CHANGELOG.md)
 - **v1.8.28**: Charging speed in watts and the Wi-Fi 7 status-bar icon on the SM-S918B's AGZK4 update (S918BXXSAGZK4). [All changes](CHANGELOG.md)
 - **v1.8.27**: Hide root on the Docomo SC-52D (SC52DOMS1FZK7); `wifi7` is no longer offered on the SM-S9180's GZK4 update, where it broke the connection. [All changes](CHANGELOG.md)
 - **v1.8.26**: AirDrop and Wi-Fi 7 on the SM-S9180's GZK4 update. [All changes](CHANGELOG.md)
@@ -51,6 +53,8 @@ Send photos and files to and from iPhones, iPads and Macs, straight from Quick S
 - **Charging watts** on the lock screen, plus what's slowing the charge (*phone warm*, *25 W charger*…)
 - **Fewer app reloads**: apps you switch back to stay open instead of starting over
 - **Screenshots everywhere**: screenshots, screen recording and Circle to Search in apps that block them
+- **Stop the Wi-Fi debug logger**: no more gigabytes a day of Wi-Fi debug logs written to storage
+- **Smoother UI when memory is full**: the status bar, home screen and keyboard stay out of swap, so they stop stuttering when many apps are open
 - **Watch battery fix**, and **louder VoIP calls**
 
 ### 📱 SIMs and carriers

@@ -31,7 +31,7 @@ fi
 # Permissions: directories 755, files 644, the scripts 755. The zip holds only scripts; each tweak's
 # files are downloaded from GitHub when it's first applied.
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-for f in tweaks.sh service.sh action.sh uninstall.sh; do set_perm "$MODPATH/$f" 0 0 0755; done
+for f in tweaks.sh post-fs-data.sh service.sh action.sh uninstall.sh; do set_perm "$MODPATH/$f" 0 0 0755; done
 
 mkdir -p "$V"
 

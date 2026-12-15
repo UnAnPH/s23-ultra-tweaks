@@ -13,7 +13,7 @@ set -euo pipefail
 # below can read the rest of the script from stdin (curl | bash).
 main() {
 REPO=dtechterminal/s23-ultra-tweaks
-VERSION=v1.8.28
+VERSION=v1.8.30
 AIRDROP_KBASE=5.15.197-android13-8-34343818-ab; AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4 S918NKSS8GZK3 SC52DOMS1FZK7 S9180ZHS8GZK4"   # as in device/tweaks.sh
 PHONE_DIR=/data/adb/s23tweaks          # state (and the code, when the module isn't installed)
 MODULE_DIR=/data/adb/modules/s23_ultra_tweaks
@@ -174,6 +174,8 @@ applehotspot|A|-|1|Hotspot as an iPhone Personal Hotspot: the Mobile Hotspot add
 lmkfix|E|-|1|Fewer app reloads: Android's memory killer stops closing background apps every few seconds. Samsung's lmkd counts zram as if it held only as much as it uses (ratio 1), so it thinks swap is nearly full with gigabytes free; this sets its own swap_compression_ratio to 3 (zram measured at about 3x). Lasts until a reboot
 netspeed|C|-|1|Network speed in the status bar: shows how fast data is moving (Samsung's own speed meter, which SystemUI has but Settings hides on most S23 firmware). Stays after a reboot until you unpick it
 nosecure|E|-|1|Screenshots everywhere: apps can no longer block screenshots, screen recording or Circle to Search (Android's own developer switch; lasts until a reboot, set again at boot; streaming apps' DRM video can still be black; protected screens also show in Recents; pick it by number)
+wifilog|E|-|1|Stop the Wi-Fi debug logger: stops Qualcomm's cnss_diag, which writes the Wi-Fi firmware's debug logs to /data/vendor/log/wifi all day (about 13 GB a day measured on an S918W) for bug reports only; Wi-Fi doesn't use it. Deletes the logs it left (about 220 MB). Lasts until a reboot, stopped again at boot; unpicking starts it again (pick it by number)
+uiprotect|E|-|1|Smoother UI when memory is full: keeps the status bar, home screen, keyboard, live wallpaper and system_server out of swap (cgroup memory.low on their memory groups), so the shade and app switching stop stuttering on swap-ins; background apps can still be swapped out or closed. The first apply restarts Android once; with the boot apply on, it's set up before Android starts. Lasts until a reboot (pick it by number)
 # <<< TWEAKS
 EOF
 avail=(); why=()

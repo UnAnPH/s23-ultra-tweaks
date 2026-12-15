@@ -31,7 +31,7 @@ W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 
 # stage the module folder
 S=$W/stage; mkdir -p "$S"
-for f in module.prop customize.sh service.sh action.sh uninstall.sh skip_mount; do
+for f in module.prop customize.sh post-fs-data.sh service.sh action.sh uninstall.sh skip_mount; do
   [ -f "$M/$f" ] || die "module/$f missing"; cp "$M/$f" "$S/"
 done
 cp -R "$M/webroot" "$S/webroot"   # the two folders copied whole: tools/release.sh refuses ignored files in them
@@ -42,7 +42,7 @@ cp -R "$ROOT/device/files" "$S/files"
 find "$S" \( -name '._*' -o -name .DS_Store -o -name __MACOSX \) -prune -exec rm -rf {} +
 find "$S" -type d -exec chmod 755 {} +
 find "$S" -type f -exec chmod 644 {} +
-for f in customize.sh service.sh action.sh uninstall.sh tweaks.sh; do chmod 755 "$S/$f"; done
+for f in customize.sh post-fs-data.sh service.sh action.sh uninstall.sh tweaks.sh; do chmod 755 "$S/$f"; done
 
 mkdir -p "$ROOT/out"; Z=$ROOT/out/s23-ultra-tweaks-$VER.zip; rm -f "$Z"
 # sorted names and fixed times, so the same inputs give the same zip

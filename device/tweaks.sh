@@ -31,11 +31,12 @@
 #   moseyheal         (internal) restart Mosey when its AirDrop network outlives mosey0
 #   recorder          (internal) keep the recent Android and kernel log for the next report
 #   hotspotie         (internal) add Apple's Personal Hotspot element to the hotspot's beacons (applehotspot)
+#   uiwatch           (internal) keep memory.low set on the UI apps' memory groups (uiprotect)
 # Tweaks: airdrop battery features callrec india hotspot6g wifi7 display logvideo vulkan
 #         camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein
 #         callscreen tenbit hideksu weather wideflash
 #         prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage
-#         anamorphic profps uhd60lenses dual5g nronly natroam rambler wearretry chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure  (see docs/GUIDE.md; the categories they're grouped in are in install.sh and the WebUI)
+#         anamorphic profps uhd60lenses dual5g nronly natroam rambler wearretry chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure wifilog uiprotect  (see docs/GUIDE.md; the categories they're grouped in are in install.sh and the WebUI)
 #
 # Nothing here writes to a partition. Every change is a module load, an overlay, a bind mount or a
 # runtime setting, so a reboot always returns the phone to stock. The files themselves stay on storage
@@ -71,7 +72,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 # before the rest of the script is read.
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 STAYS_TILL_REBOOT="airdrop wifi7 battery india callrec vulkan audioeraser hdr2023 colortone highlights tenbit galaxyai settingssearch hideksu profps"
-TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 display logvideo vulkan camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein callscreen tenbit hideksu weather wideflash prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage anamorphic profps uhd60lenses dual5g nronly natroam rambler chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure"
+TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 display logvideo vulkan camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein callscreen tenbit hideksu weather wideflash prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage anamorphic profps uhd60lenses dual5g nronly natroam rambler chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure wifilog uiprotect"
 GMS_MIN=261125000                            # Play services 26.11, the first with Mosey support
 QS_PKG=com.samsung.android.app.sharelive      # Quick Share: AirDrop is its "Share with Apple devices"
 # Firmware the AirDrop/Wi-Fi 7 kernel modules are checked against (one line each, read by customize.sh).
@@ -959,7 +960,7 @@ apps_job() {
   elif wx_stub; then pm uninstall $WX_PKG >/dev/null 2>&1 && log "weather: not picked; AI Core stub uninstalled"; fi
   has airdrop || wr_step   # with airdrop it's gms_job's: one writer of Play services' database at a time
 }
-# net_job: the mobile network and tethering settings, and lmkfix's and netspeed's settings. nronly's and natroam's carrier files are read by the framework
+# net_job: the mobile network and tethering settings, lmkfix's and netspeed's settings, wifilog's service and uiprotect's groups. nronly's and natroam's carrier files are read by the framework
 # and the Phone app when they start: their steps owe the restart (RST_OWED), as in turn.
 net_job() {
   if has nronly; then nronly_apply && rst_was=1   # after india/callrec (before the jobs), which rebind the carrier files
@@ -978,6 +979,12 @@ net_job() {
   elif lmk_off; then log "lmkfix: not picked; lmkd's zram compression ratio is back as it was"; fi
   if has netspeed; then netspeed_apply
   elif ns_off; then log "netspeed: not picked; the status bar's network speed is off again"; fi
+  # a vendor service init runs; Wi-Fi doesn't use it: no restart
+  if has wifilog; then wifilog_apply
+  elif wl_off; then log "wifilog: not picked; Qualcomm's Wi-Fi debug logger runs again"; fi
+  # cgroup files: no restart, unless the memory controller has to be turned on now (it owes the restart then)
+  if has uiprotect; then uiprotect_apply
+  elif up_off; then log "uiprotect: not picked; the UI apps' memory.low is back to 0 (the memory controller stays on until a reboot)"; fi
 }
 # cw_job: chargewatts' and wifi7icon's patched SystemUI (and AOD). Started after payload_apply, whose layers can go on
 # /system folders these binds are in. Whether SystemUI has to restart comes back in $R/cw.restart.
@@ -3652,6 +3659,190 @@ ns_off() {   # put the setting back as it was; 0 if it changed
   return 0
 }
 
+# ---------- wifilog: stop Qualcomm's Wi-Fi debug logger ----------
+# Samsung's /vendor/etc/init/hw/init.target.rc starts "service vendor.cnss_diag /system/vendor/bin/cnss_diag -q -f -t
+# HELIUM" (class main, oneshot) at every boot, on user/release-keys builds too. It writes the Wi-Fi firmware's and
+# host driver's DEBUG logs (a line for every packet) to /data/vendor/log/wifi/ (cnss_fw_logs_*.txt,
+# host_driver_logs_*.txt, 30 MB files, about 220 MB kept): on an S918W about 13 GB written a day (70 GB in 5.4 days,
+# a new file every 1-2 minutes with traffic) and 90 minutes of CPU, for logs only a bug report reads. Wi-Fi doesn't
+# need it: cnss-daemon is the real Wi-Fi helper and vendor.cnss_dumpcollector keeps the firmware crash dumps, and
+# neither is touched. This asks init to stop the service (ctl.stop) and deletes the logs it left (not the ramdump
+# link). It lasts until a reboot; the boot apply stops it again. init starts it again only at boot and on
+# vold.decrypt=trigger_restart_framework, which the apply's zygote restart doesn't set; the apply checks after it
+# all the same (wl_again). $WL_MARK (in /dev, so a reboot clears it) says an apply of this boot stopped it, and only
+# then does un-picking start it again.
+WL_SVC=vendor.cnss_diag; WL_DIR=/data/vendor/log/wifi; WL_MARK=/dev/s23tweaks_wifilog
+wl_state() { getprop init.svc.$WL_SVC; }
+wl_on() { [ "$(wl_state)" = stopped ]; }
+wl_known() { [ -n "$(wl_state)" ] || grep -qs "^service $WL_SVC " /vendor/etc/init/hw/*.rc /vendor/etc/init/*.rc; }
+wl_stop() {   # 0 once init says it's stopped (up to 5 s)
+  setprop ctl.stop $WL_SVC
+  n=25; until wl_on; do n=$((n-1)); [ $n = 0 ] && return 1; sleep 0.2; done
+}
+wifilog_apply() {
+  if wl_on; then log "wifilog: on (Qualcomm's Wi-Fi debug logger is stopped)"
+  else
+    : > $WL_MARK   # before the stop, so un-picking starts it again even if this one is cut short
+    wl_stop || { log "wifilog: asked init to stop $WL_SVC, but it's still $(wl_state | grep . || echo "?")"; return 1; }
+    log "wifilog: on; Qualcomm's Wi-Fi debug logger ($WL_SVC) is stopped until a reboot (stopped again at boot)"
+  fi
+  wl_f=$(ls $WL_DIR/cnss_fw_logs_*.txt $WL_DIR/host_driver_logs_*.txt 2>/dev/null); [ -n "$wl_f" ] || return 0
+  wl_mb=$(du -k $wl_f 2>/dev/null | awk '{s += $1} END {print int(s / 1024)}')
+  rm -f $wl_f; log "wifilog: deleted the logs it had written in $WL_DIR (${wl_mb:-?} MB)"
+  return 0
+}
+wl_off() {   # start it again if an apply of this boot stopped it; 0 if it did
+  [ -e $WL_MARK ] || return 1
+  rm -f $WL_MARK; wl_on && setprop ctl.start $WL_SVC
+  return 0
+}
+wl_again() {   # after the framework restart: stopped still?
+  wl_on && return 0
+  if wl_stop; then log "wifilog: the Wi-Fi debug logger came back after the framework restart; stopped again"
+  else log "wifilog: the Wi-Fi debug logger came back after the framework restart and didn't stop ($(wl_state))"; return 1; fi
+}
+
+# ---------- uiprotect: keep the always-visible UI out of swap ----------
+# On an 8 GB S23 Ultra with lmkfix the phone keeps many apps cached and swaps hard (about 24 MB/s idle at swappiness
+# 130), and the kernel swapped out the processes that are always on screen as readily as cached apps: SystemUI 104 MB,
+# the launcher 62 MB, Gboard 81 MB, the live wallpaper 75 MB, system_server 126 MB (SM-S918B, 2026-12-15). Their
+# "slow UI thread" frames were swap-in major faults, not the GPU, heat or the CPU. cgroup v2 has the memory controller
+# (memory in cgroup.controllers, mounted with memory_recursiveprot), but Android leaves the root's subtree_control
+# empty, so memory.low can't be set. This turns the controller on for the root, apps and system groups (never inside a
+# uid_N group: pages charge to uid_N, the level memory.low is set on) and sets memory.low on the UI apps' uid groups
+# and on system/uid_1000 (system_server, surfaceflinger). Reclaim then takes from everything else first; background
+# apps can still be swapped out or closed. memory.low is best-effort: under extreme pressure the kernel still reclaims
+# it, so it can't lock the phone up. Measured live: SystemUI janky frames 8.7% -> 6.8%, the UI apps' major faults in
+# a 2.5-minute app-switching run 9917/11103/2135 -> 347/97/30, and lmkd still made no kills.
+#  - Charges stay where they were made: memory used before the controller was on stays in the root group, and pages
+#    swapped out then come back there. So module/post-fs-data.sh turns it on before zygote starts (with "Turn features
+#    back on after a restart"), and an apply that has to turn it on itself owes the framework restart.
+#  - Android makes apps/uid_N when an app's first process starts and can remove it when the app dies, which loses its
+#    memory.low. The "uiwatch" helper puts the values back every 15 s (file reads only), and looks the packages up again
+#    every 5 minutes: the home app, the keyboard and the live wallpaper can change.
+#  - With memory_recursiveprot a parent's memory.low larger than the sum of its children's is spread over all its
+#    children by usage, cached apps too: apps/memory.low is kept equal to the sum of the values set.
+#  - cgroup v2 refuses a controller in subtree_control of a group with processes of its own: apps/ and system/ must have
+#    none (both had none on the phones checked).
+# Only cgroup files (kernel memory) change: nothing on a partition, so a reboot without it is stock. Un-picking stops the
+# helper and puts every memory.low it set back to 0; the controller stays on until a reboot (harmless).
+# Sizes in MB, defaults below; /data/adb/s23tweaks/uiprotect.conf can override them, one "name=MB" a line
+# (systemui, launcher, ime, wallpaper, system), read when the helper looks the packages up.
+UP_CG=/sys/fs/cgroup; UP_CONF=$V/uiprotect.conf
+UP_EARLY=/dev/s23tweaks_uiprotect_early   # post-fs-data.sh turned it on before zygote (what, and when)
+UP_SET=/dev/s23tweaks_uiprotect_set       # every group whose memory.low this boot's helper wrote, for up_off
+UP_CHK=$V/uiprotect.bootcheck; UP_NOEARLY=$V/uiprotect.noearly   # post-fs-data.sh's boot fail-safe (see there)
+up_has() { up_s=""; read -r up_s 2>/dev/null < $1/cgroup.subtree_control; case " $up_s " in *" memory "*) return 0 ;; esac; return 1; }
+up_empty() { up_p=""; read -r up_p 2>/dev/null < $1/cgroup.procs; [ -z "$up_p" ]; }
+up_ctl_on() { up_has $UP_CG && up_has $UP_CG/apps && up_has $UP_CG/system; }
+up_on() { up_ctl_on && running uiwatch; }
+up_known() { grep -qw memory $UP_CG/cgroup.controllers 2>/dev/null; }
+up_can() {   # every group can take the controller; why not in UP_WHY
+  UP_WHY=""
+  for up_g in apps system; do
+    if [ ! -d $UP_CG/$up_g ]; then UP_WHY="there's no $UP_CG/$up_g group"; return 1; fi
+    up_has $UP_CG/$up_g || up_empty $UP_CG/$up_g || { UP_WHY="$UP_CG/$up_g has processes of its own"; return 1; }
+  done
+}
+up_enable() {
+  up_has $UP_CG || { echo +memory > $UP_CG/cgroup.subtree_control; } 2>/dev/null
+  for up_g in system apps; do
+    up_has $UP_CG/$up_g || { echo +memory > $UP_CG/$up_g/cgroup.subtree_control; } 2>/dev/null
+  done
+  up_ctl_on
+}
+up_mb() {   # NAME DEFAULT: the size in MB from uiprotect.conf (a whole number up to 4096), else DEFAULT
+  up_v=$(sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\([0-9][0-9]*\)[[:space:]]*\$/\1/p" $UP_CONF 2>/dev/null | tail -n 1)
+  case "$up_v" in ''|*[!0-9]*) up_v=$2 ;; esac
+  [ "$up_v" -le 4096 ] 2>/dev/null || up_v=$2
+  echo $up_v
+}
+# up_targets: the groups and their sizes, in UP_T ("uid:MB:bytes:label:package" each; one entry a uid) and UP_SYS_B.
+# Bytes from awk: the shell's sums are 32-bit. UP_MISS=1 when a lookup got no answer (the framework is restarting):
+# the helper asks again sooner.
+up_targets() {
+  UP_T=""; UP_MISS=0; up_seen=" "; up_l=""
+  up_add() {   # PACKAGE MB LABEL
+    [ -n "$1" ] && [ "$1" != android ] || return 0
+    up_u=$(stat -c %u /data/user_de/0/$1 2>/dev/null)
+    case "$up_u" in ''|*[!0-9]*) return 0 ;; esac
+    [ "$up_u" -ge 10000 ] || return 0   # a system uid's group is under system/
+    case "$up_seen" in *" $up_u "*) return 0 ;; esac   # the wallpaper can be SystemUI's own (ImageWallpaper)
+    up_seen="$up_seen$up_u "; up_l="$up_l $up_u:$2:$3:$1"
+  }
+  up_add com.android.systemui $(up_mb systemui 500) SystemUI
+  up_h=$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -n 1)
+  case "$up_h" in */*) up_add "${up_h%%/*}" $(up_mb launcher 300) launcher ;; *) UP_MISS=1 ;; esac
+  up_i=$(settings get secure default_input_method 2>/dev/null)
+  case "$up_i" in */*) up_add "${up_i%%/*}" $(up_mb ime 200) keyboard ;; *) UP_MISS=1 ;; esac
+  up_wp=$(dumpsys wallpaper 2>/dev/null | grep -m 1 mWallpaperComponent)
+  case "$up_wp" in
+    *ComponentInfo\{*/*) up_wp=${up_wp#*ComponentInfo\{}; up_add "${up_wp%%/*}" $(up_mb wallpaper 160) wallpaper ;;
+    '') UP_MISS=1 ;;
+  esac
+  UP_T=$(echo $up_l | awk '{ for (i = 1; i <= NF; i++) { split($i, f, ":"); printf "%s:%s:%.0f:%s:%s ", f[1], f[2], f[2] * 1048576, f[3], f[4] } }')
+  UP_SYS_M=$(up_mb system 900); UP_SYS_B=$(awk -v m=$UP_SYS_M 'BEGIN { printf "%.0f", m * 1048576 }')
+  UP_SUM_M=""
+}
+up_w() {   # GROUP BYTES: write memory.low only when it differs; 0 when it's set
+  up_c=""; read -r up_c 2>/dev/null < $1/memory.low || [ -n "$up_c" ] || return 1   # no file: no controller there
+  [ "$up_c" = "$2" ] && return 0
+  { echo $2 > $1/memory.low; } 2>/dev/null || return 1
+  case " $UP_DONE " in *" $1 "*) ;; *) echo $1 >> $UP_SET; UP_DONE="${UP_DONE:-} $1" ;; esac
+}
+up_tick() {   # put every memory.low back; apps/ gets the sum of the ones set
+  up_sum=0
+  for up_e in $UP_T; do
+    up_u=${up_e%%:*}; up_r=${up_e#*:}; up_m=${up_r%%:*}; up_r=${up_r#*:}; up_b=${up_r%%:*}
+    [ -d $UP_CG/apps/uid_$up_u ] && up_w $UP_CG/apps/uid_$up_u $up_b && up_sum=$((up_sum + up_m))
+  done
+  [ "$up_sum" = "$UP_SUM_M" ] || { UP_SUM_M=$up_sum; UP_SUM_B=$(awk -v m=$up_sum 'BEGIN { printf "%.0f", m * 1048576 }'); }
+  up_w $UP_CG/apps $UP_SUM_B
+  up_w $UP_CG/system/uid_1000 $UP_SYS_B; up_w $UP_CG/system $UP_SYS_B
+  return 0
+}
+up_start() {   # (re)start the helper: an edited uiprotect.conf counts at once
+  daemon_kill uiwatch
+  (exec setsid sh $D/tweaks.sh uiwatch </dev/null >/dev/null 2>&1) &
+  n=10; until running uiwatch; do n=$((n-1)); [ $n = 0 ] && return 1; sleep 0.3; done
+}
+uiprotect_apply() {
+  [ "${S23T_BOOT:-0}" = 1 ] || rm -f $UP_NOEARLY   # applied by hand: the next boot may turn it on early again
+  if up_ctl_on; then
+    if [ -s $UP_EARLY ]; then up_how="on since before Android started ($(cat $UP_EARLY))"; else up_how="already on"; fi
+  else
+    up_can || { log "uiprotect: skipped: can't turn on the memory controller: $UP_WHY"; return 1; }
+    owe "uiprotect: memory controller"   # system_server and the apps restart charged to their own groups
+    up_enable || { log "uiprotect: the kernel refused the memory controller for the app and system groups"; return 1; }
+    up_how="turned on now (the framework restart charges system_server and the apps to their own groups)"
+  fi
+  [ -s $UP_NOEARLY ] && log "uiprotect: not turned on before Android started at this boot: $(cat $UP_NOEARLY); apply from the module page to allow that again"
+  up_start || { log "uiprotect: the helper that keeps memory.low set didn't start"; return 1; }
+  up_targets; UP_DONE=""; up_tick   # now, for the line below; the helper keeps them
+  up_say=$(for up_e in $UP_T; do echo "$up_e"; done | awk -F: '{ printf "%s%s %s MB", (NR > 1 ? ", " : ""), ($4 == "SystemUI" ? "SystemUI" : $4 " (" $5 ")"), $2 }')
+  log "uiprotect: on; memory controller $up_how; memory.low on ${up_say:-no UI app found yet}, system ${UP_SYS_M} MB"
+}
+up_off() {   # stop the helper and put every memory.low it set back to 0; 0 if there was something to undo
+  up_r=1
+  running uiwatch && { daemon_kill uiwatch; up_r=0; }
+  [ -f $UP_SET ] || return $up_r
+  for up_g in $(sort -u $UP_SET); do
+    [ -f $up_g/memory.low ] && { echo 0 > $up_g/memory.low; } 2>/dev/null
+  done
+  rm -f $UP_SET; return 0
+}
+up_status() {   # one line a group: use / memory.low / swap, in MB
+  echo "uiprotect: $(up_on && echo on || echo off) (memory controller $(up_ctl_on && echo on || echo off)$([ -s $UP_EARLY ] && echo ", on before Android started: $(cat $UP_EARLY)")$([ -s $UP_NOEARLY ] && echo "; early enable off: $(cat $UP_NOEARLY)"))"
+  up_ctl_on || return 0
+  up_targets
+  up_g1() { printf '  %-28s %s\n' "$2" "$(cat $1/memory.current $1/memory.low $1/memory.swap.current 2>/dev/null | awk '{ a[NR] = int($1 / 1048576) } END { if (NR < 2) print "no group"; else printf "use %s MB, low %s MB, swap %s MB\n", a[1], a[2], (NR > 2 ? a[3] : "?") }')"; }
+  for up_e in $UP_T; do
+    up_u=${up_e%%:*}; up_n=$(echo "$up_e" | cut -d: -f4)
+    up_g1 $UP_CG/apps/uid_$up_u "$up_n (uid $up_u)"
+  done
+  up_g1 $UP_CG/apps "apps (all)"; up_g1 $UP_CG/system/uid_1000 "system_server (uid 1000)"; up_g1 $UP_CG/system "system (all)"
+}
+
 # Samsung's Mobile Hotspot offers 6 GHz only when SemWifiApServiceImpl.supportWifiAp6GBasedOnCountry() says
 # so, and that wants the CSC country (ro.csc.countryiso_code) on a hard-coded list (isRegionFor6GCountry).
 # Most S23 CSCs aren't on it, though the hardware and the stock hostapd run a 6 GHz hotspot fine.
@@ -4511,6 +4702,9 @@ why_not() {
       nsec_known || echo "this firmware's window manager has no disable_secure_windows switch" ;;
     lmkfix) grep -qs ro.lmk.swap_compression_ratio /system/bin/lmkd || echo "this phone's lmkd has no swap_compression_ratio setting"
             [ -x /data/adb/ksu/bin/resetprop ] || echo "needs KernelSU's resetprop" ;;
+    wifilog) wl_known || echo "this firmware has no $WL_SVC service (Qualcomm's Wi-Fi debug logger)" ;;
+    uiprotect) up_known || echo "this kernel has no cgroup v2 memory controller"
+               [ -d $UP_CG/apps ] && [ -d $UP_CG/system ] || echo "Android here doesn't keep apps in $UP_CG/apps and $UP_CG/system" ;;
     callscreen)
       [ "${lcv:-0}" -ge 400000000 ] 2>/dev/null || cs_room ||
         echo "needs about 7 GB free on the phone for its 3.1 GB download" ;;
@@ -4620,6 +4814,8 @@ is_on() {
     lmkfix) lmk_on ;;
     nosecure) nsec_on ;;
     netspeed) ns_on ;;
+    wifilog) wl_on ;;
+    uiprotect) up_on ;;
     *) return 1 ;;
   esac
 }
@@ -4663,6 +4859,7 @@ dead_daemons() {
   case "$dd_picks" in *" hideksu "*) hideksu_on && dd_miss "hidemnt daemon" hidemnt ;; esac
   case "$dd_picks" in *" airdrop "*) is_on airdrop && for dd_n in loop guard moseyheal; do dd_miss "tweaks.sh $dd_n" $dd_n; done ;; esac
   case "$dd_picks" in *" applehotspot "*) dd_miss "tweaks.sh hotspotie" hotspotie ;; esac
+  case "$dd_picks" in *" uiprotect "*) up_ctl_on && dd_miss "tweaks.sh uiwatch" uiwatch ;; esac
   [ -d $REC_LOCK ] && ! rec_off && dd_miss "tweaks.sh recorder" recorder
   printf '%s' "$dd_o"
 }
@@ -4962,6 +5159,7 @@ $CF_PROFPS"
     fi
   elif wr_live; then wr_set off && log "wearretry: not picked; Play services' own watch retry setting is back"; fi
   [ $restart = 1 ] && statusbar_wifi_refresh   # the framework restart can drop the Wi-Fi status-bar icon
+  has wifilog && wl_again   # net_job stopped it before the restart; silent unless it came back
   # A patched SystemUI that keeps crashing must not stay bound, or be bound again at every boot: it counts as
   # live once SystemUI has kept one pid for 10 s.
   cw_settle
@@ -5078,6 +5276,19 @@ recorder)
         done; }
     kf_ended $kf_t; [ -n "$KF_SAY" ] && echo "$(date '+%m-%d %H:%M:%S') recorder: $KF_SAY" >> $REC/kernel
     sleep 10; [ "${KF_DEAF:-0}" = 1 ] && sleep 50   # nothing here can be followed: one more try a minute
+  done
+  ;;
+uiwatch)
+  # uiprotect's helper (see up_tick): Android makes an app's uid group again when the app starts after it died, with
+  # memory.low 0. Every 15 s it puts the values back (file reads; a write only where one differs). The packages are
+  # looked up again every 5 minutes (the home app, keyboard and wallpaper can change), or 30 s while the framework
+  # doesn't answer (the apply's restart). It runs through framework restarts: not a child of zygote.
+  to_root_cgroup
+  UP_DONE=""; n=0
+  while true; do
+    if [ $n -le 0 ]; then up_targets; if [ "$UP_MISS" = 1 ]; then n=2; else n=20; fi; fi
+    up_ctl_on && up_tick
+    n=$((n-1)); sleep 15
   done
   ;;
 hotspotie)
@@ -5218,6 +5429,8 @@ status)
   echo "nosecure: $(nsec_on && echo "on (apps can't block screenshots)" || echo off)"
   echo "lmkfix:   $(lmk_on && echo on || echo off) (lmkd swap_compression_ratio $(lmk_eff), swap low line $(getprop sys.lmk.slmk_16up_swap_used_threshold_kb | grep . || echo "?") kB used)"
   echo "netspeed: $(ns_on && echo on || echo off) ($NS_KEY $(settings get system $NS_KEY 2>/dev/null))"
+  echo "wifilog:  $(wl_on && echo on || echo off) ($WL_SVC $(wl_state | grep . || echo "not defined"), $WL_DIR $(du -sk $WL_DIR 2>/dev/null | awk '{print int($1 / 1024) " MB"}' | grep . || echo "?"))"
+  up_status
   echo "dual5g:   $([ -f $D5G/applied ] && echo "on (modem msim_plmns:$(cat $D5G/applied))" || echo off)$([ -f $D5G/stock/global_defines.xml ] && echo "; original backed up in $D5G/stock")"
   ;;
 cleanup)
@@ -5273,6 +5486,8 @@ cleanup)
   un_off && say "usbncm: USB tethering uses RNDIS again"
   lmk_off && say "lmkfix: lmkd's zram compression ratio is back as it was"
   ns_off && say "netspeed: the status bar's network speed is off again"
+  wl_off && say "wifilog: Qualcomm's Wi-Fi debug logger runs again"
+  up_off && say "uiprotect: the UI apps' memory.low is back to 0"
   natroam_off && say "natroam: carrier config overrides removed (national roaming shows again after the next reboot)"
   scan_left && say "Wi-Fi scanning setting restored"   # left off by a driver swap the phone went down in
   # The helpers that work from the folder deleted below: mosey_server's loop (it failed to start it once a second,
@@ -5531,6 +5746,8 @@ boot)
     rm -rf $V/tweaks.sh $V/files $V/airdrop; rm -f /data/adb/service.d/s23tweaks.sh
   fi
   n=600; until [ "$(getprop sys.boot_completed)" = 1 ]; do n=$((n-1)); [ $n = 0 ] && break; sleep 1; done
+  # post-fs-data.sh's fail-safe for uiprotect: this boot got this far after it turned the memory controller on early
+  [ "$(getprop sys.boot_completed)" = 1 ] && rm -f $UP_CHK
   sleep 30   # let Wi-Fi, Play services and the launcher settle before swapping the driver
   # Fail-safe against a boot loop: if the last boot's apply never finished (the phone rebooted in the
   # middle) or the Wi-Fi firmware crashed, skip this boot once and say so.
