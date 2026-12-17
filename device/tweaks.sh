@@ -160,7 +160,8 @@ SETTINGS=/system/priv-app/SecSettings/SecSettings.apk
 SETTINGS_EAD="S918WVLU8GZIF 5b8afa24f17e090d57380b8ebbd3dcee f499f2e574a47eca0414f470e1ae20e8
 S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 de6d142d238849198810dfe70fada8dd
 S918U1UEU8GZIF 63b554730654baa0be881306172034bd 59801a6159d3a99d677de04d1c299ee6
-S918U1UES8GZK4 8d1e715fb2f1fea11f5da300e4a804f4 dd0612d1cf0e8c6b251c914c495f69f7"
+S918U1UES8GZK4 8d1e715fb2f1fea11f5da300e4a804f4 dd0612d1cf0e8c6b251c914c495f69f7
+S918BXXSAGZK4 266a2103f2785c46266ada298616684a 619945ab496fa2512996b88b229468f8"
 ead_row() { echo "$SETTINGS_EAD" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
 # Patch files hold "<byte offset> <octal value>" lines and are LF in the repo; a CRLF checkout
@@ -173,7 +174,8 @@ ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $
 # md5 with both (tools/nhpatch.py makes them)
 SETTINGS_NH="S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 9d87d879ce01bd65c98cd7dfcf1063ab de6d142d238849198810dfe70fada8dd 854ca78b2a6c9cd2020d1326a0c5a13a
 S918U1UEU8GZIF 63b554730654baa0be881306172034bd d7831402f307b1edafcbf8eb2f92fd49 59801a6159d3a99d677de04d1c299ee6 95a0c103f5f49eb30b547885b1b0da16
-S918U1UES8GZK4 8d1e715fb2f1fea11f5da300e4a804f4 4a0e0104b5b2e1958ce324a0d1908542 dd0612d1cf0e8c6b251c914c495f69f7 9c387eee22f385862511ff66dac45d6d"
+S918U1UES8GZK4 8d1e715fb2f1fea11f5da300e4a804f4 4a0e0104b5b2e1958ce324a0d1908542 dd0612d1cf0e8c6b251c914c495f69f7 9c387eee22f385862511ff66dac45d6d
+S918BXXSAGZK4 266a2103f2785c46266ada298616684a 1fb01b38b24bc0c43d2f29b264a0260e 619945ab496fa2512996b88b229468f8 0a1c744120d5161ff1df569f38a42600"
 nh_row() { echo "$SETTINGS_NH" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 nh_builds() { echo "$SETTINGS_NH" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
 CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
@@ -183,7 +185,8 @@ CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
 CAMERA_24FPS="174e38e111f53c92eea54fd8b9a8c1c6 b22942b22ec14896bc02277d319b7623 SamsungCamera-24fps-S918BXXUAGZIF.patch S918BXXUAGZIF
 e7c89df10d6607ea1ddeedceee961903 650dc854741a92f54be455fc19cd4c89 SamsungCamera-24fps-17.0.00.43.patch S918WVLU8GZIF
 44a93141af7fe2d48c10bf424eb9801f abbbd0edd129cbd6a02e9f12a32dee31 SamsungCamera-24fps-S918BXXUAGZIF.patch S918U1UEU8GZIF
-8d741e5d958ede8c6b7133e16e5b16f9 c6a31185aa70d89073c4c096dc07d78f SamsungCamera-24fps-S918U1UES8GZK4.patch S918U1UES8GZK4"
+8d741e5d958ede8c6b7133e16e5b16f9 c6a31185aa70d89073c4c096dc07d78f SamsungCamera-24fps-S918U1UES8GZK4.patch S918U1UES8GZK4
+c4ec2504b31ebe6652c1689b98e5751a 26d5763f0543cf5fea6ae2c79bd636e2 SamsungCamera-24fps-S918BXXSAGZK4.patch S918BXXSAGZK4"
 # the row for the Camera APK in place now (stock, or our patched copy bound over it)
 cam24_row() { m=$(md5 $CAM_APK); echo "$CAMERA_24FPS" | awk -v m="$m" '$1 == m || $2 == m'; }
 # the bound Camera APK is one whose patch also unhides the 10x (the patch header says so)
@@ -1338,7 +1341,11 @@ wr_set() {   # wr_set on|off
   G=/data/data/com.google.android.gms; DB=$G/databases/phenotype.db; SQ=$AIR/sqlite3; W=$R/gmsw
   [ -x $SQ ] || { log "wearretry: needs the AirDrop download (its sqlite3); pick AirDrop and apply again"; return 1; }
   if [ ! -f $DB ]; then
-    if [ "${S23T_BOOT:-0}" = 1 ]; then log "wearretry: Play services storage is locked until first unlock; the flag from the earlier run stays"
+    # locked at boot: the override the last apply wrote is in Play services' database and stays in effect,
+    # so it counts as on when that apply left it on (WR_MARK), as airdrop's flags do
+    if [ "${S23T_BOOT:-0}" = 1 ] && [ $1 = on ] && [ -f $WR_MARK ]; then
+      log "wearretry: Play services storage is locked until first unlock; the flag from the earlier run stays on"; return 0
+    elif [ "${S23T_BOOT:-0}" = 1 ]; then log "wearretry: Play services storage is locked until first unlock; the flag from the earlier run stays"
     else log "wearretry: Play services database not found; not changed"; fi
     return 1
   fi
@@ -3427,6 +3434,8 @@ NH_UNDO=$V/undo/noti_intelligence   # the three settings as they were before the
 NH_KEYS="noti_intelligence_summarize_content noti_intelligence_priority_content noti_intelligence_priority_conversation"
 nh_on() { [ "$(settings get secure noti_intelligence_summarize_content)" = 1 ]; }
 nh_apply() {
+  [ "$(getprop sys.user.0.ce_available)" = true ] ||
+    log "highlights: storage is locked until the first unlock, so the summarization service wasn't checked; kept on as the last apply left it"
   if [ ! -f $NH_UNDO ]; then mkdir -p $V/undo; for k in $NH_KEYS; do echo "$k $(settings get secure $k)" >> $NH_UNDO; done; fi
   ff_set GENAI_CONFIG_LLM_VERSION 0.81
   ff_set COMMON_CONFIG_AI_VERSION 20263
@@ -3483,8 +3492,14 @@ rambler_write() {   # $1: new file content's path; keeps an existing file's owne
   am force-stop $GB_PKG   # Gboard reads the overrides when it starts
 }
 rambler_apply() {
-  # Gboard's storage is locked until the first unlock after a boot; the file from the last apply stays in effect
-  [ -d $GB_PREFS ] || { log "rambler: Gboard's storage isn't readable yet (locked until the first unlock, or Gboard was never opened); open Gboard once and apply again"; return 1; }
+  # Gboard's storage is locked until the first unlock after a boot; the file from the last apply stays in effect,
+  # so it counts as on when that apply left it on (its undo copy is there until rambler_off)
+  if [ ! -d $GB_PREFS ]; then
+    if [ "$(getprop sys.user.0.ce_available)" != true ] && { [ -e $RB_UNDO ] || [ -e $RB_UNDO.absent ]; }; then
+      log "rambler: Gboard's storage is locked until the first unlock; the flag overrides from the last apply stay on"; return 0
+    fi
+    log "rambler: Gboard's storage isn't readable yet (locked until the first unlock, or Gboard was never opened); open Gboard once and apply again"; return 1
+  fi
   mkdir -p $R $V/undo
   if [ ! -e $RB_UNDO ] && [ ! -e $RB_UNDO.absent ]; then
     if [ -f $GB_OVR ]; then cp $GB_OVR $RB_UNDO; else : > $RB_UNDO.absent; fi
@@ -4749,6 +4764,12 @@ why_not() {
     galaxyai)
       for p in $GAI_APPS; do [ -f /system/$p/${p#*/}.apk ] || { echo "this phone has no /system/$p/${p#*/}.apk to replace"; return; }; done ;;
     highlights)
+      # Before the first unlock after a boot Android lists only services that run while storage is locked, and
+      # intellivoiceservice's isn't one, so the boot apply can't see it: go by whether the last apply turned it on
+      if [ "$(getprop sys.user.0.ce_available)" != true ]; then
+        [ -f $NH_UNDO ] || echo "storage is locked until the first unlock, so the on-device summarization service can't be checked yet; apply again after unlocking"
+        return
+      fi
       cmd package query-services -a android.intellivoiceservice.SummarizationService 2>/dev/null | grep -q SummarizationService ||
         echo "this phone has no on-device summarization service (com.samsung.android.intellivoiceservice)" ;;
     settingssearch) [ -f /system/$SSI/SecSettingsIntelligence.apk ] || echo "this phone has no /system/$SSI to replace" ;;
@@ -4862,7 +4883,8 @@ is_on() {
     uhd60lenses) bound $CF && grep -q 'name="BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160_60FPS".*seamless-zoom-support="true"' $CF 2>/dev/null ;;
     autoframe) grep -q "<SEC_FLOATING_FEATURE_CAMERA_CONFIG_AUTOFRAMING>uhd<" $FF 2>/dev/null ;;
     bargein) grep -q "<SEC_FLOATING_FEATURE_BIXBY_CONFIG_BARGEIN_PARAM_MODE>2<" $FF 2>/dev/null ;;
-    wearretry) wr_live ;;
+    # before the first unlock their files can't be read: go by the mark the last apply left (see wr_set, rambler_apply)
+    wearretry) if [ "$(getprop sys.user.0.ce_available)" != true ] && [ ! -f $WR_SNAP ]; then [ -f $WR_MARK ]; else wr_live; fi ;;
     weather) grep -q "<SEC_FLOATING_FEATURE_$WX_KEY>[^<]*GENWEATHER" $FF 2>/dev/null && pkg_has $WX_PKG && ! wx_live_off ;;
     settingssearch) bound /system/$SSI/SecSettingsIntelligence.apk ;;
     callscreen) [ "$(lc_installed)" -ge 400000000 ] 2>/dev/null ;;
@@ -4882,7 +4904,7 @@ is_on() {
     dual5g) [ -f $D5G/applied ] ;;
     nronly) nr_ours ;;
     natroam) natroam_on ;;
-    rambler) rambler_on ;;
+    rambler) if [ "$(getprop sys.user.0.ce_available)" != true ] && [ ! -d $GB_PREFS ]; then [ -e $RB_UNDO ] || [ -e $RB_UNDO.absent ]; else rambler_on; fi ;;
     usbncm) un_on ;;
     lmkfix) lmk_on ;;
     nosecure) nsec_on ;;

@@ -317,6 +317,9 @@ details[open] > summary::after { transform: rotate(180deg); }
   box-shadow: var(--elev-3); border-radius: var(--shape-xl-up); padding: 16px 16px 16px 20px; display: grid; gap: 12px;
   transition: transform var(--spring-d) var(--spring), opacity var(--effects-d) var(--effects);
 }
+.tray-details > summary { min-height: 48px; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
+.tray-details[open] > summary { color: var(--md-sys-color-on-surface); }
+.tray-details > .tray-sentence { margin-top: 8px; }
 .tray-sentence { font-size: 14px; max-height: min(24vh, 190px); overflow-y: auto; display: grid; gap: 12px; line-height: 20px; font-weight: 500; margin: 0; text-wrap: pretty; }
 .verb-on, .verb-off { display: block; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
 .verb-on { color: var(--md-sys-color-primary); }
@@ -777,7 +780,10 @@ function applyTheme(seedText, style) {
 
     <div class="tray" id="tray" data-idle="true">
       <div class="tray-inner">
-        <p class="tray-sentence" id="tray-sentence" aria-live="polite"></p>
+        <details class="tray-details" id="tray-details" open>
+          <summary id="tray-summary"><span id="tray-summary-text" aria-live="polite"></span></summary>
+          <p class="tray-sentence" id="tray-sentence"></p>
+        </details>
         <ul class="tray-effects" id="tray-effects"></ul>
         <div class="tray-actions">
           <button class="btn quiet" id="undo" type="button" hidden><span class="sym" data-sym="undo" aria-hidden="true"></span>Undo</button>
@@ -1685,6 +1691,11 @@ function shortList(rows, max) {
   const names = rows.map(r => r.name);
   return names.length > (max || 4) ? names.slice(0, (max || 4) - 1).join(", ") + " and " + (names.length - (max || 4) + 1) + " more" : listText(names);
 }
+const TRAY_OPEN_KEY = "s23t.trayOpen";
+function syncTrayHeight(tray) {
+  const active = tray && tray.dataset.idle === "false";
+  try { document.documentElement.style.setProperty("--tray-h", active ? Math.ceil(tray.firstElementChild.getBoundingClientRect().height || 120) + "px" : "0px"); } catch (e) { /* the CSS default stays */ }
+}
 // The tray: what Apply will do, in a sentence, and what the apply does to the phone while it runs.
 // Nothing changed, it still offers Apply: it re-applies the picks (and starts a helper that stopped).
 function renderTray() {
@@ -1693,6 +1704,14 @@ function renderTray() {
   const sent = $("tray-sentence"), fx = $("tray-effects"), b = $("apply");
   sent.textContent = ""; fx.textContent = "";
   tray.dataset.idle = n ? "false" : "true";
+  const det = $("tray-details"), sum = $("tray-summary-text");
+  if (det) det.open = n ? store(TRAY_OPEN_KEY) !== "0" : false;
+  if (sum) {
+    const parts = [];
+    if (ch.on.length) parts.push(ch.on.length + " on");
+    if (ch.off.length) parts.push(ch.off.length + " off");
+    sum.textContent = n ? plural(n, "change") + " (" + parts.join(", ") + ")" : "No changes";
+  }
   if (ch.on.length) sent.append(h("div", {}, h("span", { class: "verb-on", text: "Turns on" }), chipList(ch.on)));
   if (ch.off.length) sent.append(h("div", {}, h("span", { class: "verb-off", text: "Turns off" }), chipList(ch.off, "off")));
   const tried = Object.keys(triedOff()).filter(i => S.sel.has(i));
@@ -1706,7 +1725,7 @@ function renderTray() {
   $("undo").hidden = !n || (init.size === S.sel.size && [...init].every(i => S.sel.has(i)));
   $("reapply").disabled = S.busy;
   $("reapply").textContent = ids.length ? "Apply again" : "Apply";
-  try { document.documentElement.style.setProperty("--tray-h", n ? Math.ceil(tray.firstElementChild.getBoundingClientRect().height || 120) + "px" : "0px"); } catch (e) { /* the CSS default stays */ }
+  syncTrayHeight(tray);
 }
 function updateApply() { renderTray(); }
 
@@ -2489,6 +2508,12 @@ function wire() {
     new IntersectionObserver(([e]) => $("appbar").classList.toggle("on", !e.isIntersecting), { rootMargin: "-64px 0px 0px 0px" }).observe(document.querySelector("#top h1"));
   } catch (e) { /* no observer: the large title only */ }
   $("apply").addEventListener("click", () => onApply(false));
+  $("tray-details").addEventListener("toggle", () => {
+    const tray = $("tray");
+    if (!tray || tray.dataset.idle === "true") return;
+    store(TRAY_OPEN_KEY, $("tray-details").open ? "1" : "0");
+    syncTrayHeight(tray);
+  });
   $("reapply").addEventListener("click", () => onApply(true));
   $("autostart").addEventListener("change", onAutostart);
   $("refresh").addEventListener("click", e => refresh(e.target));
