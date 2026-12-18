@@ -3,6 +3,7 @@
 ## v1.8.35
 
 - **chargewatts and the Wi-Fi 7 icon on S918WVLS8GZK4** (SM-S918W, November build, #187): CI now fetches that firmware's `SystemUI.apk` and `AODService_v80.apk` from Samsung and builds its chargewatts payload (`payloads/chargewatts-S918W-GZK4.sh`). Untested on a phone.
+- **hideksu on S918WVLS8GZK4** (SM-S918W, November build, #187): its stock `services.jar` (md5 `85308b827e10fa588d273db14f40a0d4`) had a CI recipe since #118 but no `PAYLOADS`/`HIDEKSU_JARS`/`HKS_MD5` rows, so the page said "Not available". The rows for the CI-built payload are added. Untested on a phone.
 
 ## v1.8.34
 
