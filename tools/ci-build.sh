@@ -4,7 +4,7 @@
 #   tools/ci-build.sh --list            print the files it builds
 # Native binaries need NDK (an Android NDK, 28.2.13676358). APKs need ANDROID_HOME (build-tools 37.0.0,
 # platform android-37.0), a JDK (27) and the signing key at ~/.android/debug.keystore; without the key
-# (pull requests from forks get no secrets) they're skipped. These versions give byte-identical output on
+# (pull requests from forks get no secrets) they're skipped. A dex (unsigned) needs the same SDK and JDK, no key. These versions give byte-identical output on
 # Linux and macOS. A committed copy that differs from its build is an error when it changed since
 # <base commit> (a binary that doesn't match its source), and a warning otherwise (the copy is stale; release
 # zips are built from the CI build anyway).
@@ -12,7 +12,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 # kind:src/<dir>:the file its build.sh writes
 TARGETS="ndk:hidemnt:device/files/hidemnt ndk:omcdec:device/files/omcdec ndk:efstool:device/files/efstool
-ndk:c2pashim:device/files/libC2paDps-shim.so apk:aicorestub:device/files/aicore-stub.apk apk:aodbright:device/files/aodbright.apk"
+ndk:c2pashim:device/files/libC2paDps-shim.so apk:aicorestub:device/files/aicore-stub.apk apk:aodbright:device/files/aodbright.apk
+dex:aahelper:device/files/aahelper.dex"
 if [ "${1:-}" = --list ]; then for t in $TARGETS; do echo "${t#*:*:}"; done; exit 0; fi
 BASE=${1:-}
 fail=0
@@ -22,6 +23,7 @@ for t in $TARGETS; do
     ndk) [ -n "${NDK:-}" ] && [ -d "$NDK" ] || { echo "::error::NDK must name an Android NDK directory"; exit 1; } ;;
     apk) [ -n "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME must name the Android SDK"; exit 1; }
          [ -f "$HOME/.android/debug.keystore" ] || { echo "::notice::$out: no signing key here (fork pull request?); not built"; continue; } ;;
+    dex) [ -n "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME must name the Android SDK"; exit 1; } ;;
   esac
   case $src in
     aodbright) sh "src/$src/build.sh" "$ROOT/device/files" ;;   # it writes into the folder it's given
