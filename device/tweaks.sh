@@ -4309,7 +4309,11 @@ ae_status() {
 # Android Auto (config package com.google.android.projection.gearhead) gets its flags from Play services' phenotype
 # store. Ten overrides there turn on the redesign Google is rolling out from its servers: the expressive look
 # (ApolloFeature__expressive_enabled) and settings, and the "Cielo"/"Earth" launcher and dashboard with the
-# system theme (AN_BOOLS, AN_STRS). They go in two places, as wearretry's flag does:
+# system theme (AN_BOOLS, AN_STRS). An eleventh, CradleFeature__pdk_bypass_enabled, lets video apps such as
+# YouTube (aaextras keeps its car entry on) onto head units with an Android Auto protocol below 6, which allow
+# them only with that flag; it affects nothing else (gearhead 18.3: read in one place, besides a flag dump). Seen
+# on an S918W with a Hyundai reporting protocol 1.0: "areVideoAppsSupported: false, devHU: false, pdkBypass: true",
+# then "Package is allowed native app category 2 [com.google.android.youtube]", and YouTube played on the car. They go in two places, as wearretry's flag does:
 #  - Play services' database: phenotype.db flag_overrides, account 0, source 0, linked from every experiment state
 #    of the config (so Play services' next sync keeps them). Its config_package_id is looked up, not assumed.
 #  - the snapshot Android Auto actually reads, in the newer store (app_phenotype_shared/<hash>/<hash>.pb, the one
@@ -4320,12 +4324,15 @@ ae_status() {
 # Settled when the database rows, their links and each snapshot's entries already are what "on" writes: nothing is
 # written or stopped then (the phone this was made on had them set by hand). Otherwise Play services is stopped for
 # the write, and Android Auto too unless its car process runs (then it takes effect at Android Auto's next start).
-# Other overrides of the config (anyone's own experiments) aren't touched. Off (un-picked) removes only these ten,
+# Android Auto's car process reads its flags once, when it starts: it is stopped only after both writes (a restart
+# that raced the write kept the old values). Other overrides of the config (anyone's own experiments, such as
+# AppValidation__should_bypass_validation) aren't touched. Off (un-picked) removes only these eleven,
 # and only after an apply set them (AN_MARK). Needs the airdrop download's sqlite3.
 AN_CFG=com.google.android.projection.gearhead
 AN_BOOLS="ApolloFeature__expressive_enabled Settings__expressive_settings_redesign_enabled CieloFeature__cielo_focus_enabled
   CieloFeature__use_draggable_dashboard CieloFeature__earth_enabled CieloFeature__earth_focus_enabled
-  CieloFeature__earth_dashboard_widget_combo_enabled CieloFeature__earth_mini_dashboard_card_enabled"
+  CieloFeature__earth_dashboard_widget_combo_enabled CieloFeature__earth_mini_dashboard_card_enabled
+  CradleFeature__pdk_bypass_enabled"
 AN_STRS="CieloFeature__cielo_status=system_theme CieloFeature__earth_status=CAR.SYS"
 AN_MARK=$V/gms-aanewui.ok; AN_SNAPS=$V/aanewui.snaps   # the snapshots the last apply found (is_on reads them)
 an_names() { for x in $AN_BOOLS; do echo $x; done; for x in $AN_STRS; do echo ${x%%=*}; done; }
@@ -4432,7 +4439,8 @@ an_db_ok() {
       WHERE s.config_package_id=$2 AND o.config_package_id=$2 AND o.account_id=0 AND o.name IN ($an_in);
     SELECT 'changed', total_changes();
     SELECT 'rows', count(*), coalesce($an_good, 0) FROM flag_overrides WHERE config_package_id=$2 AND account_id=0 AND name IN ($an_in);" 2>/dev/null | tr '\n' ' ')
-  if [ $1 = on ]; then [ "$ao" = "ok changed|0 rows|10|10 " ]; else [ "$ao" = "ok changed|0 rows|0|0 " ]; fi
+  an_n=$(an_names | grep -c .)
+  if [ $1 = on ]; then [ "$ao" = "ok changed|0 rows|$an_n|$an_n " ]; else [ "$ao" = "ok changed|0 rows|0|0 " ]; fi
 }
 an_set() {   # an_set on|off. AN_DID: what was done, for the caller's line
   G=/data/data/com.google.android.gms; DB=$G/databases/phenotype.db; SQ=$AIR/sqlite3; W=$R/gmsn; AN_DID=""
@@ -4490,9 +4498,9 @@ an_on() {
 }
 an_step() {
   if has aanewui; then
-    an_set on && log "aanewui: on; Android Auto's new look (expressive design, Cielo/Earth launcher and dashboard) ($AN_DID)"
+    an_set on && log "aanewui: on; Android Auto's new look (expressive design, Cielo/Earth launcher and dashboard) and video apps on older head units ($AN_DID)"
   elif [ -f $AN_MARK ]; then
-    an_set off && log "aanewui: not picked; the ten overrides are removed and Android Auto follows Google's own setting again ($AN_DID)"
+    an_set off && log "aanewui: not picked; the eleven overrides are removed and Android Auto follows Google's own setting again ($AN_DID)"
   fi
 }
 
