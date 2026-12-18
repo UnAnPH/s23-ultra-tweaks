@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Make a zip/jar/apk the same bytes wherever it was built, in place.
   python3 -I tools/zipnorm.py <file> ...
-- Entry order: the leading classes*.dex entries keep their place (and so their offsets and alignment); every
-  other entry follows, sorted by name. Tools such as apktool add files in the order the file system lists
-  them, which differs between macOS (APFS) and Linux (ext4).
+- Entry order: the leading classes*.dex entries come first, highest number first (classes2.dex, then
+  classes.dex); every other entry follows, sorted by name. Tools such as apktool add files in the order the
+  file system lists them, which differs between macOS (APFS) and Linux (ext4), and apktool writes the dex
+  files in the order its parallel smali jobs finish, which changes from run to run on small CI runners. The
+  highest-first order is the one every published hideksu payload has (the smaller classes2.dex usually
+  finished first), so their hashes stay the same. zipalign runs after this and fixes the dex alignment.
 - Every entry's DOS time and date become 2026-01-01 00:00.
 Each entry's compressed data, flags, extra fields and the archive comment are copied unchanged; nothing is
 recompressed. An APK signed with v2+ must be normalized before signing."""
@@ -12,7 +15,7 @@ import struct
 import sys
 
 DOS_TIME, DOS_DATE = 0, ((2026 - 1980) << 9) | (1 << 5) | 1
-DEX = re.compile(r'classes\d*\.dex')
+DEX = re.compile(r'classes(\d*)\.dex')
 
 
 def norm(path):
@@ -44,7 +47,8 @@ def norm(path):
     lead = 0
     while lead < len(entries) and DEX.fullmatch(entries[lead][0]):
         lead += 1
-    order = entries[:lead] + sorted(entries[lead:], key=lambda e: e[0])
+    dexes = sorted(entries[:lead], key=lambda e: -int(DEX.fullmatch(e[0]).group(1) or 1))
+    order = dexes + sorted(entries[lead:], key=lambda e: e[0])
     out, cd = bytearray(), bytearray()
     for name, local, central in order:
         struct.pack_into('<HH', local, 10, DOS_TIME, DOS_DATE)

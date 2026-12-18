@@ -1,0 +1,6 @@
+# SM-S918U1 / S918U1UEU8GZIF: b.eq in isSupportedCodecSs() returns success for aptX HD.
+# Stock SHA-256 2d68e5b0baeed136073836d0f241957fa10280f73990319090ec6e33d841af2c
+# Patched SHA-256 8a8adb9e60e2506b4a7a5c88a9d1d5d899625ecdaa352b2133bf4d1320a1b943
+# Decimal file offset, octal replacement byte. Instruction at 0x9598f4: c0060054 -> 80100054.
+9804020 200
+9804021 020

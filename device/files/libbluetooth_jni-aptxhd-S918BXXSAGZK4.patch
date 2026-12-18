@@ -1,0 +1,7 @@
+# aptX HD enable: isSupportedCodecSs() in a2dp_codec_config.cc returns false for codec type 3
+# ("Disable APTX HD" log, line 1986). Changing cmp w8,#3 to cmp w8,#7 lets type 3 fall through
+# to return true; types 5 and 6 keep their own checks below it.
+# Stock /apex/com.android.bt/lib64/libbluetooth_jni.so (S918BXXSAGZK4, SM-S918B) md5
+# c4064afd6508ad8e73b966e4f5c380b2 -> patched md5 2b22dd2a14c88c2c97fc9784eb54dccc
+# Format: <zero-based file offset> <new byte in octal>
+9804017 035
