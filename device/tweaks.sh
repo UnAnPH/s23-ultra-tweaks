@@ -144,6 +144,7 @@ hideksu:5555d2bd3636300e066c91298d9b391d hideksu-5555d2bd-3.tar.gz 0f501f09dc94c
 hideksu:c1384c86ca46dd1e9d946b56f23e74b4 hideksu-c1384c86-3.tar.gz d6670e932d068308eafdd0c33979d50d64529619a93c2d29958a586fae484d3b
 hideksu:e8abde9aafab90d6bed1a81006922289 hideksu-e8abde9a-3.tar.gz 007e96ddcd1ba4b99c26d2e09ced88a67cbc9668f83a2add5419a75c3df1b874
 hideksu:75c8485bd538c7a38887a89d5ba73d9d hideksu-75c8485b-3.tar.gz 977badf9c10fbf9c88a0067df3e465eaba8765235fc6fc587ff33125a36ef620
+hideksu:85308b827e10fa588d273db14f40a0d4 hideksu-85308b82-3.tar.gz c30d1fd86342a0202a994a967062370bc1f13edfe4d32bce148725a8cbcc2490
 camerahdr camerahdr-S918WVLU8GZIF.tar.gz ed4d9be902918d1d014b91d3fd53cec42512f58744a398ec4e0888be04116bcc
 hdr2023 hdr2023-S918WVLU8GZIF.tar.gz 0f31937af2f04e2edcf1a2319298dfb97e3493aea558be6f3e0070fdb9b37eba
 audioeraser audioeraser-S918WVLU8GZIF.tar.gz a11d2868b3d8ba0121554ea2a31bb65256e0c141c6033c4e6ddb4770f4d11704
@@ -155,7 +156,8 @@ callscreen callscreen-S918WVLU8GZIF.tar.partab 3335ea84794746040513e4297175736d7
 chargewatts:adcea3e330bb75ab20c8a3602d5a3a65 chargewatts-S918WVLU8GZIF-5.tar.gz e359297b48c69f921f4b54a52f0c018787fd67167402d1272c730a5d954ffc34
 chargewatts:fbd2cd7e81ccce52bf1f4720f973ddb7 chargewatts-S918BXXUAGZIF-4.tar.gz cef9e649277c32fc7b300fb701b2b115404cc756d30f0612aa5a4f40d85c70a2
 chargewatts:9d3a90880399e5cba90b0d7bb29982ef chargewatts-S918NKSS8GZK3.tar.gz a79fa46cd46a57bc6de0d89387b973e124e5b38c50fc05a322591ddbc15c226b
-chargewatts:91aa54cbf49180ff57763abd70ea01ce chargewatts-S918BXXSAGZK4.tar.gz 61615ac813d561b178b13aec4d27feb68da287fb8f0cdea1548bb86d8afce780"
+chargewatts:91aa54cbf49180ff57763abd70ea01ce chargewatts-S918BXXSAGZK4.tar.gz 61615ac813d561b178b13aec4d27feb68da287fb8f0cdea1548bb86d8afce780
+chargewatts:45c6131582e61a90d1896a9e6feac730 chargewatts-S918WVLS8GZK4.tar.gz 2c2cfc6d96882af35120d11c5564ce948efdba70ca8ccf0fb771d6c7726b7e16"
 SETTINGS=/system/priv-app/SecSettings/SecSettings.apk
 # colortone: firmware, md5 of its SecSettings.apk, md5 with files/SecSettings-ead-<firmware>.patch applied
 # (tools/eadpatch.py makes the patch and prints both for another firmware's APK)
@@ -4695,7 +4697,8 @@ c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 SM-S918U1
 5555d2bd3636300e066c91298d9b391d c88be23ed6cc382db0fb6e29727ae11b SM-S9180 S9180ZHS8GZK4
 c1384c86ca46dd1e9d946b56f23e74b4 f8133741eddde37f1421ae5b65b31513 SM-S918N S918NKSS8GZK3
 e8abde9aafab90d6bed1a81006922289 811b97e4b5deb371224c29a0d1a521ad SC-52D SC52DOMS1FZK7
-75c8485bd538c7a38887a89d5ba73d9d effdf7126b80fe9a563268972e759823 SM-S918U1 S918U1UES8GZK4"
+75c8485bd538c7a38887a89d5ba73d9d effdf7126b80fe9a563268972e759823 SM-S918U1 S918U1UES8GZK4
+85308b827e10fa588d273db14f40a0d4 2507a9b64bb19d835336198b6a42d35d SM-S918W S918WVLS8GZK4"
 # services.jar is bound from our tmpfs (hideksu_apply's, or a test build put there by hand)
 hks_ours() { grep -F " $KSUJAR " /proc/self/mountinfo 2>/dev/null | grep -q " - tmpfs s23tweaks_svc "; }
 # the row for the services.jar in place now (stock, or our patched copy bound over it)
@@ -4831,7 +4834,9 @@ aod cb572b0e9e3fcdfd7416af8a116ff4cb bba34e790b4ced94f36f13871d36baca 52326400 8
 systemui 9d3a90880399e5cba90b0d7bb29982ef ce8b3fe0d263283323b52578393efbb4 68894720 S918NKSS8GZK3
 aod c1388ca616344d91949e65884b1fe013 8f619c1e95cc8188befff004ea68084d 52326400 S918NKSS8GZK3
 systemui 91aa54cbf49180ff57763abd70ea01ce 8bc81d9b913434066398ca7993ef5444 95891456 S918BXXSAGZK4
-aod 76bc5be9bd6d9d5aaf45dc69d0712067 e00a61ec09bb5ba13762f8e8bf43c14a 52326400 S918BXXSAGZK4"
+aod 76bc5be9bd6d9d5aaf45dc69d0712067 e00a61ec09bb5ba13762f8e8bf43c14a 52326400 S918BXXSAGZK4
+systemui 45c6131582e61a90d1896a9e6feac730 4b31dec8daa8819d8347ab3f9c79306d 62029824 S918WVLS8GZK4
+aod 3d8d0ecb23a1937d6dfffc240e0c4afd c4693150abed2bd922f3ac6edab281d6 52326400 S918WVLS8GZK4"
 AOD_SYS=/system/priv-app/AODService_v80/AODService_v80.apk
 aod_apk() { pm path $AOD_PKG 2>/dev/null | sed -n 's/^package://p' | head -n 1; }
 cw_rowof() { m=$(md5 "$2"); echo "$CW_ROWS" | awk -v k=$1 -v m="$m" '$1 == k && ($2 == m || $3 == m)'; }   # cw_rowof <kind> <apk>
