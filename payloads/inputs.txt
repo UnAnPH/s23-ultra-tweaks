@@ -34,6 +34,8 @@ S918B-GZK4/SystemUI.apk   S918B-GZK4 system_ext:priv-app/SystemUI/SystemUI.apk  
 S918B-GZK4/AODService_v80.apk S918B-GZK4 system:system/priv-app/AODService_v80/AODService_v80.apk 3e5b489d6dae809a328485bcb4670ae65826f377a3f4a48cf09df218fc3938e6
 S9180/services.jar        S9180  system:system/framework/services.jar                            c89b1d488fa8a37d9eddcf7d0b93ab40ae27e4b5295c358da44adcb8761f0fb0
 S918W-GZK4/services.jar   S918W-GZK4 system:system/framework/services.jar                        5a6f9318d22980c7384f3a11a15eb149b084caf1c88bb29c09df3bdfc62869ec
+S918W-GZK4/SystemUI.apk   S918W-GZK4 system_ext:priv-app/SystemUI/SystemUI.apk                   -
+S918W-GZK4/AODService_v80.apk S918W-GZK4 system:system/priv-app/AODService_v80/AODService_v80.apk -
 S918U1-GZK4/services.jar  S918U1-GZK4 system:system/framework/services.jar                       590116b0617d13a2955b07f1ec15978cc380f9524ea2415323ab506363cfad18
 S918N-GZK3/services.jar   S918N-GZK3 system:system/framework/services.jar                        8ec25ddac1f9bd6f6b1570addf7827375794a3819e191a3cb88d746f5220a18e
 S918N-GZK3/SystemUI.apk   S918N-GZK3 system_ext:priv-app/SystemUI/SystemUI.apk                   41089d3f4daff0626fc964b02b009514af8460d494c6c454174a53c83fb5adea
