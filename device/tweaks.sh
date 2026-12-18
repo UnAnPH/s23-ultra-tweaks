@@ -365,7 +365,7 @@ running() { ps -A -o ARGS | grep -q "[t]weaks.sh $1"; }
 # busy S918W logged ~1.9 MB a minute, mostly Play services, so 32 MB held 10-20 minutes and the phone wrote
 # ~100 MB an hour; with REC_KEEP it's ~9 times less. Tags with a colon in them (ShareLive:QuickShare) can't be
 # named in a logcat filter: their Warning lines are kept, their Info lines only by airdrop-test.
-# It starts at boot when there are saved picks, at every apply and at a report. The file $V/no-recorder turns it
+# It starts at boot when there are saved picks (other than aa60 alone, the default), at every apply and at a report. The file $V/no-recorder turns it
 # off: nothing starts it then, and the next apply or report stops one that's running.
 REC=$V/rec
 REC_CONF="4096 7 keep"   # size KB, files, filter version (a change restarts the recorder and clears old files)
@@ -6477,7 +6477,7 @@ boot)
   t=$(migrate_choices "$(cat $V/choices 2>/dev/null)"); [ -n "$t" ] || exit 0
   # aa60's and aaextras' watchers start at every boot, "Apply at every boot" on or off (aa60 is on by default)
   (aa_boot "$t" </dev/null >/dev/null 2>&1 &)
-  rec_start
+  [ "$t" = aa60 ] || rec_start   # aa60 alone is the installer's default, not something picked: no recorder for it
   [ -f $V/autostart ] || exit 0
   # KernelSU can run boot scripts more than once per boot (seen with DFRoot's late load): only the
   # first call goes on
