@@ -18,7 +18,7 @@
 #                     and print its path (nothing, and exit 1, when it couldn't be written)
 #   airdrop-test [S]  record S seconds (default 90) of AirDrop logs while the user tries a share, say which
 #                     stage it reached, and save the log (personal data masked) to Download
-#   unflag            remove the Play services flag overrides that the airdrop tweak adds
+#   unflag            remove the Play services flag overrides that the airdrop tweak adds (and wearretry's, aanewui's)
 #   autostart on|off  re-apply the saved tweaks at every boot. DFRoot roots the phone by itself at
 #                     boot, then KernelSU runs the module's service.sh (module) or a script in
 #                     /data/adb/service.d (install.sh). Both call "boot".
@@ -32,18 +32,20 @@
 #   recorder          (internal) keep the recent Android and kernel log for the next report
 #   hotspotie         (internal) add Apple's Personal Hotspot element to the hotspot's beacons (applehotspot)
 #   uiwatch           (internal) keep memory.low set on the UI apps' memory groups (uiprotect)
+#   aawatch           (internal) run the 60 Hz helper while Android Auto is connected (aa60)
+#   aaxwatch          (internal) keep YouTube's Android Auto entry on and capture Android Auto's logs (aaextras)
 # Tweaks: airdrop battery features callrec india hotspot6g wifi7 display logvideo vulkan
 #         camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein
 #         callscreen tenbit hideksu weather wideflash
 #         prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage
-#         anamorphic profps uhd60lenses dual5g nronly natroam rambler wearretry chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure wifilog uiprotect aptxhd  (see docs/GUIDE.md; the categories they're grouped in are in install.sh and the WebUI)
+#         anamorphic profps uhd60lenses dual5g nronly natroam rambler wearretry chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure wifilog uiprotect aptxhd aa60 aaextras aanewui  (see docs/GUIDE.md; the categories they're grouped in are in install.sh and the WebUI)
 #
 # Nothing here writes to a partition. Every change is a module load, an overlay, a bind mount or a
 # runtime setting, so a reboot always returns the phone to stock. The files themselves stay on storage
 # (/data/adb/s23tweaks), not in RAM: the kernel won't build an overlay from /data, so each overlay holds
 # only empty placeholders in tmpfs and the real file is bind-mounted over its placeholder (pbind). The one exception is
 # the airdrop tweak's Play services flag overrides, stored in Play services' own database
-# (harmless without the rest; "unflag" removes them), camextras' camera app setting, callscreen,
+# (harmless without the rest; "unflag" removes them; wearretry's and aanewui's are there too), camextras' camera app setting, callscreen,
 # which installs Samsung Language Core as an ordinary app (undo: pm uninstall <package>), and weather,
 # which installs a 12 KB AI Core stub app and turns Samsung's live wallpaper app back on if it was off,
 # natroam, which writes a carrier config override file in the Phone app's storage (removed on undo),
@@ -72,7 +74,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 # before the rest of the script is read.
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 STAYS_TILL_REBOOT="airdrop wifi7 battery india callrec vulkan audioeraser hdr2023 colortone highlights tenbit galaxyai settingssearch hideksu profps"
-TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 display logvideo vulkan camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein callscreen tenbit hideksu weather wideflash prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage anamorphic profps uhd60lenses dual5g nronly natroam rambler chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure wifilog uiprotect aptxhd photoopts"
+TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 display logvideo vulkan camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein callscreen tenbit hideksu weather wideflash prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage anamorphic profps uhd60lenses dual5g nronly natroam rambler chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure wifilog uiprotect aptxhd photoopts aa60 aaextras aanewui"
 GMS_MIN=261125000                            # Play services 26.11, the first with Mosey support
 QS_PKG=com.samsung.android.app.sharelive      # Quick Share: AirDrop is its "Share with Apple devices"
 # Firmware the AirDrop/Wi-Fi 7 kernel modules are checked against (one line each, read by customize.sh).
@@ -946,12 +948,13 @@ air_job() {
   fi
   airdrop_post
 }
-# gms_job: Play services' database and live config files, AirDrop's (airdrop_gms) and wearretry's, one writer after
+# gms_job: Play services' database and live config files, AirDrop's (airdrop_gms), wearretry's and aanewui's, one writer after
 # the other
 gms_job() {
   restart=1   # (this subshell's own) the framework restart isn't decided yet: airdrop_gms takes the full path
   airdrop_gms
   wr_step
+  an_step
 }
 # cam_job: the camera driver's files, each made ready, then one restart of the camera driver for all three
 # (cam_apply), and the camera app's settings after it
@@ -984,9 +987,10 @@ apps_job() {
   elif [ -f $V/undo/samsungnews ]; then nowbriefnews_off; fi
   if has weather; then weather_apply
   elif wx_stub; then pm uninstall $WX_PKG >/dev/null 2>&1 && log "weather: not picked; AI Core stub uninstalled"; fi
-  has airdrop || wr_step   # with airdrop it's gms_job's: one writer of Play services' database at a time
+  has airdrop || { wr_step; an_step; }   # with airdrop they're gms_job's: one writer of Play services' database at a time
 }
-# net_job: the mobile network and tethering settings, lmkfix's and netspeed's settings, wifilog's service and uiprotect's groups. nronly's and natroam's carrier files are read by the framework
+# net_job: the mobile network and tethering settings, lmkfix's and netspeed's settings, wifilog's service, uiprotect's groups
+# and aa60's and aaextras' helpers. nronly's and natroam's carrier files are read by the framework
 # and the Phone app when they start: their steps owe the restart (RST_OWED), as in turn.
 net_job() {
   if has nronly; then nronly_apply && rst_was=1   # after india/callrec (before the jobs), which rebind the carrier files
@@ -1011,6 +1015,12 @@ net_job() {
   # cgroup files: no restart, unless the memory controller has to be turned on now (it owes the restart then)
   if has uiprotect; then uiprotect_apply
   elif up_off; then log "uiprotect: not picked; the UI apps' memory.low is back to 0 (the memory controller stays on until a reboot)"; fi
+  # a helper that holds a display-service token while Android Auto runs: no restart
+  if has aa60; then aa60_apply
+  elif aa_off; then log "aa60: not picked; Android Auto's car screen is held to 30 fps on AOD again"; fi
+  # a watcher that keeps YouTube's Android Auto entry on and captures Android Auto's logs: no restart
+  if has aaextras; then aaextras_apply
+  elif ae_off; then log "aaextras: not picked; YouTube's Android Auto entry is left to YouTube, and the captures stopped (their files stay in $AE_LOGS)"; fi
 }
 # cw_job: chargewatts' and wifi7icon's patched SystemUI (and AOD). Started after payload_apply, whose layers can go on
 # /system folders these binds are in. Whether SystemUI has to restart comes back in $R/cw.restart.
@@ -4106,6 +4116,386 @@ up_status() {   # one line a group: use / memory.low / swap, in MB
   up_g1 $UP_CG/apps "apps (all)"; up_g1 $UP_CG/system/uid_1000 "system_server (uid 1000)"; up_g1 $UP_CG/system "system (all)"
 }
 
+# ---------- aa60: Android Auto at 60 fps while the phone shows Always On Display ----------
+# On Always On Display, SystemUI's AOD plugin takes Samsung's refresh-rate token "RefreshRateMaxLimitToken:
+# PluginAODManager" at 30 Hz. In services.jar (com.android.server.display.mode.RefreshRateController) that is a
+# global vote at PRIORITY_REFRESH_RATE_MAX_LIMIT (1), and SurfaceFlinger then composes every display at 30 Hz,
+# Android Auto's virtual display too: the car screen runs at 30 fps while the phone's own screen is on AOD
+# (`dumpsys SurfaceFlinger --timestats -dump`: displayRefreshRate = 30). A RefreshRateMinLimitToken is
+# Vote.forPolicyRate(hz, inf) at PRIORITY_REFRESH_RATE_MIN_LIMIT (2), which outranks it.
+# IDisplayManager.acquireRefreshRateMinLimitToken(IBinder, int hz, String tag) gives one only to a caller that
+# checkSignatures(1000, uid) accepts (DisplayManagerService$BinderService.isAllowedRefreshRateToken), so the helper,
+# files/aahelper.dex (src/aahelper), runs as uid 1000. It polls IUiModeManager.getActiveProjectionTypes() every 2 s and holds
+# one token at 60 Hz, tag s23tweaks_aa60, only while PROJECTION_TYPE_AUTOMOTIVE is set. Measured on an S918W
+# (S918WVLU8GZIF, wired, 800x480 at 60 fps) with a test build holding the same token on AOD: SurfaceFlinger at 60
+# instead of 30, Google Maps' layer on the car screen at 53.1 fps instead of 28.0 while panning.
+#  - The "aawatch" daemon starts the helper only while Android Auto's car process
+#    (com.google.android.projection.gearhead:car) runs: pidof every 3 s while it isn't there, a look at /proc/<pid>
+#    every 2 s while it is. When that process ends the helper stays 30 s more, so a car process that restarts
+#    mid-drive (a new pid) finds it still running: the helper sees the new projection within its 2 s poll and takes
+#    the token again. A helper that dies is started again (KernelSU's su failing at once: as root instead).
+#  - On by default: the module's installer adds aa60 to the saved picks (unless an apply took it off, aa60.optout),
+#    and "boot" starts the watcher at every boot, whether or not the saved picks re-apply then (aa_boot).
+#  - uid 1000 through KernelSU's "su 1000 -c" (tested). Not by setuid inside the helper: app_process opens the
+#    binder driver before main(), and binder takes the caller's uid from the credentials the driver was opened with,
+#    so system_server would still see uid 0. If the helper started through su ends on its own, aawatch starts it
+#    as root once instead, and the helper switches to uid 1000 and runs itself again in a new process (untested).
+#  - The helper's stdin is a FIFO that aawatch keeps open: closing it is the cue to release the token and end.
+#    If aawatch or the helper is killed, system_server drops the vote by itself: the token is linked to the death of
+#    the binder the helper passed (RefreshRateToken is an IBinder.DeathRecipient).
+# The cost: while Android Auto is connected, the phone's own screen can't go below 60 Hz either, so the AOD panel
+# runs at 60 Hz instead of 30 Hz (a little more battery). No framework restart; nothing on a partition. Lines in
+# $V/aa60.log (the helper's too).
+AA_PKG=com.google.android.projection.gearhead; AA_CAR=$AA_PKG:car
+AA_NAME=s23tweaks_aa60; AA_CLASS=s23tweaks.Aa60; AA_HZ=60   # the helper's process name (and token tag), class, rate
+AA_DEX=/dev/s23tweaks_aahelper.dex   # uid 1000 can't read /data/adb: the helper runs from a copy in /dev
+AA_FIFO=/dev/s23tweaks_aa60.in   # the helper's stdin; aawatch holds the other end open
+AA_LOG=$V/aa60.log
+AA_API=/dev/s23tweaks_aa60.api   # aa_known's answer for this boot (services.jar is 28 MB to read)
+AA_OPTOUT=$V/aa60.optout   # an apply took aa60 off: the installer doesn't add it to the saved picks again
+aa_on() { running aawatch; }
+# aa_known: Samsung's refresh-rate token API is there. The tag prefix RefreshRateController gives min-limit tokens is
+# a string in services.jar's dex (stored uncompressed; the vdex has it too when it isn't)
+aa_has_api() { grep -qF 'RefreshRateMinLimitToken:' /system/framework/services.jar /system/framework/oat/arm64/services.vdex 2>/dev/null; }
+aa_known() {
+  [ -s $AA_API ] || { if aa_has_api; then echo 1; else echo 0; fi; } > $AA_API 2>/dev/null
+  case "$(cat $AA_API 2>/dev/null)" in 1) return 0 ;; 0) return 1 ;; esac
+  aa_has_api   # couldn't keep the answer
+}
+aa_up() {   # the helper aawatch started is still running (a finished one can be a zombie until it's waited for)
+  [ -n "${AA_PID:-}" ] || return 1
+  aa_s=""; read -r aa_x aa_c aa_s aa_r 2>/dev/null < /proc/$AA_PID/stat
+  [ -n "$aa_s" ] && [ "$aa_s" != Z ]
+}
+aa_go() {   # start the helper (AA_VIA: su = "su 1000", root = as root, it switches to uid 1000 itself)
+  cp -f $D/files/aahelper.dex $AA_DEX && chmod 644 $AA_DEX || { log "aa60: couldn't copy the helper to $AA_DEX"; return 1; }
+  rm -f $AA_FIFO; mkfifo -m 600 $AA_FIFO || { log "aa60: couldn't make $AA_FIFO"; return 1; }
+  exec 3<>$AA_FIFO   # read-write: doesn't wait for a reader; the helper's end is opened below
+  aa_cmd="export CLASSPATH=$AA_DEX; exec /system/bin/app_process /system/bin --nice-name=$AA_NAME $AA_CLASS $AA_HZ"
+  if [ "$AA_VIA" = su ]; then su 1000 -c "$aa_cmd" <$AA_FIFO >>$AA_LOG 2>&1 3>&- &
+  else sh -c "$aa_cmd" <$AA_FIFO >>$AA_LOG 2>&1 3>&- &
+  fi
+  AA_PID=$!; AA_T0=$(cut -d. -f1 /proc/uptime)
+  log "aa60: helper started (pid $AA_PID, $([ "$AA_VIA" = su ] && echo "uid 1000 through su" || echo "as root; it switches to uid 1000"))"
+}
+aa_stop() {   # close the helper's stdin: it releases the token and ends; after 5 s it's killed (the vote goes with it)
+  exec 3>&-
+  if [ -n "${AA_PID:-}" ]; then
+    n=25; while aa_up && [ $n -gt 0 ]; do n=$((n-1)); sleep 0.2; done
+    aa_up && { kill -9 $AA_PID 2>/dev/null; log "aa60: the helper didn't end by itself; killed"; }
+    wait $AA_PID 2>/dev/null; AA_PID=""
+  fi
+  for aa_p in $(pidof $AA_NAME); do kill -9 $aa_p 2>/dev/null; done   # the uid 1000 copy of one started as root
+  rm -f $AA_FIFO
+}
+# aa_ended: the helper ended by itself (aawatch). Codes 3 and 4 (refused, no API) wait for the next Android Auto
+# session. One started through su that ends within 10 s is started as root next. Any other end is started again,
+# up to 3 starts in a row that each lasted under a minute (tries, which a new session resets).
+aa_ended() {
+  wait $AA_PID 2>/dev/null; aa_rc=$?; AA_PID=""; exec 3>&-; rm -f $AA_FIFO
+  aa_t=$(( $(cut -d. -f1 /proc/uptime) - ${AA_T0:-0} ))
+  case $aa_rc in
+    3|4) tries=9; log "aa60: the helper ended (code $aa_rc; the line above says why); not started again until Android Auto connects again" ;;
+    *) [ $aa_t -ge 60 ] && tries=0
+       if [ "$AA_VIA" = su ] && [ $aa_t -lt 10 ]; then
+         AA_VIA=root; log "aa60: the helper started through su ended after $aa_t s (code $aa_rc); starting it as root instead"
+       else log "aa60: the helper ended after $aa_t s (code $aa_rc)$([ $tries -lt 3 ] && echo "; starting it again" || echo "; not started again until Android Auto connects again")"; fi ;;
+  esac
+}
+# aa_boot PICKS: at boot, the Android Auto watchers of the saved picks (aa60's aawatch, aaextras' aaxwatch), once
+# Android is up, whether or not "Apply at every boot" is on and also on a boot its fail-safe skips. They write
+# nothing to storage or the framework, so no boot loop can come from them; the apply at boot finds them running.
+aa_boot() {
+  mkdir /dev/s23tweaks_aaboot.lock 2>/dev/null || return 0   # KernelSU can call the boot script twice
+  n=600; until [ "$(getprop sys.boot_completed)" = 1 ]; do n=$((n-1)); [ $n = 0 ] && return 0; sleep 1; done
+  case " $1 " in *" aa60 "*)
+    if pkg_has $AA_PKG && aa_known && ! aa_on; then
+      (exec setsid sh $D/tweaks.sh aawatch </dev/null >/dev/null 2>&1) & dver_set aawatch
+      L=$AA_LOG; log "aa60: watcher started at boot"
+    fi ;;
+  esac
+  case " $1 " in *" aaextras "*)
+    if pkg_has $AA_PKG && ! ae_on; then
+      (exec setsid sh $D/tweaks.sh aaxwatch </dev/null >/dev/null 2>&1) & dver_set aaxwatch
+      L=$AE_LOG; log "aaextras: watcher started at boot"
+    fi ;;
+  esac
+  return 0
+}
+aa60_apply() {
+  daemon_fresh aawatch
+  aa_on || { (exec setsid sh $D/tweaks.sh aawatch </dev/null >/dev/null 2>&1) & dver_set aawatch; }
+  n=10; until aa_on; do n=$((n-1)); [ $n = 0 ] && { log "aa60: the helper that watches for Android Auto didn't start"; return 1; }; sleep 0.5; done
+  if pidof $AA_CAR >/dev/null; then log "aa60: on; Android Auto is connected: the car screen gets 60 fps on AOD within a few seconds"
+  else log "aa60: on; while Android Auto is connected, the screen keeps a 60 Hz minimum, so the car screen runs at 60 fps with the phone on AOD"; fi
+}
+aa_off() {   # stop the watcher; its helper releases the token as its pipe closes. 0 if it was running
+  aa_on || return 1
+  daemon_kill aawatch
+  n=15; while pidof $AA_NAME >/dev/null && [ $n -gt 0 ]; do n=$((n-1)); sleep 0.2; done
+  for aa_p in $(pidof $AA_NAME); do kill -9 $aa_p 2>/dev/null; done
+  rm -f $AA_FIFO
+  return 0
+}
+aa_status() {
+  echo "aa60:     $(aa_on && echo on || echo off) (Android Auto $(pidof $AA_CAR >/dev/null && echo connected || echo "not connected"), helper $(pidof $AA_NAME >/dev/null && echo running || echo "not running"))"
+  [ -s $AA_LOG ] && tail -n 3 $AA_LOG | sed 's/^/  /' | cut -c1-200
+  return 0
+}
+
+# ---------- aaextras: YouTube stays on Android Auto's launcher; Android Auto's diagnostic logs ----------
+# The separate "Android Auto extras" module (aa_extras v1) as a tweak. Its installer marks that module for removal
+# (customize.sh, install.sh); until the reboot that removes it, the watcher here waits for it to go, so the two never
+# both run.
+#  - YouTube turns its Android Auto entry (the activity alias com.google.android.apps.youtube.app.watchwhile.
+#    CarLauncherActivity) off at every start of its process unless two of its server flags (45831779, 45870798) are
+#    on; Android Auto then doesn't list YouTube, and crashes when it launches the alias while it's off. The helper
+#    s23tweaks.AaYouTube (files/aahelper.dex, src/aahelper) turns it on again through IPackageManager.
+#    setComponentEnabledSetting with DONT_KILL_APP (pm enable would kill YouTube): once when the watcher starts, then
+#    checks at 0.3 to 31 s after each YouTube process start (am_proc_start in the events log). It finds the method by
+#    name, so no transaction number is assumed (aa_extras called transaction 91 by number and ran only on
+#    S918WVLU8GZIF). It runs as root and writes only when the alias isn't enabled.
+#  - Three logcat captures for tracing Android Auto problems afterwards, in $AE_LOGS (the old module's
+#    /data/adb/aa_extras_logs is moved there): voice.log (the assistant and voice button), keys.log (the car's key
+#    events), video.log (the video configs the car offers and the one Android Auto picks; their tags are set to
+#    VERBOSE while it runs). Each file is kept to about 1 MB, with 3 older ones (.1 to .3): 16 MB at most. They can
+#    hold what was said to the assistant; the bug report doesn't take them.
+# No restart; nothing on a partition. Lines in $V/aaextras.log.
+AE_YT=com.google.android.youtube; AE_NAME=s23tweaks_aayt
+AE_OLD=/data/adb/modules/aa_extras; AE_OLD_LOGS=/data/adb/aa_extras_logs
+AE_LOGS=$V/aa-logs; AE_LOG=$V/aaextras.log
+AE_TAGS="CAR.VIDEO CAR.WM.FrameRateLimit CAR.FR.InteractiveMode"
+ae_on() { running aaxwatch; }
+ae_old_running() { ps -A -o ARGS 2>/dev/null | grep -q '[a]a_extras/service\.sh'; }
+ae_yt() {   # ae_yt once|burst: the helper, as root
+  CLASSPATH=$D/files/aahelper.dex /system/bin/app_process /system/bin --nice-name=$AE_NAME s23tweaks.AaYouTube $1 >> $AE_LOG 2>&1
+}
+# ae_cap FILE FILTER...: logcat from now on into $AE_LOGS/FILE, turned over at 1 MB (counted here, not a stat per line)
+ae_cap() {
+  ac_f=$AE_LOGS/$1; shift
+  while true; do
+    ac_n=$(wc -c 2>/dev/null < $ac_f || echo 0)
+    logcat -v threadtime -T 1 "$@" 2>/dev/null | while IFS= read -r ac_l; do
+      printf '%s\n' "$ac_l" >> $ac_f; ac_n=$((ac_n + ${#ac_l} + 1))
+      if [ $ac_n -gt 1048576 ]; then
+        mv -f $ac_f.2 $ac_f.3 2>/dev/null; mv -f $ac_f.1 $ac_f.2 2>/dev/null; mv -f $ac_f $ac_f.1; ac_n=0
+      fi
+    done
+    sleep 5
+  done
+}
+aaextras_apply() {
+  daemon_fresh aaxwatch
+  [ -d $AE_OLD ] && [ ! -e $AE_OLD/remove ] && touch $AE_OLD/remove && log "aaextras: the old aa_extras module is marked for removal (it goes at the next reboot)"
+  ae_on || { (exec setsid sh $D/tweaks.sh aaxwatch </dev/null >/dev/null 2>&1) & dver_set aaxwatch; }
+  n=10; until ae_on; do n=$((n-1)); [ $n = 0 ] && { log "aaextras: the watcher didn't start"; return 1; }; sleep 0.5; done
+  if ae_old_running; then log "aaextras: on; the old aa_extras module runs until the next reboot, then this takes over"
+  else log "aaextras: on; YouTube's Android Auto entry is kept on; Android Auto's voice, key and video logs go to $AE_LOGS"; fi
+}
+ae_off() {   # stop the watcher, its captures and any check still running; 0 if it was running
+  ae_on || return 1
+  daemon_kill aaxwatch
+  for ae_p in $(pidof $AE_NAME); do kill $ae_p 2>/dev/null; done
+  for ae_t in $AE_TAGS; do setprop log.tag.$ae_t "" 2>/dev/null; done
+  return 0
+}
+ae_status() {
+  echo "aaextras: $(if ae_on; then echo on; elif ae_old_running; then echo "the old aa_extras module runs"; else echo off; fi) (logs: $(du -sk $AE_LOGS 2>/dev/null | awk '{print $1 " KB"}' | grep . || echo none) in $AE_LOGS)"
+  [ -s $AE_LOG ] && tail -n 2 $AE_LOG | sed 's/^/  /' | cut -c1-200
+  return 0
+}
+
+# ---------- aanewui: Android Auto's new look (Google's server-side flags, set on the phone) ----------
+# Android Auto (config package com.google.android.projection.gearhead) gets its flags from Play services' phenotype
+# store. Ten overrides there turn on the redesign Google is rolling out from its servers: the expressive look
+# (ApolloFeature__expressive_enabled) and settings, and the "Cielo"/"Earth" launcher and dashboard with the
+# system theme (AN_BOOLS, AN_STRS). They go in two places, as wearretry's flag does:
+#  - Play services' database: phenotype.db flag_overrides, account 0, source 0, linked from every experiment state
+#    of the config (so Play services' next sync keeps them). Its config_package_id is looked up, not assumed.
+#  - the snapshot Android Auto actually reads, in the newer store (app_phenotype_shared/<hash>/<hash>.pb, the one
+#    whose header names the config). An override only in the database didn't take effect (S918W). That file is an
+#    8-byte header, then a length-prefixed message: the header string, then the overrides as plain field-5 entries
+#    {1: name, 2: {2: boolean or 4: string, 10: name}}; after it the flags themselves (compressed), left as they
+#    are. Our entries are cut out and (on) written again, and the length before the message is set to match.
+# Settled when the database rows, their links and each snapshot's entries already are what "on" writes: nothing is
+# written or stopped then (the phone this was made on had them set by hand). Otherwise Play services is stopped for
+# the write, and Android Auto too unless its car process runs (then it takes effect at Android Auto's next start).
+# Other overrides of the config (anyone's own experiments) aren't touched. Off (un-picked) removes only these ten,
+# and only after an apply set them (AN_MARK). Needs the airdrop download's sqlite3.
+AN_CFG=com.google.android.projection.gearhead
+AN_BOOLS="ApolloFeature__expressive_enabled Settings__expressive_settings_redesign_enabled CieloFeature__cielo_focus_enabled
+  CieloFeature__use_draggable_dashboard CieloFeature__earth_enabled CieloFeature__earth_focus_enabled
+  CieloFeature__earth_dashboard_widget_combo_enabled CieloFeature__earth_mini_dashboard_card_enabled"
+AN_STRS="CieloFeature__cielo_status=system_theme CieloFeature__earth_status=CAR.SYS"
+AN_MARK=$V/gms-aanewui.ok; AN_SNAPS=$V/aanewui.snaps   # the snapshots the last apply found (is_on reads them)
+an_names() { for x in $AN_BOOLS; do echo $x; done; for x in $AN_STRS; do echo ${x%%=*}; done; }
+# an_entry NAME [VALUE]: one override as a snapshot entry; no VALUE: boolean true
+an_entry() {
+  { if [ $# -ge 2 ]; then pb_oct 34; pb_varint ${#2}; printf '%s' "$2"; else pb_oct 16; pb_oct 1; fi
+    pb_oct 82; pb_varint ${#1}; printf '%s' "$1"; } > $W/an.v
+  { pb_oct 10; pb_varint ${#1}; printf '%s' "$1"; pb_oct 18; pb_varint $(wc -c < $W/an.v); cat $W/an.v; } > $W/an.i
+  pb_oct 42; pb_varint $(wc -c < $W/an.i); cat $W/an.i
+}
+# an_want: $W/an.bin, every override's entry; $W/an.want, "name hex" for each, sorted (what an_fix compares with)
+an_want() {
+  : > $W/an.bin; : > $W/an.w
+  for x in $AN_BOOLS $AN_STRS; do
+    case $x in *=*) an_entry ${x%%=*} "${x#*=}" > $W/an.e ;; *) an_entry $x > $W/an.e ;; esac
+    cat $W/an.e >> $W/an.bin; echo "${x%%=*} $(od -An -v -tx1 $W/an.e | tr -d ' \n')" >> $W/an.w
+  done
+  sort $W/an.w > $W/an.want
+}
+# an_snaps: the newer store's snapshots of Android Auto's config (exact match of the header's first token)
+an_snaps() {
+  pb_grep " $AN_CFG " | while read -r f; do
+    [ "$(head -c 100 "$f" | grep -aoE ' [A-Za-z0-9_.#]+ -?[0-9]+' | head -1 | cut -d' ' -f2)" = $AN_CFG ] && echo "$f"
+  done
+}
+# an_walk FILE: "A start end" (the message after the header), then "C start end name hex" for each of our entries in
+# it; "X" when the file isn't laid out as expected
+an_walk() {
+  od -An -v -tx1 "$1" | awk -v names="$(an_names | tr '\n' ' ')" "$PB_AWK"'
+    END { if (n < 12 || b[0] != 1) { print "X"; exit }
+      for (k = 1; k < 8; k++) if (b[k] != 0) { print "X"; exit }
+      i = 8; len = varint(); a0 = i; a1 = i + len
+      if (a1 > n || byte(a0) != 10) { print "X"; exit }
+      split(names, NM, " "); for (k in NM) want[NM[k]] = 1
+      print "A", a0, a1
+      while (i < a1) {
+        st = i; key = varint(); wt = key % 8; fn = int(key / 8)
+        if (wt == 0) varint()
+        else if (wt == 1) i += 8
+        else if (wt == 5) i += 4
+        else if (wt == 2) { l = varint(); p = i; i += l
+          if (fn == 5 && byte(p) == 10) { e = i; i = p + 1; nl = varint(); nm = ""
+            for (k = i; k < i + nl && k < n; k++) nm = nm sprintf("%c", b[k])
+            i = e
+            if (nm in want) { h = ""; for (k = st; k < e; k++) h = h sprintf("%02x", b[k]); print "C", st, e, nm, h } } }
+        else { print "X"; exit }
+      }
+      if (i != a1) print "X" }'
+}
+# an_fix FILE on|off: FILE with our entries as the tweak wants them, in $W/an.pb. 0: written there (FILE differs),
+# 1: FILE already is so, 2: FILE isn't laid out as expected (left alone)
+an_fix() {
+  af_r=$(an_walk "$1"); case "$af_r" in *X*|'') return 2 ;; esac
+  af_cuts=""; af_cut=0
+  : > $W/an.have
+  while read -r af_k af_s af_e af_n af_h; do
+    case $af_k in
+      A) af_a0=$af_s; af_a1=$af_e ;;
+      C) af_cuts="$af_cuts $af_s:$af_e"; af_cut=$((af_cut + af_e - af_s)); echo "$af_n $af_h" >> $W/an.have ;;
+    esac
+  done <<AF_EOF
+$af_r
+AF_EOF
+  if [ $2 = on ]; then sort $W/an.have | cmp -s - $W/an.want && return 1
+  else [ -z "$af_cuts" ] && return 1; fi
+  af_len=$((af_a1 - af_a0 - af_cut)); [ $2 = on ] && af_len=$((af_len + $(wc -c < $W/an.bin)))
+  { head -c 8 "$1"; pb_varint $af_len
+    af_p=$af_a0
+    for af_c in $af_cuts; do
+      af_s=${af_c%:*}; [ $af_s -gt $af_p ] && tail -c +$((af_p + 1)) "$1" | head -c $((af_s - af_p))
+      af_p=${af_c#*:}
+    done
+    [ $af_a1 -gt $af_p ] && tail -c +$((af_p + 1)) "$1" | head -c $((af_a1 - af_p))
+    [ $2 = on ] && cat $W/an.bin
+    tail -c +$((af_a1 + 1)) "$1"; } > $W/an.pb
+  cmp -s $W/an.pb "$1" && return 1
+  return 0
+}
+# an_sql on|off ID: the statements that make the database what the tweak wants, in $sql (after an integrity check)
+an_sql() {
+  an_in=""; for x in $(an_names); do an_in="${an_in:+$an_in, }'$x'"; done
+  sql="PRAGMA integrity_check;
+    DELETE FROM experiment_states_to_overrides WHERE override_id IN (SELECT override_id FROM flag_overrides WHERE config_package_id=$2 AND account_id=0 AND name IN ($an_in));
+    DELETE FROM flag_overrides WHERE config_package_id=$2 AND account_id=0 AND name IN ($an_in);"
+  [ $1 = on ] || return 0
+  for x in $AN_BOOLS; do
+    sql="$sql INSERT INTO flag_overrides (config_package_id, account_id, name, value, type, source) VALUES ($2, 0, '$x', 1, 2, 0);"
+  done
+  for x in $AN_STRS; do
+    sql="$sql INSERT INTO flag_overrides (config_package_id, account_id, name, value, type, source) VALUES ($2, 0, '${x%%=*}', '${x#*=}', 4, 0);"
+  done
+  sql="$sql INSERT OR IGNORE INTO experiment_states_to_overrides (experiment_state_id, override_id)
+    SELECT s.experiment_state_id, o.override_id FROM experiment_states s, flag_overrides o
+    WHERE s.config_package_id=$2 AND o.config_package_id=$2 AND o.account_id=0 AND o.name IN ($an_in);"
+}
+# an_db_ok on|off ID: the database copy in $W already is what an_sql would make (the links tried on the copy)
+an_db_ok() {
+  an_sql on $2   # for $an_in
+  an_good="sum(type = 2 AND value = 1 AND name IN ($(for x in $AN_BOOLS; do printf "'%s'," $x; done | sed 's/,$//')))"
+  for x in $AN_STRS; do an_good="$an_good + sum(type = 4 AND name = '${x%%=*}' AND value = '${x#*=}')"; done
+  ao=$($SQ $W/p.db "PRAGMA integrity_check;
+    INSERT OR IGNORE INTO experiment_states_to_overrides (experiment_state_id, override_id)
+      SELECT s.experiment_state_id, o.override_id FROM experiment_states s, flag_overrides o
+      WHERE s.config_package_id=$2 AND o.config_package_id=$2 AND o.account_id=0 AND o.name IN ($an_in);
+    SELECT 'changed', total_changes();
+    SELECT 'rows', count(*), coalesce($an_good, 0) FROM flag_overrides WHERE config_package_id=$2 AND account_id=0 AND name IN ($an_in);" 2>/dev/null | tr '\n' ' ')
+  if [ $1 = on ]; then [ "$ao" = "ok changed|0 rows|10|10 " ]; else [ "$ao" = "ok changed|0 rows|0|0 " ]; fi
+}
+an_set() {   # an_set on|off. AN_DID: what was done, for the caller's line
+  G=/data/data/com.google.android.gms; DB=$G/databases/phenotype.db; SQ=$AIR/sqlite3; W=$R/gmsn; AN_DID=""
+  [ -x $SQ ] || { log "aanewui: needs the AirDrop download (its sqlite3); pick AirDrop and apply again"; return 1; }
+  if [ ! -f $DB ]; then
+    # locked at boot: what the last apply wrote is in Play services' storage and stays in effect (as wearretry's)
+    if [ "${S23T_BOOT:-0}" = 1 ] && [ $1 = on ] && [ -f $AN_MARK ]; then
+      log "aanewui: Play services storage is locked until first unlock; the overrides from the earlier run stay on"; return 0
+    elif [ "${S23T_BOOT:-0}" = 1 ]; then log "aanewui: Play services storage is locked until first unlock; the overrides from the earlier run stay"
+    else log "aanewui: Play services database not found; not changed"; fi
+    return 1
+  fi
+  rm -rf $W; mkdir -p $W; an_want
+  db_copy $DB $W   # a copy taken while Play services wrote still says whether it's settled (it was, or wasn't, a moment ago)
+  id=$($SQ $W/p.db "select config_package_id from config_packages where name='$AN_CFG'" 2>/dev/null)
+  [ -n "$id" ] || { log "aanewui: Play services has no Android Auto config yet (start Android Auto once, then apply again); not changed"; rm -rf $W; return 1; }
+  an_db=""; an_db_ok $1 $id && an_db=ok
+  rm -f $W/p.db $W/p.db-wal
+  an_snaps > $W/snaps; cat $W/snaps > $AN_SNAPS
+  an_todo=""; an_bad=""
+  while read -r f; do an_fix "$f" $1; case $? in 0) an_todo="$an_todo $f" ;; 2) an_bad="$an_bad $f" ;; esac; done < $W/snaps
+  [ -n "$an_bad" ] && log "aanewui: left alone, not laid out as expected:$an_bad"
+  [ -s $W/snaps ] || [ $1 = off ] || log "aanewui: Play services has no snapshot of Android Auto's config yet; the overrides take effect once it writes one"
+  if [ -n "$an_db" ] && [ -z "$an_todo" ]; then
+    rm -rf $W; AN_DID=settled
+    if [ $1 = on ]; then an_names | tr '\n' ' ' > $AN_MARK; else rm -f $AN_MARK; fi
+    return 0
+  fi
+  am force-stop com.google.android.gms; GMS_RESTART=1
+  if [ -z "$an_db" ]; then
+    cp $DB $W/p.db; [ -f $DB-wal ] && cp $DB-wal $W/p.db-wal
+    an_sql $1 $id
+    ok=$($SQ $W/p.db "$sql PRAGMA wal_checkpoint(TRUNCATE);" | head -1)
+    [ "$ok" = ok ] || { log "aanewui: Play services database check failed ($ok); not changed"; rm -rf $W; return 1; }
+    am force-stop com.google.android.gms
+    cat $W/p.db > $DB && rm -f $DB-wal $DB-shm; sync    # cat keeps the file's owner and SELinux label
+  fi
+  # each snapshot read again now Play services is stopped (it may have written one since), then written over in place
+  for f in $an_todo; do an_fix "$f" $1 && cat $W/an.pb > "$f"; done
+  sync; rm -rf $W
+  if [ $1 = on ]; then an_names | tr '\n' ' ' > $AN_MARK; else rm -f $AN_MARK; fi
+  if pidof $AA_CAR >/dev/null; then AN_DID="written; Android Auto is connected, so it isn't stopped: the change shows at its next start"
+  else am force-stop $AA_PKG; AN_DID="written; Android Auto stopped so its next start reads them"; fi
+  return 0
+}
+# an_on: an apply set the overrides (AN_MARK), and every snapshot it found that's still there has their names
+an_on() {
+  [ -f $AN_MARK ] || return 1
+  [ -s $AN_SNAPS ] || return 0
+  while read -r f; do
+    [ -f "$f" ] || continue
+    for x in $(an_names); do grep -qaF "$x" "$f" || return 1; done
+  done < $AN_SNAPS
+  return 0
+}
+an_step() {
+  if has aanewui; then
+    an_set on && log "aanewui: on; Android Auto's new look (expressive design, Cielo/Earth launcher and dashboard) ($AN_DID)"
+  elif [ -f $AN_MARK ]; then
+    an_set off && log "aanewui: not picked; the ten overrides are removed and Android Auto follows Google's own setting again ($AN_DID)"
+  fi
+}
+
 # Samsung's Mobile Hotspot offers 6 GHz only when SemWifiApServiceImpl.supportWifiAp6GBasedOnCountry() says
 # so, and that wants the CSC country (ro.csc.countryiso_code) on a hard-coded list (isRegionFor6GCountry).
 # Most S23 CSCs aren't on it, though the hardware and the stock hostapd run a 6 GHz hotspot fine.
@@ -4993,6 +5383,13 @@ why_not() {
     wifilog) wl_known || echo "this firmware has no $WL_SVC service (Qualcomm's Wi-Fi debug logger)" ;;
     uiprotect) up_known || echo "this kernel has no cgroup v2 memory controller"
                [ -d $UP_CG/apps ] && [ -d $UP_CG/system ] || echo "Android here doesn't keep apps in $UP_CG/apps and $UP_CG/system" ;;
+    aa60)
+      pkg_has $AA_PKG || { echo "Android Auto ($AA_PKG) isn't installed"; return; }
+      aa_known || echo "this firmware's display service has no refresh-rate tokens (Samsung's RefreshRateMinLimitToken)" ;;
+    aaextras) pkg_has $AA_PKG || echo "Android Auto ($AA_PKG) isn't installed" ;;
+    aanewui)
+      pkg_has $AA_PKG || { echo "Android Auto ($AA_PKG) isn't installed"; return; }
+      [ -x $AIR/sqlite3 ] || echo "needs the AirDrop download (its sqlite3 sets the flags): pick AirDrop, apply, then pick this" ;;
     callscreen)
       [ "${lcv:-0}" -ge 400000000 ] 2>/dev/null || cs_room ||
         echo "needs about 7 GB free on the phone for its 3.1 GB download" ;;
@@ -5106,6 +5503,9 @@ is_on() {
     netspeed) ns_on ;;
     wifilog) wl_on ;;
     uiprotect) up_on ;;
+    aa60) aa_on ;;
+    aaextras) ae_on || ae_old_running ;;
+    aanewui) if [ "$(getprop sys.user.0.ce_available)" != true ]; then [ -f $AN_MARK ]; else an_on; fi ;;
     *) return 1 ;;
   esac
 }
@@ -5123,6 +5523,8 @@ dead_daemons() {
   case "$dd_picks" in *" airdrop "*) is_on airdrop && for dd_n in loop guard moseyheal; do dd_miss "tweaks.sh $dd_n" $dd_n; done ;; esac
   case "$dd_picks" in *" applehotspot "*) dd_miss "tweaks.sh hotspotie" hotspotie ;; esac
   case "$dd_picks" in *" uiprotect "*) up_ctl_on && dd_miss "tweaks.sh uiwatch" uiwatch ;; esac
+  case "$dd_picks" in *" aa60 "*) pkg_has $AA_PKG && aa_known && dd_miss "tweaks.sh aawatch" aawatch ;; esac
+  case "$dd_picks" in *" aaextras "*) pkg_has $AA_PKG && dd_miss "tweaks.sh aaxwatch" aaxwatch ;; esac
   [ -d $REC_LOCK ] && ! rec_off && dd_miss "tweaks.sh recorder" recorder
   printf '%s' "$dd_o"
 }
@@ -5184,6 +5586,12 @@ apply)
   has wifi7 && ! has airdrop && fail "wifi7 needs airdrop (the S24 Wi-Fi driver)"
   pkgs_take   # one package list for phone_facts, why_not and payload_fetch (see pkgs_take); dropped before the first step
   phone_facts; real_ident; keep=""
+  # aa60 is on by default (the installer adds it to the saved picks). An apply someone started without it, on a phone
+  # that can take it, turns it off for good: the installer leaves it out from then on, until an apply picks it again.
+  if [ "${S23T_BOOT:-0}" != 1 ]; then
+    if has aa60; then rm -f $AA_OPTOUT
+    elif [ -z "$(why_not aa60)" ]; then : > $AA_OPTOUT; fi
+  fi
   log "module $(mod_ver) on $rmodel $build ($rcsc), Android $(getprop ro.build.version.release), kernel $KREL"
   uv=$(update_ver); [ -n "$uv" ] && log "update: $uv is installed but runs only after a full restart (not a soft reboot); this apply runs the old code"
   # every pick's why_not in one subshell ("@<tweak>" then its reason, if any): a subshell each was ~1 s of forks
@@ -5529,6 +5937,82 @@ uiwatch)
     n=$((n-1)); sleep 15
   done
   ;;
+aawatch)
+  # aa60's helper (see aa_go): while Android Auto's car process runs, the Java helper runs and holds the 60 Hz
+  # minimum while Android Auto projects. The car process is looked for every 3 s; while it runs, /proc/<pid> is
+  # looked at every 2 s. When it ends the helper stays 30 s, so a car process that comes back with a new pid (a crash
+  # or restart mid-drive) finds it running and the token is taken again within the helper's 2 s poll. A helper that
+  # ends by itself is started again (see aa_ended). It runs through framework restarts: not a child of zygote. A
+  # helper an earlier watcher left is stopped first (its token goes when it dies).
+  to_root_cgroup
+  L=$AA_LOG; cd /
+  [ "$(wc -c 2>/dev/null < $AA_LOG || echo 0)" -gt 262144 ] && { tail -c 131072 $AA_LOG > $AA_LOG.t; mv -f $AA_LOG.t $AA_LOG; }
+  for aa_p in $(pidof $AA_NAME); do kill -9 $aa_p 2>/dev/null; done
+  AA_VIA=su; AA_PID=""; car=""; tries=0; idle=0
+  while true; do
+    if [ -z "$car" ] || [ ! -d /proc/$car ]; then
+      set -- $(pidof $AA_CAR 2>/dev/null)
+      if [ -n "${1:-}" ]; then
+        if [ -n "$car" ]; then log "aa60: Android Auto's car process was replaced (pid $car, now $1)"
+        else log "aa60: Android Auto connected ($AA_CAR, pid $1)"; fi
+        car=$1; tries=0; idle=0
+      elif [ -n "$car" ]; then
+        log "aa60: Android Auto's car process ended (pid $car)$([ -n "$AA_PID" ] && echo "; the helper stays 30 s in case it comes back")"
+        car=""; idle=0
+      fi
+    fi
+    [ -n "$AA_PID" ] && ! aa_up && aa_ended
+    if [ -n "$car" ]; then
+      [ -z "$AA_PID" ] && [ $tries -lt 3 ] && { tries=$((tries + 1)); aa_go || tries=9; }
+      sleep 2
+    else
+      if [ -n "$AA_PID" ]; then
+        idle=$((idle + 1))
+        [ $idle -ge 10 ] && { aa_stop; log "aa60: Android Auto disconnected; helper stopped"; }
+      fi
+      sleep 3
+    fi
+  done
+  ;;
+aaxwatch)
+  # aaextras' helper (see ae_yt and ae_cap). Waits while the old aa_extras module runs (until the reboot that removes
+  # it), moves that module's logs here once, checks YouTube's Android Auto entry once, starts the three captures,
+  # then follows the events log for YouTube's process starts.
+  to_root_cgroup
+  L=$AE_LOG; cd /
+  [ "$(wc -c 2>/dev/null < $AE_LOG || echo 0)" -gt 262144 ] && { tail -c 131072 $AE_LOG > $AE_LOG.t; mv -f $AE_LOG.t $AE_LOG; }
+  if ae_old_running; then
+    log "aaextras: the old aa_extras module still runs (it's removed at the next reboot); waiting for it to go"
+    while ae_old_running; do sleep 60; done
+  fi
+  mkdir -p $AE_LOGS
+  if [ -d $AE_OLD_LOGS ]; then
+    for f in $AE_OLD_LOGS/*; do [ -f "$f" ] && [ ! -e "$AE_LOGS/${f##*/}" ] && mv -f "$f" $AE_LOGS/; done
+    rmdir $AE_OLD_LOGS 2>/dev/null && log "aaextras: the old module's logs moved from $AE_OLD_LOGS to $AE_LOGS"
+  fi
+  for ae_t in $AE_TAGS; do setprop log.tag.$ae_t VERBOSE; done
+  ae_yt once; ae_rc=$?
+  case $ae_rc in
+    0) ;;
+    4) log "aaextras: this firmware's package manager lacks the call the helper uses (the line above says which); YouTube's entry isn't kept on, the logs still run" ;;
+    5) log "aaextras: YouTube (or its Android Auto entry) isn't installed; checked again at each YouTube start" ;;
+    *) log "aaextras: the check of YouTube's Android Auto entry failed (code $ae_rc); tried again at each YouTube start" ;;
+  esac
+  ae_cap voice.log -s GH.Assistant.Controller:V GH.Assistant.CarMsngr:V AssistantClientHelper:V edcq:V ecst:V CAR.SERVICE.LITE:I &
+  ae_cap keys.log -s CAR.CAM:I -e KeyEvent &
+  ae_cap video.log -s CAR.VIDEO:V CAR.WM.FrameRateLimit:V CAR.FR.InteractiveMode:V &
+  log "aaextras: watching for YouTube's starts; logs in $AE_LOGS"
+  while true; do
+    logcat -b events -T 1 -s am_proc_start:I 2>/dev/null | while IFS= read -r ae_l; do
+      case "$ae_l" in *",$AE_YT,"*)
+        [ $ae_rc = 4 ] && continue
+        for ae_p in $(pidof $AE_NAME); do kill $ae_p 2>/dev/null; done   # one burst at a time: the newest start's
+        ae_yt burst & ;;
+      esac
+    done
+    sleep 5
+  done
+  ;;
 hotspotie)
   # applehotspot's helper (see ah_add): Samsung sets vendor.wifiap.vendorie at every hotspot start, and hostapd reads
   # it a moment later, after the interface is made. resetprop -w sleeps on the property (Android's property wait,
@@ -5672,6 +6156,9 @@ status)
   echo "netspeed: $(ns_on && echo on || echo off) ($NS_KEY $(settings get system $NS_KEY 2>/dev/null))"
   echo "wifilog:  $(wl_on && echo on || echo off) ($WL_SVC $(wl_state | grep . || echo "not defined"), $WL_DIR $(du -sk $WL_DIR 2>/dev/null | awk '{print int($1 / 1024) " MB"}' | grep . || echo "?"))"
   up_status
+  aa_status
+  ae_status
+  echo "aanewui:  $(is_on aanewui && echo "on (Android Auto's new look: $(grep -c . $AN_SNAPS 2>/dev/null || echo 0) snapshot(s) and the database)" || echo off)"
   echo "dual5g:   $([ -f $D5G/applied ] && echo "on (modem msim_plmns:$(cat $D5G/applied))" || echo off)$([ -f $D5G/stock/global_defines.xml ] && echo "; original backed up in $D5G/stock")"
   ;;
 cleanup)
@@ -5736,6 +6223,9 @@ cleanup)
   ns_off && say "netspeed: the status bar's network speed is off again"
   wl_off && say "wifilog: Qualcomm's Wi-Fi debug logger runs again"
   up_off && say "uiprotect: the UI apps' memory.low is back to 0"
+  aa_off && say "aa60: the Android Auto helper stopped"
+  rm -f $AA_DEX $AA_API
+  ae_off && say "aaextras: the Android Auto watcher stopped (YouTube's entry is left to YouTube)"
   natroam_off && say "natroam: carrier config overrides removed (national roaming shows again after the next reboot)"
   scan_left && say "Wi-Fi scanning setting restored"   # left off by a driver swap the phone went down in
   # The helpers that work from the folder deleted below: mosey_server's loop (it failed to start it once a second,
@@ -5944,6 +6434,8 @@ unflag)
   rm -f $GMS_MARK $WR_MARK $QK   # the next apply checks the flags in full (quick_plan)
   s23off_all   # the overrides are gone, so Play services gets its own newer snapshots back
   wr_live && cp $WR_SNAP $R/wr.pb && pb_drop_flag $R/wr.pb $WR_FLAG && cat $R/wr.pb > $WR_SNAP; rm -f $R/wr.pb
+  # aanewui's ten, if an apply set them (their own writer: database and Android Auto's snapshots)
+  [ -f $AN_MARK ] && an_set off && echo "Android Auto's new-look overrides removed"
   echo "Play services flag overrides removed"
   ;;
 autostart)
@@ -5983,6 +6475,8 @@ boot)
   # No saved picks: nothing to apply and nothing to record (the recorder used to start at every boot of every
   # install). With picks it starts whether or not they apply at boot, so a report has what led up to it.
   t=$(migrate_choices "$(cat $V/choices 2>/dev/null)"); [ -n "$t" ] || exit 0
+  # aa60's and aaextras' watchers start at every boot, "Apply at every boot" on or off (aa60 is on by default)
+  (aa_boot "$t" </dev/null >/dev/null 2>&1 &)
   rec_start
   [ -f $V/autostart ] || exit 0
   # KernelSU can run boot scripts more than once per boot (seen with DFRoot's late load): only the

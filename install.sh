@@ -178,6 +178,9 @@ wifilog|E|-|1|Stop the Wi-Fi debug logger: stops Qualcomm's cnss_diag, which wri
 uiprotect|E|-|1|Smoother UI when memory is full: keeps the status bar, home screen, keyboard, live wallpaper and system_server out of swap (cgroup memory.low on their memory groups), so the shade and app switching stop stuttering on swap-ins; background apps can still be swapped out or closed. The first apply restarts Android once; with the boot apply on, it's set up before Android starts. Lasts until a reboot (pick it by number)
 aptxhd|A|-|1|aptX HD: the aptX HD codec Samsung disables, for compatible receivers (48 kHz / 24-bit; exact firmware and Bluetooth library hash required; select aptX HD in Developer options if needed; pick it by number)
 photoopts|B|-|1|Motion Photo extras: automatic trimming and shutter-sound options for Motion Photo, colour enhance in document scan, and portrait distortion correction (the S24's switches; pick it by number)
+aa60|C|-|0|Android Auto at 60 fps on Always On Display: with the phone on AOD, Samsung caps every display at 30 Hz, the car screen too; while Android Auto projects, a small helper holds a 60 Hz minimum (Samsung's RefreshRateMinLimitToken). Costs a little battery: while Android Auto is connected the AOD runs at 60 Hz instead of 30 Hz. On by default (the module picks it when installed, and starts it at every boot); an apply without it turns it off for good. Needs Android Auto; no restart
+aaextras|E|-|1|Android Auto extras: keeps YouTube in Android Auto's app list (YouTube turns its car entry off at every start; a helper turns it back on without closing YouTube), and keeps Android Auto's voice, key and video logs in /data/adb/s23tweaks/aa-logs (about 16 MB at most). Replaces the separate aa_extras module. Needs Android Auto; no restart (pick it by number)
+aanewui|C|-|1|Android Auto's new look: turns on the redesign Google is rolling out (expressive design, new launcher and dashboard) with ten of Android Auto's flags in Play services; stays until you unpick it. Needs Android Auto and AirDrop's download (its sqlite3); experimental (pick it by number)
 # <<< TWEAKS
 EOF
 avail=(); why=()
@@ -346,6 +349,17 @@ if [ -z "$picked" ]; then
   picked=$sel
 fi
 [ -n "$picked" ] || die "nothing picked"
+# The separate aa_extras module ("Android Auto extras") is the aaextras tweak now: it's marked for removal (it goes at
+# the next reboot) and aaextras is picked in its place. Until then it keeps running and aaextras waits for it.
+aeo=/data/adb/modules/aa_extras
+if [ "$(sh_ "su -c '[ -d $aeo ] && [ ! -e $aeo/remove ] && touch $aeo/remove && echo retired'")" = retired ]; then
+  info "The aa_extras module is part of S23 Ultra Tweaks now (aaextras): it's removed at the next reboot."
+  for i in "${!ids[@]}"; do if [ "${ids[$i]}" = aaextras ] && [ "${avail[$i]}" = 1 ]; then case " $picked " in *" aaextras "*) ;; *) picked="$picked aaextras" ;; esac; fi; done
+fi
+# aa60 is on by default; an apply that leaves it out turns it off until it's picked again
+for i in "${!ids[@]}"; do
+  if [ "${ids[$i]}" = aa60 ] && [ "${avail[$i]}" = 1 ]; then case " $picked " in *" aa60 "*) ;; *) info "Android Auto at 60 fps (aa60, $((i+1))) is on by default and isn't picked: this apply turns it off for good. Pick it too to keep it." ;; esac; fi
+done
 # the tweaks that download their files, as PAYLOADS of the tweaks.sh that will run lists them (if that
 # couldn't be read, count on a download)
 needs_dl=0; [ -n "$dl_ids" ] || needs_dl=1

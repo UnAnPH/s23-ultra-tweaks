@@ -1,6 +1,7 @@
 # s23-ultra-tweaks: KernelSU install-time script. KernelSU's installer sources this (BusyBox ash)
 # after it has unpacked the zip to $MODPATH. It changes nothing on the phone except the module
-# folder, /data/adb/s23tweaks (created) and an old installer's boot script (removed, see below).
+# folder, /data/adb/s23tweaks (created; aa60 added to its saved picks, see below), an old installer's
+# boot script (removed) and the separate aa_extras module (marked for removal: aaextras replaces it).
 
 V=/data/adb/s23tweaks            # state: picks, logs, Play services backup (kept across updates)
 OLD_BOOT=/data/adb/service.d/s23tweaks.sh
@@ -43,6 +44,24 @@ if [ -f "$OLD_BOOT" ]; then
 fi
 # (an apply with nothing picked saves an empty list: nothing to say about it)
 picks=$(cat "$V/choices" 2>/dev/null); picks=$(echo $picks)
+add_pick() { case " $picks " in *" $1 "*) return 1 ;; esac; picks="${picks:+$picks }$1"; echo "$picks" > "$V/choices"; }
+# aa60 (Android Auto at 60 fps on Always On Display) is on by default, new install or update: it goes on the saved
+# picks unless an apply took it off (tweaks.sh leaves aa60.optout then). tweaks.sh boot starts its watcher at every
+# boot, "Apply at every boot" on or off, so nothing has to be tapped.
+if [ ! -e "$V/aa60.optout" ] && add_pick aa60; then
+  ui_print "- Android Auto at 60 fps on Always On Display (aa60) is on by default:"
+  ui_print "  added to the saved picks; it starts with the next boot (turn it off on the module page)"
+fi
+# The separate "Android Auto extras" module (aa_extras) is the aaextras tweak now: it's removed at the next reboot
+# (KernelSU's remove mark) and aaextras goes on the saved picks in its place. Until that reboot the old module keeps
+# running, and aaextras' watcher waits for it to go.
+AEO=/data/adb/modules/aa_extras
+if [ -d "$AEO" ] && [ ! -e "$AEO/remove" ]; then
+  touch "$AEO/remove"
+  add_pick aaextras
+  ui_print "- Android Auto extras (aa_extras) is part of this module now (aaextras):"
+  ui_print "  the old module is removed at the next reboot; its logs move to $V/aa-logs"
+fi
 if [ -n "$picks" ]; then
   ui_print "- Saved picks kept: $picks"
   [ -f "$V/autostart" ] && ui_print "- Turn features back on after a restart is on: they re-apply after the reboot"

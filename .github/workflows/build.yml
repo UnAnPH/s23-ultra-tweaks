@@ -67,6 +67,7 @@ jobs:
             device/files/libC2paDps-shim.so
             device/files/aicore-stub.apk
             device/files/aodbright.apk
+            device/files/aahelper.dex
           if-no-files-found: error
 
   module:

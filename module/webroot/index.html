@@ -885,6 +885,8 @@ const TWEAKS = [
   { id: "weather", cat: "display", persist: "unpick", keeps: "the weather effect's AI Core stub app", name: "Live weather on the lock screen", desc: "Rain, snow, fog or sun moves over your wallpaper.", tech: "Brings back the Weather button in the lock screen editor; installs a 12 KB AI Core stub. The AI-generated weather wallpapers stay off." },
   { id: "netspeed", cat: "display", persist: "unpick", name: "Network speed in the status bar", desc: "See how fast data is moving, right in the status bar.", tech: "Samsung's own speed meter: SystemUI has it, but Settings hides its switch on most S23 firmware. This sets the setting it reads (network_speed). Stays after a reboot until you un-pick it." },
   { id: "chargewatts", cat: "display", dl: 17, name: "Charging speed in watts", desc: "Shows how fast the phone is charging, and what's holding it back.", tech: "On the lock screen, Always On Display and the charging notification, like “63% • 10.8 / 27 W (phone warm)”. Swaps in a patched SystemUI and Always On Display built for this phone's exact versions (checked by MD5)." },
+  { id: "aa60", cat: "display", persist: "unpick", name: "Android Auto at 60 fps on AOD", desc: "The car screen stays smooth while the phone shows Always On Display. On by default.", tech: "On Always On Display, Samsung caps every display at 30 Hz, Android Auto's car screen too. While Android Auto projects, a small helper holds Samsung's 60 Hz minimum refresh rate (RefreshRateMinLimitToken), which outranks that cap. Measured on an S918W with wired Android Auto: Google Maps on the car screen at 53 fps instead of 28 while panning. Costs a little battery: while Android Auto is connected, the AOD runs at 60 Hz instead of 30 Hz. On by default: installing the module picks it, and its watcher starts at every boot even with Turn features back on after a restart off; it takes the 60 Hz minimum again on every Android Auto connection, also when Android Auto restarts mid-drive. No restart; un-pick it and apply to turn it off for good." },
+  { id: "aanewui", cat: "display", persist: "unpick", exp: true, name: "Android Auto's new look", desc: "Turns on the redesigned Android Auto Google is rolling out: the expressive design, the new launcher and dashboard.", tech: "Ten of Android Auto's server-side flags set on the phone (ApolloFeature__expressive_enabled, Settings__expressive_settings_redesign_enabled and the CieloFeature launcher, dashboard and theme flags), in Play services' database and in the flag snapshot Android Auto reads. Android Auto's other flag overrides aren't touched. Uses AirDrop's Play services tools, so AirDrop has to be picked once first. Stays until you un-pick it and apply; Google can change or remove these flags in an Android Auto update." },
   { id: "galaxyai", cat: "ai", dl: 219, name: "Newer Now Brief, Creative Studio and Call Assist", desc: "The S24's newer versions of these three Galaxy AI apps." },
   { id: "nowbriefnews", cat: "ai", dl: 36, persist: "unpick", name: "News in Now Brief", desc: "Adds the News card. Installs Samsung News from the Galaxy Store.", tech: "Kept only if it's signed by Samsung. Turning it off and applying uninstalls it. Now Brief 7.4 and later (a Galaxy Store update) show News only on phones with a newer Galaxy AI version than the S23's, so with those the card can't show." },
   { id: "highlights", cat: "ai", persist: "unpick", keeps: "Notification highlights' settings", name: "Notification highlights", desc: "Important notifications go to the top, and long chats get a summary.", tech: "Summaries need a Samsung account, Language Core and a supported messaging app. Samsung hasn't released the summary model for the S23's chip yet, so summaries can stay empty." },
@@ -895,6 +897,7 @@ const TWEAKS = [
   { id: "rambler", cat: "ai", persist: "unpick", name: "Rambler voice typing in Gboard", desc: "Speak naturally; Gboard writes clean text without the filler words.", tech: "The Pixel's Gemini-based dictation, through Gboard's own settings. Needs Gboard 18 and internet; Google may limit daily use." },
   { id: "battery", cat: "system", name: "Battery health and charge cycles", desc: "See how healthy your battery is in Settings." },
   { id: "features", cat: "system", name: "Louder internet calls", desc: "Calls in apps like WhatsApp get louder.", tech: "Also the Auto power on/off schedule, which Samsung shows only on Chinese models." },
+  { id: "aaextras", cat: "system", persist: "unpick", name: "Android Auto extras", desc: "YouTube stays in Android Auto's app list, and Android Auto's voice, key and video logs are kept.", tech: "YouTube turns its Android Auto entry off every time it starts; a small helper turns it on again right after, without closing YouTube. Three logs for tracing Android Auto problems go to /data/adb/s23tweaks/aa-logs (voice button and assistant, the car's keys, the video modes the car offers): about 1 MB each plus three older files. They can hold what you said to the assistant; bug reports don't include them. Replaces the separate aa_extras module, which installing this module removes at the next reboot. No restart." },
   { id: "wearretry", cat: "system", persist: "unpick", exp: true, name: "Galaxy Watch battery fix", desc: "Stops the phone draining while your watch is out of range.", tech: "Play services stops retrying the watch every few seconds. Uses AirDrop's Play services download." },
   { id: "hideksu", cat: "system", dl: 12, name: "Hide root from banking apps", desc: "Apps that refuse to run on rooted phones stop noticing.", tech: "A patched services.jar hides the KernelSU manager; needs the KernelSU manager app installed. Also hides the module's files from apps you installed (overrides in /data/adb/s23tweaks/hide-apps.txt)." },
   { id: "nosecure", cat: "system", name: "Screenshots everywhere", desc: "Take screenshots, record the screen and use Circle to Search in apps that block them.", tech: "Android's own developer switch for secure windows (disable_secure_windows), which the window manager normally takes only on debug builds: the module makes the phone read as one for about a second while it flips it. Nothing is patched; it lasts until a reboot and is set again at boot. Streaming apps can still show black video, which their DRM protects separately, and protected screens (banking apps) also show in Recents while it's on." },
@@ -939,10 +942,10 @@ const ICON_OF = {
   airdrop: "share", wifi7: "wifi", wifi7icon: "wifi", hotspot6g: "wifi_tethering", applehotspot: "wifi_tethering",
   logvideo: "videocam", camextras: "cameraswitch", camerahdr: "hdr_auto", hdr2023: "hdr_on", autoframe: "center_focus_strong", tenbit: "camera_front",
   cameratweaks: "tune", uhd60lenses: "camera", camlab: "science", photoopts: "camera",
-  display: "wallpaper", colortone: "palette", vulkan: "layers", weather: "partly_cloudy_day", chargewatts: "bolt",
+  display: "wallpaper", colortone: "palette", vulkan: "layers", weather: "partly_cloudy_day", chargewatts: "bolt", aa60: "refresh", aanewui: "palette",
   galaxyai: "auto_awesome", nowbriefnews: "newspaper", highlights: "notifications_active", audioeraser: "graphic_eq", aptxhd: "volume_up", settingssearch: "manage_search",
   callscreen: "phone_in_talk", bargein: "record_voice_over", rambler: "mic",
-  battery: "battery_full", features: "volume_up", wearretry: "watch", hideksu: "shield",
+  battery: "battery_full", features: "volume_up", wearretry: "watch", hideksu: "shield", aaextras: "bug_report",
   callrec: "voicemail", india: "flag", dual5g: "sim_card", nronly: "signal_cellular_alt", natroam: "location_on",
 };
 function icon(id, cat, name) {
@@ -959,14 +962,15 @@ const IDS = TWEAKS.map(t => t.id);
 const STAYS_FALLBACK = "airdrop wifi7 battery india callrec vulkan audioeraser hdr2023 colortone highlights tenbit galaxyai settingssearch hideksu profps".split(" ");
 // Tweaks that never make Android (the framework) restart. An apply re-applies every pick, so the
 // black-screen warning is left out only when every pick, and everything that's on now, is in this list.
-const NO_FRAMEWORK_RESTART = ["tenbit", "callscreen", "nowbriefnews", "dual5g", "wearretry", "rambler", "chargewatts", "wifi7icon", "usbncm", "applehotspot", "lmkfix", "netspeed", "nosecure", "wifilog"];
+const NO_FRAMEWORK_RESTART = ["tenbit", "callscreen", "nowbriefnews", "dual5g", "wearretry", "rambler", "chargewatts", "wifi7icon", "usbncm", "applehotspot", "lmkfix", "netspeed", "nosecure", "wifilog", "aa60", "aaextras", "aanewui"];
 // Tweaks that restart the framework only to turn on: once they're on, an apply with them restarts nothing
 const RESTART_TO_TURN_ON = ["uiprotect"];
 // the helper daemons "probe" can report as not running ("dead")
 const HELPERS = {
   hidemnt: "HideKSU's mount hiding", loop: "AirDrop's Mosey service", guard: "AirDrop's Wi-Fi crash guard",
   moseyheal: "AirDrop's Mosey repair", recorder: "the log recorder", hotspotie: "the iPhone-hotspot helper",
-  uiwatch: "the UI memory protection",
+  uiwatch: "the UI memory protection", aawatch: "the Android Auto 60 fps helper",
+  aaxwatch: "the Android Auto extras helper",
 };
 
 const WHERE = {
@@ -1018,6 +1022,9 @@ const WHERE = {
   nosecure: ["Screenshots everywhere", "Nothing to set: screenshots, screen recording and Circle to Search now work in apps that blocked them."],
   uiprotect: ["Smoother UI when memory is full", "Nothing to do: the status bar, home screen and keyboard keep their memory out of swap. The module's status shows each one's use and protection. Un-pick it if background apps start closing more often."],
   wifilog: ["Stop the Wi-Fi debug logger", "Nothing to do: Wi-Fi works as before, and /data/vendor/log/wifi stops filling up. Un-pick it if you need Wi-Fi logs for a bug report."],
+  aa60: ["Android Auto at 60 fps on AOD", "Nothing to set: connect Android Auto and let the phone go to Always On Display. Within a few seconds of Android Auto starting, the car screen runs at up to 60 fps instead of 30. /data/adb/s23tweaks/aa60.log has a line each time the 60 Hz minimum is held or released."],
+  aaextras: ["Android Auto extras", "Nothing to set: YouTube stays in Android Auto's app list. The logs are in /data/adb/s23tweaks/aa-logs (voice.log, keys.log, video.log)."],
+  aanewui: ["Android Auto's new look", "Start Android Auto (or reconnect the car): the new design and launcher show. If Android Auto was connected during the apply, it shows from its next start."],
   lmkfix: ["Fewer app reloads", "Nothing to do: apps you leave in the background stay open longer. If the phone ever stutters when memory is full, un-pick it."],
   netspeed: ["Network speed in the status bar", "The speed shows in the status bar while the screen is on. Un-pick it to hide it again."],
   wifi7icon: ["Wi-Fi 7 status icon", "Connect to a Wi-Fi 7 (802.11be) router: the status bar Wi-Fi icon gets the \"7\" badge instead of showing Wi-Fi 6. It updates when the connection changes. Experimental: if the status bar misbehaves, unpick it and apply."],
@@ -1710,11 +1717,14 @@ function renderTray() {
 }
 function updateApply() { renderTray(); }
 
-// the "Not sure what to pick?" card: on a phone where nothing was ever applied
+// the "Not sure what to pick?" card: on a phone where nothing was ever applied. The tweaks on by default (the
+// module's installer adds them to the saved picks, see customize.sh) don't count as something applied.
+const DEFAULT_ON = ["aa60"];
 function recommendedRows() { return rowsOf(RECOMMENDED).filter(r => r.ids.some(available)); }
 function renderStarter() {
-  const n = recommendedRows().length;
-  $("starter").hidden = !n || S.saved || IDS.some(isActive) || S.sel.size > 0 || store(STARTER_KEY) === "hidden";
+  const n = recommendedRows().length, own = ids => ids.some(i => !DEFAULT_ON.includes(i));
+  const picks = savedPicks(S.probe || {});
+  $("starter").hidden = !n || (S.saved && !picks.length) || own(picks) || own(IDS.filter(isActive)) || own([...S.sel]) || store(STARTER_KEY) === "hidden";
   $("pick-rec").textContent = "Pick the " + n + " we recommend";
   $("starter-p").textContent = "These " + n + " are tested and safe to try: " + shortList(recommendedRows(), 9) + ". You can turn any of them off later.";
 }
@@ -2656,7 +2666,7 @@ function installMock() {
     return JSON.stringify({ version: "v1.8.5", module: true,
       phone: { model: "SM-S918W", firmware: "S918WVLU8GZIF", csc: "XAC", android: "17", kernel: "5.15.197-android13-8-34343818-abS918WVLU8GZIF", gms: 264531035, sim: new URLSearchParams(location.search).get("sim") || "40445" },
       picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
-      tweaks: [tw("airdrop"), tw("battery"), tw("features"), tw("wearretry"), tw("callrec"), tw("india"), tw("hotspot6g"), tw("wifi7", w7 ? "" : "needs firmware S918WVLU8GZIF (this phone runs S918WVLU7GZE1)"), tw("wifi7icon"), tw("display"), tw("logvideo"), tw("vulkan"), tw("camerahdr"), tw("hdr2023"), tw("audioeraser"), tw("colortone"), tw("galaxyai"), tw("highlights"), tw("camextras"), tw("autoframe"), tw("settingssearch"), tw("bargein"), tw("tenbit"), tw("hideksu"), tw("weather"), tw("chargewatts"), tw("wideflash"), tw("prowbtint"), tw("zoomrocker"), tw("videosoftening"), tw("afcontrol"), tw("aelimit"), tw("slowmoaf"), tw("extstorage"), tw("anamorphic"), tw("profps"), tw("uhd60lenses"), tw("callscreen", "needs the Language Core 4.0.01.24 APK (3.1 GB) in /data/adb/s23tweaks/dl/languagecore-4.0.01.24.apk; see the README"), tw("nowbriefnews"), tw("camlab"), tw("usbncm"), tw("applehotspot"), tw("lmkfix"), tw("netspeed"), tw("nosecure"), tw("wifilog"), tw("uiprotect"), tw("aptxhd"), tw("photoopts"), tw("dual5g"), tw("nronly"), tw("natroam"), tw("rambler")] });
+      tweaks: [tw("airdrop"), tw("battery"), tw("features"), tw("wearretry"), tw("callrec"), tw("india"), tw("hotspot6g"), tw("wifi7", w7 ? "" : "needs firmware S918WVLU8GZIF (this phone runs S918WVLU7GZE1)"), tw("wifi7icon"), tw("display"), tw("logvideo"), tw("vulkan"), tw("camerahdr"), tw("hdr2023"), tw("audioeraser"), tw("colortone"), tw("galaxyai"), tw("highlights"), tw("camextras"), tw("autoframe"), tw("settingssearch"), tw("bargein"), tw("tenbit"), tw("hideksu"), tw("weather"), tw("chargewatts"), tw("wideflash"), tw("prowbtint"), tw("zoomrocker"), tw("videosoftening"), tw("afcontrol"), tw("aelimit"), tw("slowmoaf"), tw("extstorage"), tw("anamorphic"), tw("profps"), tw("uhd60lenses"), tw("callscreen", "needs the Language Core 4.0.01.24 APK (3.1 GB) in /data/adb/s23tweaks/dl/languagecore-4.0.01.24.apk; see the README"), tw("nowbriefnews"), tw("camlab"), tw("usbncm"), tw("applehotspot"), tw("lmkfix"), tw("netspeed"), tw("nosecure"), tw("wifilog"), tw("uiprotect"), tw("aptxhd"), tw("photoopts"), tw("aa60"), tw("aaextras"), tw("aanewui"), tw("dual5g"), tw("nronly"), tw("natroam"), tw("rambler")] });
   }
   // A command made of "echo @@name; ..." parts (see PARTS): answer each part by its name.
   function parts(cmd) {
