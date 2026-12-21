@@ -2301,14 +2301,15 @@ AX_MOUNTINFO=/proc/self/mountinfo
 AX_RP=/data/adb/ksu/bin/resetprop
 AX_BB=/data/adb/ksu/bin/busybox
 AX_RUNTIME=/dev/s23tweaks_aptxhd_runtime
-# model firmware hash-algorithm stock-hash patched-hash priority (- keeps stock)
-AX_PROFILES='SM-S918B S918BXXSAGZK4 md5 c4064afd6508ad8e73b966e4f5c380b2 2b22dd2a14c88c2c97fc9784eb54dccc -
-SM-S918U1 S918U1UEU8GZIF sha256 2d68e5b0baeed136073836d0f241957fa10280f73990319090ec6e33d841af2c 8a8adb9e60e2506b4a7a5c88a9d1d5d899625ecdaa352b2133bf4d1320a1b943 4001'
+# model firmware hash-algorithm stock-hash patched-hash priority (- keeps stock) offload-list (b or u1)
+# S918B's stock aptX HD priority is -1 (disabled): Bluetooth leaves the codec out of its own list (#196).
+AX_PROFILES='SM-S918B S918BXXSAGZK4 md5 c4064afd6508ad8e73b966e4f5c380b2 2b22dd2a14c88c2c97fc9784eb54dccc 4001 b
+SM-S918U1 S918U1UEU8GZIF sha256 2d68e5b0baeed136073836d0f241957fa10280f73990319090ec6e33d841af2c 8a8adb9e60e2506b4a7a5c88a9d1d5d899625ecdaa352b2133bf4d1320a1b943 4001 u1'
 ax_profile() {
-  while read -r ax_model ax_build AX_ALGO AX_STOCK_HASH AX_PATCHED_HASH AX_PRIORITY; do
+  while read -r ax_model ax_build AX_ALGO AX_STOCK_HASH AX_PATCHED_HASH AX_PRIORITY ax_list; do
     [ "$ax_model:$ax_build" = "${rmodel:-}:$build" ] || continue
     AX_PATCH=libbluetooth_jni-aptxhd-$ax_build.patch
-    if [ "$AX_PRIORITY" = - ]; then
+    if [ "$ax_list" = b ]; then
       AX_CAP=$AX_B_CAP AX_OFFLOAD=$AX_RUNTIME/offload-b
     else
       AX_CAP=$AX_U1_CAP AX_OFFLOAD=$AX_RUNTIME/offload
@@ -2388,7 +2389,7 @@ ax_cap_off() {   # Restore only the value appended by the persistent S918B imple
   rm -f "$AX_UNDO"
 }
 
-# Both profiles use volatile overrides. Only U1 overrides priority.
+# Both profiles use volatile overrides. A numeric profile priority is overridden too.
 ax_runtime_prop() {
   ax_props=$(getprop) || return 1
   printf '%s\n' "$ax_props" | awk -v key="[$1]: [" '
@@ -2450,7 +2451,7 @@ aptxhd_check_u1() (
   if ax_pid=$(ax_bt_pid) && ax_bt_mapped "$ax_pid" &&
      [ "$(ax_file_hash "/proc/$ax_pid/root$AX_LIB")" = "$AX_STOCK_HASH" ] &&
      [ "$(ax_bt_pid)" = "$ax_pid" ]; then
-    log "aptxhd: Bluetooth still mapped stock after restart; rolling back the U1 profile"
+    log "aptxhd: Bluetooth still mapped stock after restart; rolling back aptX HD"
     if aptxhd_off; then
       log "aptxhd: rollback complete; turn Bluetooth off and on to reload the restored codec properties"
     else

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.36
+
+- **aptX HD on the SM-S918B (`S918BXXSAGZK4`) didn't show up in the codec list** (#196). The page said aptX HD was on, but Developer options only offered SBC, AAC and aptX. That's because Samsung's stock aptX HD priority on this firmware is `-1` (disabled), and the B profile kept it. It now sets priority `4001` for the boot, like the U1 profile. It also checks that Bluetooth really loaded the patched library, and turns aptX HD back off if it didn't, so "on" no longer shows while Bluetooth runs the stock library.
+
 ## v1.8.35
 
 - **chargewatts and the Wi-Fi 7 icon on S918WVLS8GZK4** (SM-S918W, November build, #187): CI now fetches that firmware's `SystemUI.apk` and `AODService_v80.apk` from Samsung and builds its chargewatts payload (`payloads/chargewatts-S918W-GZK4.sh`). Tested by the #187 reporter on an SM-S918W on S918WVLS8GZK4: the lock screen showed "8.8 / 20 W" while charging, and the status bar and AOD kept working.
