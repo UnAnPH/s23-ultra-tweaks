@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.37
+
+- **hideksu, chargewatts and the Wi-Fi 7 icon on S918USQS8GZK4** (SM-S918U, T-Mobile November build, #199). This is the first build for the SM-S918U on GZK4. CI fetches that firmware's `services.jar`, `SystemUI.apk` and `AODService_v80.apk` from Samsung and builds both payloads (`payloads/hideksu-S918U-GZK4.sh`, `payloads/chargewatts-S918U-GZK4.sh`). The rows are added to `PAYLOADS`, `HIDEKSU_JARS`, `CW_ROWS`, `HKS_MD5` and `CW_MD5`. Not tested on a phone yet.
+
 ## v1.8.36
 
 - **aptX HD on the SM-S918B (`S918BXXSAGZK4`) didn't show up in the codec list** (#196). The page said aptX HD was on, but Developer options only offered SBC, AAC and aptX. That's because Samsung's stock aptX HD priority on this firmware is `-1` (disabled), and the B profile kept it. It now sets priority `4001` for the boot, like the U1 profile. It also checks that Bluetooth really loaded the patched library, and turns aptX HD back off if it didn't, so "on" no longer shows while Bluetooth runs the stock library.
