@@ -34,7 +34,7 @@ class AptxHdTests(unittest.TestCase):
             ! ax_profile
         """)
         self.assertEqual(result.splitlines(), [
-            "libbluetooth_jni-aptxhd-S918BXXSAGZK4.patch c4064afd6508ad8e73b966e4f5c380b2 -",
+            "libbluetooth_jni-aptxhd-S918BXXSAGZK4.patch c4064afd6508ad8e73b966e4f5c380b2 4001",
             "libbluetooth_jni-aptxhd-S918U1UEU8GZIF.patch "
             "2d68e5b0baeed136073836d0f241957fa10280f73990319090ec6e33d841af2c 4001",
         ])
@@ -249,23 +249,22 @@ class AptxHdTests(unittest.TestCase):
 
     def test_b_labels_and_mounts_before_enabling_offload(self):
         self.assertEqual(self.apply_profile(), ([
-            "label the copy", "bind the copy", "remount", "volatile", "rc=0 cap=sbc-aptx-ssc-hifi-aptx_hd",
+            "label the copy", "bind the copy", "remount", "priority=4001", "volatile",
+            "rc=0 cap=sbc-aptx-ssc-hifi-aptx_hd",
         ], False))
 
     def test_migrate_legacy_before_runtime_override(self):
         self.assertEqual(self.apply_profile("legacy"), ([
             "label the copy", "bind the copy", "remount", "write the property",
-            "volatile", "rc=0 cap=sbc-aptx-ssc-hifi-aptx_hd",
+            "priority=4001", "volatile", "rc=0 cap=sbc-aptx-ssc-hifi-aptx_hd",
         ], False))
 
     def test_repeat_and_unpick(self):
         for model, cap in (("B", "sbc-aptx-ssc-hifi-aptx_hd"), ("U1", "sbc-aptx-aptx_hd-ssc-hifi")):
             with self.subTest(model=model):
-                before = ["priority=4001"] if model == "U1" else []
-                after = ["delete"] if model == "U1" else []
                 self.assertEqual(self.apply_profile("repeat", model), ([
-                    "label the copy", "bind the copy", "remount", *before, "volatile",
-                    f"rc=0 cap={cap}", "unmount", *after, "volatile", "restored=sbc-aptx-ssc-hifi",
+                    "label the copy", "bind the copy", "remount", "priority=4001", "volatile",
+                    f"rc=0 cap={cap}", "unmount", "delete", "volatile", "restored=sbc-aptx-ssc-hifi",
                 ], False))
 
     def test_bad_remount_never_enables_caps(self):
@@ -327,10 +326,10 @@ class AptxHdTests(unittest.TestCase):
             """, tmp)
             self.assertEqual(result.splitlines(), [
                 "aptxhd: Bluetooth mapping pending; verify when Bluetooth is on",
-                "aptxhd: Bluetooth still mapped stock after restart; rolling back the U1 profile",
+                "aptxhd: Bluetooth still mapped stock after restart; rolling back aptX HD",
                 "rollback",
                 "aptxhd: rollback complete; turn Bluetooth off and on to reload the restored codec properties",
-                "aptxhd: Bluetooth still mapped stock after restart; rolling back the U1 profile",
+                "aptxhd: Bluetooth still mapped stock after restart; rolling back aptX HD",
                 "rollback",
                 "aptxhd: rollback incomplete; reboot with aptX HD unpicked",
             ])
