@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.37
+
+- **hideksu, chargewatts and the Wi-Fi 7 icon on S918USQS8GZK4** (SM-S918U, T-Mobile November build, #199). This is the first build for the SM-S918U on GZK4. CI fetches that firmware's `services.jar`, `SystemUI.apk` and `AODService_v80.apk` from Samsung and builds both payloads (`payloads/hideksu-S918U-GZK4.sh`, `payloads/chargewatts-S918U-GZK4.sh`). The rows are added to `PAYLOADS`, `HIDEKSU_JARS`, `CW_ROWS`, `HKS_MD5` and `CW_MD5`. The reporter's test build stayed up, the three tweaks applied, the watts showed in the notification, on the lock screen and on AOD, and Hide root passed their checks. Not tested on our phone.
+- **AirDrop and Wi-Fi 7 on S918USQS8GZK4** (SM-S918U, #199). GZK4 runs the same GKI kernel build (34343818) as GZIF, so the existing modules are used unchanged: `tools/kocompat.py` found 0 symbol CRC mismatches for `kiwi_v2.ko`, `wonder.ko`, `mhifix.ko` and `bwfix.ko` against the reporter's stock modules, and their `amss20.bin` is byte-identical to S918BXXSAGZK4's (5,890,112 bytes, md5 `a5a7b32b…`). `tools/modcmp.py` wasn't run. `S918USQS8GZK4` is added to `AIRDROP_FW`. Android Auto's new look and the Galaxy Watch fix come with it (they use the AirDrop download's helper). The #199 reporter tested it: Wi-Fi reconnected after the apply, `airdrop` and `wifi7` showed on, and a video went across both ways between the phone and an iPhone through Quick Share. Wi-Fi 7 multi-link wasn't tried (no Wi-Fi 7 network). Not tested on our phone.
+
 ## v1.8.36
 
 - **aptX HD on the SM-S918B (`S918BXXSAGZK4`) didn't show up in the codec list** (#196). The page said aptX HD was on, but Developer options only offered SBC, AAC and aptX. That's because Samsung's stock aptX HD priority on this firmware is `-1` (disabled), and the B profile kept it. It now sets priority `4001` for the boot, like the U1 profile. It also checks that Bluetooth really loaded the patched library, and turns aptX HD back off if it didn't, so "on" no longer shows while Bluetooth runs the stock library.

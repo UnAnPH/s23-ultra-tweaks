@@ -7,6 +7,7 @@ AirDrop with iPhones and Macs, Wi-Fi 7, a 6 GHz hotspot, pro camera controls, Ga
 **[⬇️ Download the latest version](https://github.com/dtechterminal/s23-ultra-tweaks/releases/latest)** · [📖 Everything it does, in detail](docs/GUIDE.md)
 
 **What's new:**
+- **v1.8.37**: SM-S918U on the November build (S918USQS8GZK4): AirDrop, Wi-Fi 7, charging watts, the Wi-Fi 7 icon and Hide root now work there. [All changes](CHANGELOG.md)
 - **v1.8.36**: aptX HD now shows up and plays on the SM-S918B (S918BXXSAGZK4). [All changes](CHANGELOG.md)
 - **v1.8.35**: SM-S918W on the November build (S918WVLS8GZK4): charging watts, the Wi-Fi 7 icon and Hide root now work there. [All changes](CHANGELOG.md)
 - **v1.8.34**: New tweak `aa60`, on by default: Android Auto runs at 60 fps instead of 30 while the phone shows Always On Display. While Android Auto is connected, the AOD runs at 60 Hz instead of 30 Hz, so it uses a little more battery. New tweaks `aaextras` (YouTube stays in Android Auto; replaces the aa_extras module) and `aanewui` (Android Auto's new look, and YouTube on older car screens; experimental). [All changes](CHANGELOG.md)
