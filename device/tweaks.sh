@@ -5751,8 +5751,8 @@ $CF_PROFPS"
     ff_set CAMERA_SUPPORT_MOTIONPHOTO_SOUND_TIMING TRUE
     ff_set CAMERA_SUPPORT_MOTIONPHOTO_SOUND_TYPE TRUE
     # Not CAMERA_SUPPORT_VDIS_ON_MOTIONPHOTO (S24 stabilisation of the motion clip) nor the S24's
-    # CAMERA_CONFIG_MOTIONPHOTO_CAPTURE_MODE: suspected of making Motion Photo save a plain still on
-    # S918BXXSAGZK4, Camera 17.0.00.43 (#206)
+    # CAMERA_CONFIG_MOTIONPHOTO_CAPTURE_MODE: with both set, Motion Photo saved a plain still on
+    # S918BXXSAGZK4, Camera 17.0.00.43; without them it works (#206)
     ff_set CAMERA_CONFIG_MOTIONPHOTO_DEFAULT_SOUND_TIMING picture_taken
     ff_set CAMERA_CONFIG_MOTIONPHOTO_DEFAULT_SOUND_TYPE camera_shutter
     ff_set CAMERA_CONFIG_SINGLE_PORTRAIT_DISTORTION_CORRECTION 'YUV,DPD'

@@ -2,7 +2,7 @@
 
 ## v1.8.38
 
-- **Motion Photo saved a plain photo with Motion Photo extras on** (`photoopts`, #206). On an SM-S918B (S918BXXSAGZK4, Camera 17.0.00.43), the off/auto/on menu showed, but Gallery kept only a still in both modes. Motion Photo worked again with the tweak off. `photoopts` no longer sets `CAMERA_SUPPORT_VDIS_ON_MOTIONPHOTO` (the S24's stabilisation of the motion clip) or the S24's `CAMERA_CONFIG_MOTIONPHOTO_CAPTURE_MODE` (`[[3,1],[3,0.5]]`); dropping VDIS alone didn't help. Automatic trimming and the shutter-sound options stay. The off/auto/on menu may go back to the S23's own Motion Photo switch.
+- **Motion Photo saved a plain photo with Motion Photo extras on** (`photoopts`, #206). On an SM-S918B (S918BXXSAGZK4, Camera 17.0.00.43), the off/auto/on menu showed, but Gallery kept only a still in both modes. Motion Photo worked again with the tweak off. `photoopts` no longer sets `CAMERA_SUPPORT_VDIS_ON_MOTIONPHOTO` (the S24's stabilisation of the motion clip) or the S24's `CAMERA_CONFIG_MOTIONPHOTO_CAPTURE_MODE` (`[[3,1],[3,0.5]]`); dropping VDIS alone didn't help. Automatic trimming and the shutter-sound options stay. The off/auto/on menu may go back to the S23's own Motion Photo switch. The reporter's test build (S918BXXSAGZK4) saved Motion Photos again, in both auto and on. Not tested on our phone.
 
 ## v1.8.37
 
