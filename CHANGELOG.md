@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.38
+
+- **Motion Photo saved a plain photo with Motion Photo extras on** (`photoopts`, #206). On an SM-S918B (S918BXXSAGZK4, Camera 17.0.00.43), the off/auto/on menu showed, but Gallery kept only a still in both modes. Motion Photo worked again with the tweak off. `photoopts` no longer sets `CAMERA_SUPPORT_VDIS_ON_MOTIONPHOTO` (the S24's stabilisation of the motion clip) or the S24's `CAMERA_CONFIG_MOTIONPHOTO_CAPTURE_MODE` (`[[3,1],[3,0.5]]`); dropping VDIS alone didn't help. Automatic trimming and the shutter-sound options stay. The off/auto/on menu may go back to the S23's own Motion Photo switch. The reporter's test build (S918BXXSAGZK4) saved Motion Photos again, in both auto and on. Not tested on our phone.
+
 ## v1.8.37
 
 - **hideksu, chargewatts and the Wi-Fi 7 icon on S918USQS8GZK4** (SM-S918U, T-Mobile November build, #199). This is the first build for the SM-S918U on GZK4. CI fetches that firmware's `services.jar`, `SystemUI.apk` and `AODService_v80.apk` from Samsung and builds both payloads (`payloads/hideksu-S918U-GZK4.sh`, `payloads/chargewatts-S918U-GZK4.sh`). The rows are added to `PAYLOADS`, `HIDEKSU_JARS`, `CW_ROWS`, `HKS_MD5` and `CW_MD5`. The reporter's test build stayed up, the three tweaks applied, the watts showed in the notification, on the lock screen and on AOD, and Hide root passed their checks. Not tested on our phone.
@@ -25,7 +29,7 @@
 ## v1.8.33
 
 - **aptX HD (`aptxhd`, pick it by number).** Patches the phone's own `libbluetooth_jni.so` using exact model, firmware and library hashes, and adds `aptx_hd` to the A2DP offload capability property. Codec registration was verified on the SM-S918B (`S918BXXSAGZK4`). On the SM-S918U1 (`S918U1UEU8GZIF`), the BTI-031 played at 48 kHz / 24-bit stereo with hardware offload after a full reboot with auto-apply enabled. On an SM-S918W (`S918WVLU8GZIF`), which has no patch, the apply logged `aptxhd: skipped: no aptX HD patch for this model and firmware`, left `persist.bluetooth.samsung.a2dp_offload.cap` at `sbc-aptx-ssc-hifi` and bound nothing over `libbluetooth_jni.so`.
-- **Motion Photo extras (`photoopts`, pick it by number, experimental).** The S24's Motion Photo options (automatic trimming, shutter-sound timing/type, VDIS on Motion Photo, the extra capture mode and defaults), colour enhance in document scan, and single-camera portrait distortion correction — floating-feature tags the S23's Camera app already has code for. Tested on SM-S918B (S918BXXSAGZK4). Also tested on an SM-S918W on S918WVLU8GZIF: after a boot apply and a second apply, the Motion Photo tags were on, `DOCUMENTSCAN_SOLUTIONS` had `COLOR_ENHANCE` once (not added twice), portrait distortion correction read `YUV,DPD`, and Camera opened with a live preview.
+- **Motion Photo extras (`photoopts`, pick it by number, experimental).** The S24's Motion Photo options (automatic trimming, shutter-sound timing/type, VDIS on Motion Photo (dropped in v1.8.38), the extra capture mode and defaults), colour enhance in document scan, and single-camera portrait distortion correction — floating-feature tags the S23's Camera app already has code for. Tested on SM-S918B (S918BXXSAGZK4). Also tested on an SM-S918W on S918WVLU8GZIF: after a boot apply and a second apply, the Motion Photo tags were on, `DOCUMENTSCAN_SOLUTIONS` had `COLOR_ENHANCE` once (not added twice), portrait distortion correction read `YUV,DPD`, and Camera opened with a live preview.
 
 ## v1.8.32
 
