@@ -5235,6 +5235,17 @@ restart_framework() {
   ril_settle
   old=$(pidof system_server); log "restarting the Android framework (screen goes black for ~20 s)"
   sync
+  # Some Android 17 setups run a separate native zygote service, zygote_next, which a restart of zygote alone
+  # leaves running with dead file descriptors ("Failed to poll server file descriptors: Bad file descriptor").
+  # Chromium's native sandboxed processes then fail to start, and system_server's watchdog restarts it (#213).
+  # Restart it first, and wait for its new pid, when it's there; phones without it are unchanged.
+  if [ "$(getprop init.svc.zygote_next)" = running ]; then
+    zn_old=$(getprop init.svc_debug_pid.zygote_next); log "restarting zygote_next first"
+    setprop ctl.restart zygote_next
+    [ -n "$zn_old" ] || sleep 3   # no pid prop on this build: give it the reporter's 3 s, then wait for running only
+    n=50; until [ "$(getprop init.svc.zygote_next)" = running ] && { [ -z "$zn_old" ] || { zn=$(getprop init.svc_debug_pid.zygote_next); [ -n "$zn" ] && [ "$zn" != "$zn_old" ]; }; }; do
+      n=$((n-1)); [ $n = 0 ] && { log "zygote_next didn't come back with a new pid in 10 s; restarting zygote anyway"; break; }; sleep 0.2; done
+  fi
   setprop ctl.restart zygote
   n=600; until p=$(pidof system_server) && [ -n "$p" ] && [ "$p" != "$old" ] && pm path android >/dev/null 2>&1; do
     n=$((n-1)); [ $n = 0 ] && fail "framework did not come back"; sleep 0.25; done
