@@ -2,7 +2,7 @@
 
 ## v1.8.39
 
-- **Microsoft Edge and other Chromium apps made the framework restart after an apply** (#213). On an SM-S918B (S918BXXSAGZK4, Android 17, SukiSU), the apply's framework restart restarted zygote but left the separate native zygote service `zygote_next` running, which then logged `Failed to poll server file descriptors: Bad file descriptor`. Chromium's native sandboxed processes failed to start and system_server's watchdog restarted. When `init.svc.zygote_next` is `running`, the restart now restarts it first, waits (up to 10 s) for its new pid and for `zygote.zygote_next.server_ready=true`, then 3 s more, before restarting zygote. Waiting for the pid alone wasn't enough in the reporter's first test. Phones without that service are unchanged. Untested.
+- **Microsoft Edge and other Chromium apps made the framework restart after an apply** (#213). On an SM-S918B (S918BXXSAGZK4, Android 17, SukiSU), the apply's framework restart restarted zygote but left the separate native zygote service `zygote_next` running, which then logged `Failed to poll server file descriptors: Bad file descriptor`. Chromium's native sandboxed processes failed to start and system_server's watchdog restarted. When `init.svc.zygote_next` is `running`, the restart now restarts it first, waits (up to 10 s) for its new pid and for `zygote.zygote_next.server_ready=true`, then 3 s more, before restarting zygote. Waiting for the pid alone wasn't enough in the reporter's first test. Phones without that service are unchanged. The reporter's test build (S918BXXSAGZK4) kept Edge up for over 3 minutes of use with no framework restart and no EBADF errors. Not tested on our phone.
 
 ## v1.8.38
 
