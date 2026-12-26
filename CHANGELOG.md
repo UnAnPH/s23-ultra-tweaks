@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.39
+
+- **Microsoft Edge and other Chromium apps made the framework restart after an apply** (#213). On an SM-S918B (S918BXXSAGZK4, Android 17, SukiSU), the apply's framework restart restarted zygote but left the separate native zygote service `zygote_next` running, which then logged `Failed to poll server file descriptors: Bad file descriptor`. Chromium's native sandboxed processes failed to start and system_server's watchdog restarted. When `init.svc.zygote_next` is `running`, the restart now restarts it first, waits (up to 10 s) for its new pid and for `zygote.zygote_next.server_ready=true`, then 3 s more, before restarting zygote. Waiting for the pid alone wasn't enough in the reporter's first test. Phones without that service are unchanged. The reporter's test build (S918BXXSAGZK4) kept Edge up for over 3 minutes of use with no framework restart and no EBADF errors. Not tested on our phone.
+
 ## v1.8.38
 
 - **Motion Photo saved a plain photo with Motion Photo extras on** (`photoopts`, #206). On an SM-S918B (S918BXXSAGZK4, Camera 17.0.00.43), the off/auto/on menu showed, but Gallery kept only a still in both modes. Motion Photo worked again with the tweak off. `photoopts` no longer sets `CAMERA_SUPPORT_VDIS_ON_MOTIONPHOTO` (the S24's stabilisation of the motion clip) or the S24's `CAMERA_CONFIG_MOTIONPHOTO_CAPTURE_MODE` (`[[3,1],[3,0.5]]`); dropping VDIS alone didn't help. Automatic trimming and the shutter-sound options stay. The off/auto/on menu may go back to the S23's own Motion Photo switch. The reporter's test build (S918BXXSAGZK4) saved Motion Photos again, in both auto and on. Not tested on our phone.

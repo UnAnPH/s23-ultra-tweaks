@@ -5301,6 +5301,24 @@ restart_framework() {
   ril_settle
   old=$(pidof system_server); log "restarting the Android framework (screen goes black for ~20 s)"
   sync
+  # Some Android 17 setups run a separate native zygote service, zygote_next, which a restart of zygote alone
+  # leaves running with dead file descriptors ("Failed to poll server file descriptors: Bad file descriptor").
+  # Chromium's native sandboxed processes then fail to start, and system_server's watchdog restarts it (#213).
+  # Restart it first when it's there: wait for its new pid and for zygote.zygote_next.server_ready (its rc sets it
+  # false on restart, the service sets it true once it serves), then 3 s more before zygote follows. Restarting
+  # zygote 0.5 s after it came back still broke Edge on S918BXXSAGZK4. Phones without it are unchanged.
+  if [ "$(getprop init.svc.zygote_next)" = running ]; then
+    zn_old=$(getprop init.svc_debug_pid.zygote_next); zn_rdy=$(getprop zygote.zygote_next.server_ready)
+    log "restarting zygote_next first"
+    setprop ctl.restart zygote_next
+    [ -n "$zn_old" ] || sleep 3   # no pid prop on this build: wait for running only
+    n=50; until [ "$(getprop init.svc.zygote_next)" = running ] && { [ -z "$zn_old" ] || { zn=$(getprop init.svc_debug_pid.zygote_next); [ -n "$zn" ] && [ "$zn" != "$zn_old" ]; }; } \
+        && { [ -z "$zn_rdy" ] || [ "$(getprop zygote.zygote_next.server_ready)" = true ]; }; do
+      n=$((n-1)); [ $n = 0 ] && { log "zygote_next didn't come back ready with a new pid in 10 s; restarting zygote anyway"; break; }; sleep 0.2; done
+    sleep 3
+    zn=$(getprop init.svc_debug_pid.zygote_next)
+    log "zygote_next: pid ${zn_old:-?} -> ${zn:-?}, $(getprop init.svc.zygote_next), server_ready=$(getprop zygote.zygote_next.server_ready)"
+  fi
   setprop ctl.restart zygote
   n=600; until p=$(pidof system_server) && [ -n "$p" ] && [ "$p" != "$old" ] && pm path android >/dev/null 2>&1; do
     n=$((n-1)); [ $n = 0 ] && fail "framework did not come back"; sleep 0.25; done
